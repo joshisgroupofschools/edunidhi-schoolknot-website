@@ -121,7 +121,7 @@ function acceptLogin(){
 }
 
 function renderData(){
-  const select=document.getElementById('groupFilter'),old=select.value;select.replaceChildren(new Option('All groups','All'));
+  const select=document.getElementById('groupFilter'),old=select.value;select.replaceChildren(new Option('SCHOOL GROUP:  All Groups','All'));
   (data.groupNames||[]).forEach(name=>select.add(new Option(name,name)));select.value=(data.groupNames||[]).includes(old)?old:'All';
   renderStats();renderRows();document.getElementById('summaryText').textContent=`${data.totalStudents||0} students with current SchoolKnot dues`;
   const notices=[];if((data.groupCounts||{}).Unmapped)notices.push(`${data.groupCounts.Unmapped} class labels need grouping`);
@@ -136,7 +136,7 @@ function renderStats(){
 function renderRows(){
   if(!data)return;const body=document.getElementById('studentRows');body.replaceChildren();
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value;
-  const students=(group==='All'?(data.groupNames||[]).flatMap(name=>data.groups[name]||[]):(data.groups[group]||[])).filter(student=>`${student.name} ${student.admission} ${student.className} ${student.group}`.toLocaleLowerCase().includes(query));
+  const students=(group==='All'?(data.groupNames||[]).flatMap(name=>data.groups[name]||[]):(data.groups[group]||[])).filter(student=>`${student.name} ${student.admission} ${student.className} ${student.group} ${student.phone||''}`.toLocaleLowerCase().includes(query));
   renderStats();
   if(!students.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent=query?'No students match your search.':'No outstanding students in this group.';tr.append(td);body.append(tr);return;}
   students.forEach(student=>{
@@ -144,8 +144,8 @@ function renderRows(){
     name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.textContent=`#${safe(student.admission)} · ${safe(student.group)}`;dues.className='dues-line';dues.textContent='Dues: '+(student.components||[]).map(item=>`${item.label}: ${money(item.amount)}`).join(' · ');detail.append(name,meta,dues);
     const klass=document.createElement('td');klass.className='class-name';klass.textContent=safe(student.className);const due=document.createElement('td');due.className='due-amount';due.textContent=money(student.total);
     const actions=document.createElement('td'),wrap=document.createElement('div');wrap.className='actions';
-    const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.textContent='Ledger';ledger.onclick=()=>openLedger(student);
-    const wa=document.createElement('button');wa.className='wa-btn';wa.textContent='WhatsApp';const sms=document.createElement('button');sms.className='sms-btn';sms.textContent='SMS';
+    const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
+    const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Open WhatsApp');wa.title='WhatsApp';wa.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4.5 4.5l1-1 2 1c-.5 2-2 2.5-4 2-3-.8-5-3-5.5-5.5-.3-1.5.5-2.5 2-3l1 2z"/></svg>';const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Send SMS');sms.title='SMS';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>'; 
     const digits=safe(student.phone).replace(/\D/g,'');
     if(digits.length<10){wa.disabled=true;sms.disabled=true;wa.title='No verified mobile number is available in SchoolKnot data';sms.title=wa.title;}
     else{const phone=digits.length===10?'91'+digits:digits;wa.onclick=()=>window.open(`https://wa.me/${phone}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}`;}
