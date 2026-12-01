@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#078d62">
+  <title>Edunidhi ERP — School Fees</title>
+  <style>
+    :root{--ink:#10213a;--muted:#5c718c;--line:#d9e3ee;--green:#009b68;--green-dark:#007d56;--blue:#075ca8;--red:#c90037;--pale:#f1f5f9;--white:#fff;--gold:#fff9e9}
+    *{box-sizing:border-box}body{margin:0;background:#eef3f8;color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif}
+    header{background:#fff;border-top:6px solid #e0003b;box-shadow:0 1px 5px #183b6215;position:sticky;top:0;z-index:3}
+    .top{max-width:1600px;min-height:76px;margin:auto;padding:10px 18px;display:flex;align-items:center;gap:13px}
+    .brand{width:46px;height:46px;border-radius:12px;background:var(--green);color:white;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+    .title{font-size:20px;font-weight:800}.year{background:#d7f7e9;color:#006b49;border:1px solid #9de4c5;border-radius:20px;padding:6px 12px;font-weight:700;white-space:nowrap}
+    .spacer{flex:1}.status-pill{border:1px solid #bee8d7;background:#edfbf5;color:#007750;border-radius:20px;padding:7px 13px;min-width:190px}
+    .status-pill.error{border-color:#ffc5cf;background:#fff3f5;color:#b90032}.status-pill strong,.status-pill small{display:block}.status-pill small{font-size:13px}
+    button,a.button{font:inherit;border:1px solid #d5dfeb;background:#f4f7fb;border-radius:8px;padding:10px 14px;color:var(--ink);text-decoration:none;cursor:pointer;min-height:44px}
+    button:hover,a.button:hover{filter:brightness(.97)}button:disabled{opacity:.52;cursor:not-allowed}
+    #update{background:var(--green);color:white;border-color:var(--green);font-weight:800;min-width:150px}
+    main{max-width:1600px;margin:26px auto;padding:0 18px 48px}
+    .toolbar,.stats,.table-card,.summary{background:var(--white);border:1px solid var(--line);border-radius:10px}
+    .toolbar{display:flex;align-items:end;gap:10px;padding:12px;flex-wrap:wrap}
+    .search{flex:1;min-width:260px}.filter{flex:1;min-width:220px}.filter label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin:0 0 4px 4px}
+    input,select{width:100%;height:46px;border:1px solid #d5dfeb;border-radius:8px;background:white;padding:0 12px;font:inherit;color:var(--ink)}
+    .stats{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:8px;padding:10px;margin:12px 0}
+    .stat{border:1px solid #dfe7f0;border-radius:8px;padding:11px 12px;background:#fbfdff;min-width:0;text-align:left;width:100%}
+    .stat.active{border-color:#7db8ef;background:#eef7ff}.stat-name{font-size:14px;color:var(--muted);font-weight:700}.stat-line{font-weight:800;margin-top:3px}.stat-total{color:#056b9b;font-size:15px;font-weight:700}
+    .summary{padding:13px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    #summaryText{font-weight:700}.last-time{color:var(--muted);font-size:13px}.last-time strong{display:block;color:var(--ink);font-size:15px}
+    .table-card{overflow:hidden}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:820px}
+    th{background:#eff4f9;color:#304966;text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+    td{padding:12px 14px;border-bottom:1px solid #e3eaf2;vertical-align:middle}tbody tr:hover{background:#fcfdff}
+    .student-name{font-weight:800}.student-meta{color:#426286;font-size:14px;margin-top:2px}.dues-line{color:var(--red);font-size:14px;font-weight:700;margin-top:4px;white-space:normal;max-width:800px}
+    .class-name{font-weight:700}.due-amount{color:#ad0030;font-weight:800;white-space:nowrap;font-size:17px}
+    .actions{display:flex;gap:6px;white-space:nowrap}.actions button{padding:8px 10px;min-height:38px;font-size:14px}.ledger-btn{color:#045aa7;border-color:#b8d8ff;background:#f0f7ff}.wa-btn{color:#007a52;background:#effaf5}.sms-btn{color:#006caf;background:#eef8ff}.actions button:disabled{background:#f5f6f8;color:#94a0ac;border-color:#e0e4e9}
+    .empty{padding:40px;text-align:center;color:var(--muted)}.error{color:#b90032}.notice{background:#fff7e0;color:#6d4b00;border:1px solid #f0d991;border-radius:8px;padding:12px 14px;margin:12px 0}
+    #bridge{position:fixed;width:1px;height:1px;left:-10px;bottom:0;border:0;opacity:.01;pointer-events:none}
+    .modal{position:fixed;inset:0;background:#0a1c32a8;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}.modal[hidden]{display:none}.dialog{background:white;width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:12px;box-shadow:0 20px 60px #00142b44}
+    .dialog-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:16px;display:flex;align-items:flex-start;gap:12px;z-index:1}.dialog-title{font-size:19px;font-weight:800}.dialog-sub{font-size:14px;color:var(--muted)}.close{margin-left:auto;font-size:20px;padding:5px 11px;min-height:38px}.ledger-list{padding:8px 16px 18px}.ledger-entry{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:12px}.ledger-top{display:flex;justify-content:space-between;gap:12px;font-weight:800}.ledger-date{color:#334c68}.ledger-amount{color:#007750}.ledger-meta{font-size:14px;color:var(--muted);margin-top:3px}.allocation{font-size:14px;margin:8px 0 0 12px;color:#344c67}.allocation-warning{color:#805200;background:#fff7df;border-radius:6px;padding:8px;margin-top:8px;font-size:14px}
+    @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(140px,1fr))}.title{font-size:18px}.year{display:none}.top{flex-wrap:wrap}.status-pill{min-width:0}.filter{min-width:190px}}
+    @media(max-width:560px){main{padding:0 9px 30px;margin:12px auto}.top{padding:10px}.brand{width:40px;height:40px}.status-pill{order:4;width:100%}#update{min-width:120px}.toolbar{padding:9px}.stats{gap:6px;padding:7px}.stat{padding:9px}.actions button{padding:8px}.search,.filter{min-width:100%}}
+  </style>
+</head>
+<body>
+  <header><div class="top">
+    <div class="brand">E</div><div class="title">EDUNIDHI ERP</div><div class="year">AY 2026–2027</div>
+    <div class="spacer"></div>
+    <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening your private Google data…</small></div>
+    <button id="update" type="button" onclick="startUpdate()" disabled>UPDATE NOW</button>
+  </div></header>
+  <main>
+    <section class="toolbar">
+      <div class="search"><input id="search" type="search" placeholder="Search student, admission number or class" oninput="renderRows()" aria-label="Search students"></div>
+      <div class="filter"><label for="groupFilter">SCHOOL GROUP</label><select id="groupFilter" onchange="renderRows()"><option value="All">All groups</option></select></div>
+      <button id="connect" type="button" onclick="openGoogleSignIn()">OPEN GOOGLE SIGN-IN</button>
+      <button id="retry" type="button" onclick="connectBridge()">RETRY CONNECTION</button>
+    </section>
+    <section class="stats" id="stats" aria-label="School groups"></section>
+    <section class="summary"><div><div id="summaryText">Waiting for your private SchoolKnot data</div><div id="errorText" class="error" role="alert"></div></div><div class="last-time">LAST SUCCESSFUL UPDATE<strong id="lastUpdated">Not updated yet</strong></div></section>
+    <div id="notice" class="notice" hidden></div>
+    <section class="table-card"><div class="table-scroll"><table>
+      <thead><tr><th>Student Details</th><th>Class</th><th>Due till date</th><th>Actions</th></tr></thead>
+      <tbody id="studentRows"><tr><td colspan="4" class="empty">Connecting to your Google Sheet…</td></tr></tbody>
+    </table></div></section>
+  </main>
+  <iframe id="bridge" title="Private Google Sheet connection" referrerpolicy="no-referrer"></iframe>
+  <div id="ledgerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" onclick="if(event.target===this)closeLedger()">
+    <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">×</button></div><div id="ledgerList" class="ledger-list"></div></section>
+  </div>
+  <script>
+    const SCRIPT_URL='https://script.google.com/macros/s/AKfycbyIgQMxVVhImVBSNR7RwlXdljEqxMRxp7iC-EGUC1KLZAfrVv83XGdAn5r_bxn_OIQE/exec';
+    const SITE_ORIGIN='https://joshisgroupofschools.github.io';
+    let data=null,pollTimer=null,bridgeTimer=null,requestTimer=null,ready=false;
+    const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value||0));
+    const safe=value=>String(value==null?'':value);
+    function status(label,detail,error=false){document.getElementById('statusText').textContent=label;document.getElementById('statusDetail').textContent=detail||'';document.getElementById('statusPill').classList.toggle('error',error);document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';}
+    function connectBridge(){
+      ready=false;status('Connecting','Opening the private Google Sheet connection…');
+      document.getElementById('bridge').src=SCRIPT_URL+'?bridge=1&v='+Date.now();
+      clearTimeout(bridgeTimer);bridgeTimer=setTimeout(()=>{if(!ready){status('Google sign-in needed','Open Google sign-in, sign into the account that owns the Sheet, then retry.',true);document.getElementById('studentRows').innerHTML='<tr><td colspan="4" class="empty">Google connection did not answer. Use OPEN GOOGLE SIGN-IN, sign in, then tap RETRY CONNECTION.</td></tr>'; }},12000);
+    }
+    function openGoogleSignIn(){window.open(SCRIPT_URL+'?bridge=1','_blank','noopener');}
+    function sendToBridge(type){if(!ready)return false;document.getElementById('bridge').contentWindow.postMessage({source:'edunidhi-website',type},'*');return true;}
+    window.addEventListener('message',event=>{
+      const frame=document.getElementById('bridge');
+      if(event.source!==frame.contentWindow||!/^https:\/\/(script\.google\.com|script\.googleusercontent\.com|[a-z0-9-]+\.script\.googleusercontent\.com)$/.test(event.origin))return;
+      const message=event.data||{};if(message.source!=='edunidhi-sheet-bridge')return;
+      if(message.type==='ready'){ready=true;clearTimeout(bridgeTimer);document.getElementById('update').disabled=false;status('Connected','Reading saved SchoolKnot dues…');requestTimer=setTimeout(()=>loadTimeout(),30000);sendToBridge('load');return;}
+      if(message.type==='data'){clearTimeout(requestTimer);data=message.data;renderData();status('Connected to Google Sheets','Private student data loaded.');document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';document.getElementById('update').disabled=false;return;}
+      if(message.type==='error'){clearTimeout(requestTimer);status('Could not load data',safe(message.data),true);document.getElementById('studentRows').innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(safe(message.data))+'</td></tr>';return;}
+      if(message.type==='update-started'){
+        if(message.data.accepted){status('Update started','Fetching SchoolKnot data and checking it before saving.');pollTimer=setInterval(()=>sendToBridge('status'),4000);sendToBridge('status');}
+        else{document.getElementById('update').disabled=false;status(message.data.busy?'Update already running':'Update could not start',safe(message.data.message),!message.data.busy);if(message.data.busy){pollTimer=setInterval(()=>sendToBridge('status'),4000);sendToBridge('status');}}
+        return;
+      }
+      if(message.type==='update-status'){
+        const result=message.data||{};const labels={queued:'Update queued',running:'Reading SchoolKnot',updating_sheet:'Updating Google Sheet',success:'Update successful',failed:'Update failed',idle:'Connected'};
+        status(labels[result.status]||'Update in progress',safe(result.message));if(result.lastSuccess)document.getElementById('lastUpdated').textContent=new Date(result.lastSuccess).toLocaleString();
+        if(['success','failed','idle'].includes(result.status)){clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;if(result.status==='success')sendToBridge('load');if(result.status==='failed')status('Update failed',safe(result.message),true);}
+      }
+    });
+    function startUpdate(){if(!ready){openGoogleSignIn();return;}document.getElementById('update').disabled=true;status('Starting update','SchoolKnot will be read once for this update.');sendToBridge('update');}
+    function loadTimeout(){status('Google is taking too long','Try opening Google sign-in, then press RETRY CONNECTION.',true);document.getElementById('studentRows').innerHTML='<tr><td colspan="4" class="empty">The private Google Sheet did not respond in 30 seconds. Your saved records were not changed.</td></tr>';}
+    function renderData(){
+      const select=document.getElementById('groupFilter'),old=select.value;select.replaceChildren(new Option('All groups','All'));
+      (data.groupNames||[]).forEach(name=>select.add(new Option(name,name)));select.value=(data.groupNames||[]).includes(old)?old:'All';
+      renderStats();renderRows();document.getElementById('summaryText').textContent=`${data.totalStudents||0} students with current SchoolKnot dues`;
+      const notices=[];if((data.groupCounts||{}).Unmapped)notices.push(`${data.groupCounts.Unmapped} class labels need grouping`);
+      document.getElementById('notice').hidden=!notices.length;document.getElementById('notice').textContent=notices.join(' · ');
+    }
+    function renderStats(){if(!data)return;const root=document.getElementById('stats');root.replaceChildren();(data.groupNames||[]).forEach(name=>{const card=document.createElement('button');card.type='button';card.className='stat'+(document.getElementById('groupFilter').value===name?' active':'');const title=document.createElement('div');title.className='stat-name';title.textContent=name;const count=document.createElement('div');count.className='stat-line';count.textContent=`${data.groupCounts[name]||0} students`;const total=document.createElement('div');total.className='stat-total';total.textContent=money(data.groupTotals[name]||0);card.append(title,count,total);card.onclick=()=>{document.getElementById('groupFilter').value=name;renderStats();renderRows();};root.append(card);});}
+    function renderRows(){if(!data)return;const body=document.getElementById('studentRows');body.replaceChildren();const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value;const students=(group==='All'?(data.groupNames||[]).flatMap(n=>data.groups[n]||[]):(data.groups[group]||[])).filter(s=>`${s.name} ${s.admission} ${s.className} ${s.group}`.toLocaleLowerCase().includes(query));renderStats();if(!students.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent=query?'No students match your search.':'No outstanding students in this group.';tr.append(td);body.append(tr);return;}students.forEach(student=>{const tr=document.createElement('tr'),detail=document.createElement('td'),name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.textContent=`#${safe(student.admission)} · ${safe(student.group)}`;dues.className='dues-line';dues.textContent='Dues: '+(student.components||[]).map(c=>`${c.label}: ${money(c.amount)}`).join(' · ');detail.append(name,meta,dues);const klass=document.createElement('td');klass.className='class-name';klass.textContent=safe(student.className);const due=document.createElement('td');due.className='due-amount';due.textContent=money(student.total);const actions=document.createElement('td'),wrap=document.createElement('div');wrap.className='actions';const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.textContent='Ledger';ledger.onclick=()=>openLedger(student);const wa=document.createElement('button');wa.className='wa-btn';wa.textContent='WhatsApp';const sms=document.createElement('button');sms.className='sms-btn';sms.textContent='SMS';const digits=safe(student.phone).replace(/\D/g,'');if(digits.length<10){wa.disabled=true;sms.disabled=true;wa.title='No verified mobile number is available in SchoolKnot data';sms.title=wa.title;}else{const phone=digits.length===10?'91'+digits:digits;wa.onclick=()=>window.open(`https://wa.me/${phone}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}`;}wrap.append(ledger,wa,sms);actions.append(wrap);tr.append(detail,klass,due,actions);body.append(tr);});}
+    function openLedger(student){document.getElementById('ledgerTitle').textContent=`Payment ledger · ${safe(student.name)}`;document.getElementById('ledgerSub').textContent=`Admission No. ${safe(student.admission)} · ${safe(student.className)}`;const list=document.getElementById('ledgerList');list.replaceChildren();if(!(student.ledger||[]).length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No receipt was returned for this student in SchoolKnot receipt history.';list.append(empty);} (student.ledger||[]).forEach(entry=>{const card=document.createElement('article');card.className='ledger-entry';const top=document.createElement('div');top.className='ledger-top';const date=document.createElement('span');date.className='ledger-date';date.textContent=safe(entry.date)||'Date not supplied';const amount=document.createElement('span');amount.className='ledger-amount';amount.textContent=`Paid ${money(entry.amount)}`;top.append(date,amount);card.append(top);const meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?`Receipt ${entry.receiptNumber}`:'',entry.status?`SchoolKnot status ${entry.status}`:''].filter(Boolean).join(' · ');card.append(meta);if(entry.cancellation){const cancel=document.createElement('div');cancel.className='allocation-warning';cancel.textContent=`SchoolKnot note: ${entry.cancellation}`;card.append(cancel);}if((entry.allocations||[]).length){entry.allocations.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=`${safe(line.fee_head)} — ${money(line.amount)}`;card.append(row);});}else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent='SchoolKnot did not provide a fee breakdown for this receipt. No instalment split is guessed.';card.append(warning);}list.append(card);});document.getElementById('ledgerModal').hidden=false;}
+    function closeLedger(){document.getElementById('ledgerModal').hidden=true;}
+    function escapeHtml(value){return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+    connectBridge();
+  </script>
+</body>
+</html>
