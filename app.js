@@ -65,6 +65,7 @@ function loadData(){
     data=result.data;renderData();
     status('Connected to Google Sheets','Private student data loaded.');
     document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';
+    document.getElementById('statusDetail').textContent=data.lastSuccess?`Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Not synced yet';
     document.getElementById('update').disabled=false;
   }).catch(handleApiError);
 }
