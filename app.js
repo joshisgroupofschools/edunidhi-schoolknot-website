@@ -135,7 +135,8 @@ function acceptLogin(){
 const MONTH_ORDER=['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL'];
 const MONTH_LABELS={JUN:'JUNE',JUL:'JULY',AUG:'AUGUST',SEP:'SEPTEMBER',SEPT:'SEPTEMBER',OCT:'OCTOBER',NOV:'NOVEMBER',DEC:'DECEMBER',JAN:'JANUARY',FEB:'FEBRUARY',MAR:'MARCH',APR:'APRIL'};
 function componentMonth(label){const value=safe(label).trim().toUpperCase();if(MONTH_ORDER.includes(value))return value;return MONTH_LABELS[value]||'';}
-function displayGroup(value){const name=safe(value).replace(/\u00e2\u20ac\u201c/g,'-');return name.toUpperCase().startsWith('CBSE')?'CBSE':name;}
+function displayGroup(value){const name=safe(value).replace(/\u00e2\u20ac\u201c/g,'-').replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE':name;}
+const SCHOOL_GROUPS=['SSC KG','EUROKIDS','CBSE','SSC 1-5','SSC 6-10'];
 function allStudents(){return (data.groupNames||[]).flatMap(name=>data.groups[name]||[]);}
 function studentPayments(student){return (student.ledger||[]).filter(entry=>{const status=safe(entry.status).toLowerCase(),cheque=safe(entry.chequeStatus).toLowerCase();return (!student.academicYear||!entry.academicYear||entry.academicYear===student.academicYear)&&Number(entry.amount)>0&&!entry.cancellation&&!/(cancel|void|revers|reject)/.test(status)&&!/(bounce|return|reject)/.test(cheque);});}
 function monthAmounts(student){const result={};(student.components||[]).forEach(item=>{const key=componentMonth(item.label);if(key)result[key]=(result[key]||0)+Number(item.amount||0);});return result;}
@@ -156,9 +157,8 @@ function sortableValue(student,key){const payments=studentPayments(student),last
 function exportVisibleCsv(){const rows=[visibleColumns.map(key=>COLUMN_DEFS.find(item=>item[0]===key)?.[1]||key)];filteredStudents.forEach((student,index)=>rows.push(visibleColumns.map(key=>csvValue(student,key,index+1))));const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`Edunidhi_Student_Ledger_${new Date().toISOString().slice(0,10)}.csv`;link.click();URL.revokeObjectURL(url);}
 function csvValue(student,key,index){const payments=studentPayments(student),last=payments.slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0];const values={sno:index,student:`${student.name} (#${student.admission})${student.rollNo?` Roll ${student.rollNo}`:''}`,className:student.className,totalPaid:payments.reduce((sum,item)=>sum+Number(item.amount||0),0),lastPaid:last?`${last.amount} (${last.date})`:'',totalDue:student.total,dueTillDate:student.total,feeHealth:Number(student.total)>0?'Action Required':'ID Card',actions:''};return values[key]??'';}
 function renderData(){
-  const oldGroup=document.getElementById('groupFilter').value,oldMonth=document.getElementById('monthFilter').value;
+  const oldMonth=document.getElementById('monthFilter').value;
   renderStats();renderMonths();renderFeeTiers();renderColumnMenu();renderHeaders();
-  const group=document.getElementById('groupFilter');group.value=(data.groupNames||[]).includes(oldGroup)?oldGroup:'All';
   const month=document.getElementById('monthFilter');if(oldMonth!=='All'&&[...month.options].some(option=>option.value===oldMonth))month.value=oldMonth;
   const notices=[];if((data.groupCounts||{}).Unmapped)notices.push(`${data.groupCounts.Unmapped} class labels need grouping`);
   const unknownMonthComponents=allStudents().flatMap(student=>student.components||[]).filter(item=>Number(item.amount)>0&&!componentMonth(item.label)).length;if(unknownMonthComponents)notices.push(`${unknownMonthComponents} outstanding fee components have no explicit month in the SchoolKnot report; they are not assigned to a month.`);
@@ -166,9 +166,8 @@ function renderData(){
   renderRows();document.getElementById('update').disabled=false;
 }
 function renderStats(){
-  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value;select.replaceChildren(new Option(`All Stats (${data.totalStudents||0})`,'All'));
-  const groupOrder=['SSC KG','EUROKIDS','CBSE 1-10','SSC 1-5','SSC 6-10'];
-  (data.groupNames||[]).filter(name=>name!=='Unmapped').slice().sort((a,b)=>{const rank=name=>{const shown=displayGroup(name);return groupOrder.indexOf(shown==='CBSE'?'CBSE 1-10':shown);};return rank(a)-rank(b);}).forEach(name=>select.add(new Option(`${displayGroup(name)} (${data.groupCounts[name]||0})  ${money(data.groupTotals[name]||0)}`,name)));
+  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents();select.replaceChildren(new Option(`All Groups (${data.totalStudents||students.length})`,'All'));
+  SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;select.add(new Option(`${name} (${count})`,name));});
   select.value=[...select.options].some(option=>option.value===old)?old:'All';
 }
 function renderMonths(){
@@ -202,7 +201,7 @@ function renderRows(){
   if(!data)return;const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
-    if(group!=='All'&&student.group!==group)return false;
+    if(group!=='All'&&displayGroup(student.group)!==group)return false;
     const due=Number(student.total||0);
     if(feeStatus==='ID_CARD'||feeStatus==='PERMISSION_SLIP')return false;
     if(feeStatus==='ACTION_REQUIRED'&&due<=0)return false;
@@ -218,7 +217,7 @@ function renderRows(){
   filteredStudents.forEach((student,index)=>{const tr=document.createElement('tr');visibleColumns.forEach(key=>tr.append(createCell(key,student,index+1)));body.append(tr);});
 }
 function createCell(key,student,serial){
-  const td=document.createElement('td'),payments=studentPayments(student),paid=payments.reduce((sum,entry)=>sum+Number(entry.amount||0),0),last=payments.slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0],dash='\u2014';
+  const td=document.createElement('td'),payments=studentPayments(student),paid=payments.reduce((sum,entry)=>sum+Number(entry.amount||0),0),last=payments.slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0],dash='\u2014';td.dataset.key=key;
   if(key==='sno'){td.className='serial-cell';td.textContent=String(serial);}
   else if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML=`#${escapeHtml(safe(student.admission))}${student.rollNo?` &nbsp;(${escapeHtml(safe(student.rollNo))})`:''} &nbsp;&middot;&nbsp; ${escapeHtml(displayGroup(student.group))}${student.phone?` &nbsp;&middot;&nbsp; <span class="contact">${escapeHtml(safe(student.phone))}</span>`:''}`;dues.className='dues-line';dues.textContent='Dues: '+(student.components||[]).map(item=>`${item.label}: ${money(item.amount)}`).join(' \u00b7 ');td.append(name,meta,dues);}
   else if(key==='className'){td.className='class-name';td.textContent=safe(student.className);}

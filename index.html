@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#078d62">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Edunidhi ERP — School Fees</title>
   <style>
 :root{--ink:#14243c;--muted:#5e7694;--line:#dbe4ee;--green:#009b68;--green-dark:#007d56;--blue:#075ca8;--red:#d9003b;--white:#fff;--gold:#fff9e9}
@@ -23,6 +26,42 @@ th:nth-child(3),th:nth-child(4),th:nth-child(5),th:nth-child(6){text-align:right
 .modal{position:fixed;inset:0;background:#0a1c32a8;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}.modal[hidden]{display:none}.dialog{background:white;width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:12px;box-shadow:0 20px 60px #00142b44}.dialog-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:16px;display:flex;align-items:flex-start;gap:12px;z-index:1}.dialog-title{font-size:19px;font-weight:800}.dialog-sub{font-size:14px;color:var(--muted)}.close{margin-left:auto;font-size:20px;padding:5px 11px;min-height:38px}.ledger-list{padding:8px 16px 18px}.ledger-entry{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:12px}.ledger-top{display:flex;justify-content:space-between;gap:12px;font-weight:800}.ledger-date{color:#334c68}.ledger-amount{color:#007750}.ledger-meta{font-size:14px;color:var(--muted);margin-top:3px}.allocation{font-size:14px;margin:8px 0 0 12px;color:#344c67}.allocation-warning{color:#805200;background:#fff7df;border-radius:6px;padding:8px;margin-top:8px;font-size:14px}
 @media(max-width:1200px){.month-banner{grid-template-columns:1fr 1fr;gap:12px}.month-pills{min-width:0}.show-all{grid-column:2;justify-self:end}.summary-meta{grid-column:1/-1}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
 @media(max-width:700px){header{height:auto}.top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px}.title{font-size:14px}.year{display:none}.status-pill{order:4;min-width:0;flex:1}.spacer{flex:1}#update{order:5;min-width:112px}.main,main{width:calc(100% - 14px);margin-top:12px}.toolbar{gap:6px}.search{width:100%;flex-basis:100%}.filter{flex-basis:calc(50% - 4px);min-width:0}.month-banner{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}.month-copy{align-items:flex-start;flex-direction:column;gap:8px}.month-copy strong{font-size:13px}.month-pills{overflow:auto}.month-pill{white-space:normal;font-size:12px}.show-all{align-self:flex-end}.summary-meta{margin:0}.table-card{border-radius:0 0 8px 8px}}
+/* KTS-style page geometry: full-width toolbar, bifurcation band and student ledger. */
+main{width:calc(100% - 72px);max-width:none;margin:32px auto 0;padding-bottom:44px}
+.title{font-size:20px;letter-spacing:-.4px}
+.status-pill{position:absolute;left:48%;min-width:265px}
+#update{position:absolute;left:calc(48% + 275px)}
+.toolbar{min-height:60px;height:auto;padding:8px 12px;gap:10px;background:#f8fafc;border:1px solid #dbe4ee}
+.search{width:clamp(235px,19vw,340px)}
+.search:before{content:'';left:13px;top:13px;width:11px;height:11px;border:2px solid #89a0bb;border-radius:50%;font-size:0}
+.search:after{content:'';position:absolute;left:25px;top:25px;width:6px;height:2px;background:#89a0bb;transform:rotate(45deg);transform-origin:left center}
+.filter{height:40px;min-width:170px;padding:0 10px;border-radius:6px}
+.filter b{font-size:12px}
+.filter select{font-size:14px}
+.excel-button,.column-button{height:40px;min-height:40px}
+.excel-button:before{content:'▤';font-size:16px;margin-right:7px}
+.column-button:before{content:'◉';font-size:15px;color:#64748b;margin-right:7px}
+.month-banner{min-height:120px;grid-template-columns:minmax(0,1.2fr) minmax(390px,1fr) auto;padding:16px 20px}
+.table-card{border:1px solid #dbe4ee;border-top:0;background:#fff}
+.table-scroll{overflow-x:auto}
+table{width:100%;min-width:1220px;table-layout:fixed}
+th{padding:11px 10px;background:#eff4f9;font-size:14px}
+th[data-key='student']{width:32%;text-align:left}
+th[data-key='className']{width:10%;text-align:left}
+th[data-key='totalPaid'],th[data-key='lastPaid'],th[data-key='payableTillDate'],th[data-key='dueTillDate']{width:8%;text-align:right}
+th[data-key='totalPaid']{color:#008264}
+th[data-key='payableTillDate']{color:#00628f;background:#f3faff}
+th[data-key='dueTillDate']{color:#d00037;background:#fff2f5}
+th[data-key='permissionDate']{width:16%;text-align:center;color:#42339a;background:#f2f1ff}
+th[data-key='actions']{width:10%;text-align:center}
+td{height:82px;padding:9px 11px}
+td[data-key='totalPaid'],td[data-key='lastPaid'],td[data-key='payableTillDate'],td[data-key='dueTillDate']{text-align:right}
+td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
+#update{width:42px;min-width:42px;height:40px;min-height:40px;padding:0;border-radius:9px;background:#f1f5f9;color:#334155;border-color:#edf1f6;font-size:0}
+#update::after{content:'⟳';font-size:23px;font-weight:500;line-height:1}
+.summary-meta{display:none}
+@media(max-width:1200px){main{width:calc(100% - 32px)}.month-banner{grid-template-columns:1fr 1fr;gap:12px}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
+@media(max-width:700px){.status-pill{position:relative;left:auto;min-width:0}.title{font-size:14px}#update{position:static;left:auto}main{width:calc(100% - 14px);margin-top:12px}.toolbar{gap:6px}.search{width:100%;flex-basis:100%}.filter{flex-basis:calc(50% - 4px);min-width:0}.month-banner{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}.month-copy{align-items:flex-start;flex-direction:column;gap:8px}.month-copy strong{font-size:13px}.month-pills{overflow:auto}.month-pill{white-space:normal;font-size:12px}.show-all{align-self:flex-end}}
 </style>
 </head>
 <body>
@@ -30,13 +69,13 @@ th:nth-child(3),th:nth-child(4),th:nth-child(5),th:nth-child(6){text-align:right
     <div class="brand">E</div><div class="title">EDUNIDHI ERP</div><div class="year">AY 2026-2027</div>
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
-    <button id="update" type="button" onclick="startUpdate()" disabled>&#8635; &nbsp;UPDATE NOW</button>
+    <button id="update" type="button" onclick="startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
   </div></header>
   <main>
   <section class="toolbar">
     <div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="renderRows()" aria-label="Search students"></div>
     <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="renderRows()"><option value="ALL">All Tiers</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="ACTION_REQUIRED">Action Required</option></select></div>
-    <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="renderRows()"><option value="All">All Stats</option></select></div>
+    <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="renderRows()"><option value="All">All Groups</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
     <button id="excelButton" type="button" onclick="exportVisibleCsv()" class="excel-button">Excel</button>
     <div class="column-control"><button id="columnMenuButton" type="button" class="column-button" aria-expanded="false" onclick="toggleColumnMenu()">Columns &#9662;</button><div id="columnMenu" class="column-menu" hidden></div></div>
