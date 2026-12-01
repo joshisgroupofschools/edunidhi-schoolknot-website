@@ -1,4 +1,4 @@
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbyIgQMxVVhImVBSNR7RwlXdljEqxMRxp7iC-EGUC1KLZAfrVv83XGdAn5r_bxn_OIQE/exec';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbytmZKUeMePttDJ6LogyJX4e64w2BQWkV2QMkiGbDpSBkLqFdoo6e0_21OCeLfzXa57TQ/exec';
 let data=null,pollTimer=null,requestTimer=null,sessionToken='',pinDigits='',callbackNumber=0,pollInFlight=false;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -106,7 +106,7 @@ function handleApiError(error){
   if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}
   clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;
   status('Could not complete request',message,true);
-  document.getElementById('studentRows').innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(message)+'</td></tr>';
+  document.getElementById('studentRows').innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(message)+'</td></tr>';
 }
 
 function acceptLogin(){
@@ -138,18 +138,31 @@ function renderRows(){
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value;
   const students=(group==='All'?(data.groupNames||[]).flatMap(name=>data.groups[name]||[]):(data.groups[group]||[])).filter(student=>`${student.name} ${student.admission} ${student.className} ${student.group} ${student.phone||''}`.toLocaleLowerCase().includes(query));
   renderStats();
-  if(!students.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent=query?'No students match your search.':'No outstanding students in this group.';tr.append(td);body.append(tr);return;}
+  if(!students.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent=query?'No students match your search.':'No outstanding students in this group.';tr.append(td);body.append(tr);return;}
   students.forEach(student=>{
     const tr=document.createElement('tr'),detail=document.createElement('td'),name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');
-    name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.textContent=`#${safe(student.admission)} · ${safe(student.group)}`;dues.className='dues-line';dues.textContent='Dues: '+(student.components||[]).map(item=>`${item.label}: ${money(item.amount)}`).join(' · ');detail.append(name,meta,dues);
-    const klass=document.createElement('td');klass.className='class-name';klass.textContent=safe(student.className);const due=document.createElement('td');due.className='due-amount';due.textContent=money(student.total);
+    name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.textContent=`#${safe(student.admission)} · ${safe(student.group)}${student.phone?' · '+safe(student.phone):''}`;dues.className='dues-line';dues.textContent='Dues: '+(student.components||[]).map(item=>`${item.label}: ${money(item.amount)}`).join(' · ');detail.append(name,meta,dues);
+    const klass=document.createElement('td');klass.className='class-name';klass.textContent=safe(student.className);
+    const payments=(student.ledger||[]).filter(entry=>{
+      const status=safe(entry.status).toLowerCase(),cheque=safe(entry.chequeStatus).toLowerCase();
+      return (!student.academicYear||!entry.academicYear||entry.academicYear===student.academicYear) && Number(entry.amount)>0 && !entry.cancellation && !/(cancel|void|revers|reject)/.test(status) && !/(bounce|return|reject)/.test(cheque);
+    });
+    const paid=payments.reduce((sum,entry)=>sum+Number(entry.amount||0),0);
+    const lastPaid=payments.slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0];
+    const paidCell=document.createElement('td');paidCell.className='money-cell';paidCell.textContent=money(paid);
+    const lastPaidCell=document.createElement('td');lastPaidCell.className='last-paid';
+    if(lastPaid){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(lastPaid.amount);date.textContent=safe(lastPaid.date);lastPaidCell.append(amount,date);}else lastPaidCell.textContent='—';
+    const payable=document.createElement('td');payable.className='money-cell';payable.textContent='—';payable.title='The connected SchoolKnot due report does not provide a verified payable-to-date schedule.';
+    const due=document.createElement('td');due.className='due-amount';due.textContent=money(student.total);
+    const permission=document.createElement('td');permission.className='permission-cell';
+    if(Number(student.total)>0){const label=document.createElement('strong'),value=document.createElement('span');label.textContent='Action';value.textContent='Not recorded';permission.title='Permission dates are not part of the connected SchoolKnot finance data.';permission.append(label,value);}else permission.textContent='—';
     const actions=document.createElement('td'),wrap=document.createElement('div');wrap.className='actions';
     const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
     const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Open WhatsApp');wa.title='WhatsApp';wa.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4.5 4.5l1-1 2 1c-.5 2-2 2.5-4 2-3-.8-5-3-5.5-5.5-.3-1.5.5-2.5 2-3l1 2z"/></svg>';const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Send SMS');sms.title='SMS';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
     const digits=safe(student.phone).replace(/\D/g,'');
     if(digits.length<10){wa.disabled=true;sms.disabled=true;wa.title='No verified mobile number is available in SchoolKnot data';sms.title=wa.title;}
     else{const phone=digits.length===10?'91'+digits:digits;wa.onclick=()=>window.open(`https://wa.me/${phone}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}`;}
-    wrap.append(ledger,wa,sms);actions.append(wrap);tr.append(detail,klass,due,actions);body.append(tr);
+    wrap.append(ledger,wa,sms);actions.append(wrap);tr.append(detail,klass,paidCell,lastPaidCell,payable,due,permission,actions);body.append(tr);
   });
 }
 
