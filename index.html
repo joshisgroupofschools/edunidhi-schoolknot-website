@@ -79,8 +79,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <button id="toleranceButton" type="button" class="tolerance-button" onclick="setIdCardTolerance()" title="Set the unpaid balance that still qualifies for ID Card">Tolerance ₹0</button>
     <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="renderRows()"><option value="All">All Groups</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
-    <button id="excelButton" type="button" onclick="exportVisibleCsv()" class="excel-button">Excel</button>
-    <div class="column-control"><button id="columnMenuButton" type="button" class="column-button" aria-expanded="false" onclick="toggleColumnMenu()">Columns &#9662;</button><div id="columnMenu" class="column-menu" hidden></div></div>
   </section>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>

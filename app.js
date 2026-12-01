@@ -10,7 +10,7 @@ const COLUMN_DEFS=[
 ];
 const DEFAULT_COLUMNS=['student','className','totalPaid','lastPaid','payableTillDate','dueTillDate','permissionDate','actions'];
 const COLUMN_STORAGE_KEY='edunidhi_visible_columns_v2';
-let visibleColumns=loadVisibleColumns(),sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL';
+let visibleColumns=DEFAULT_COLUMNS.slice(),sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL';
 function loadVisibleColumns(){try{const saved=JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY)||'null');return Array.isArray(saved)?saved.filter(key=>COLUMN_DEFS.some(col=>col[0]===key)):DEFAULT_COLUMNS.slice();}catch(e){return DEFAULT_COLUMNS.slice();}}
 
 const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value||0));
@@ -244,12 +244,22 @@ function createCell(key,student,serial){
   else if(key==='actions'){td.className='actions-cell';td.append(buildActions(student));}
   return td;
 }
+function reminderText(student){
+  const dated=MONTH_ORDER.filter(month=>Number(monthAmounts(student)[month]||0)>0)
+    .map(month=>`${month[0]+month.slice(1).toLowerCase()}: ${money(monthAmounts(student)[month])}`);
+  const undated=(student.components||[]).filter(item=>Number(item.amount)>0&&!dueMonth(item)).reduce((sum,item)=>sum+Number(item.amount||0),0);
+  if(undated)dated.push(`Unassigned fee terms: ${money(undated)}`);
+  const detail=dated.length?dated.map(item=>`- ${item}`).join('\n'):'No outstanding balance is shown.';
+  return `Dear Parent, SchoolKnot currently shows ${money(student.total)} outstanding for ${safe(student.name)} (${safe(student.className)}).\n\n${detail}\n\nPlease contact the school office for payment assistance. Thank you.`;
+}
 function buildActions(student){
   const wrap=document.createElement('div');wrap.className='actions';
   const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
-  const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Open WhatsApp');wa.title='WhatsApp';wa.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4.5 4.5l-1 1 2 1c-.5 2-2 2.5-4 2-3-.8-5-3-5.5-5.5-.3-1.5.5-2.5 2-3l1 2z"/></svg>';
-  const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Send SMS');sms.title='SMS';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
-  const digits=safe(student.phone).replace(/\D/g,'');if(digits.length<10){wa.disabled=true;sms.disabled=true;wa.title='No verified mobile number is available in SchoolKnot data';sms.title=wa.title;}else{const phone=digits.length===10?'91'+digits:digits;wa.onclick=()=>window.open(`https://wa.me/${phone}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}`;}
+  const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Prepare WhatsApp reminder');wa.title='Prepare WhatsApp reminder';wa.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4.5 4.5l-1 1 2 1c-.5 2-2 2.5-4 2-3-.8-5-3-5.5-5.5-.3-1.5.5-2.5 2-3l1 2z"/></svg>';
+  const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Prepare SMS reminder');sms.title='Prepare SMS reminder';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
+  const digits=safe(student.phone).replace(/\D/g,'');
+  if(digits.length<10||Number(student.total||0)<=0){wa.disabled=true;sms.disabled=true;const reason=digits.length<10?'No verified mobile number is available in SchoolKnot data':'No outstanding balance to remind about';wa.title=reason;sms.title=reason;}
+  else{const phone=digits.length===10?'91'+digits:digits,message=reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}?body=${encodeURIComponent(message)}`;}
   wrap.append(ledger,wa,sms);return wrap;
 }
 function openLedger(student){
