@@ -138,16 +138,18 @@ function componentMonth(label){const value=safe(label).trim().toUpperCase();if(M
 function parseDate(value){const text=safe(value).trim();if(!text)return null;let match=text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(match)return new Date(Number(match[1]),Number(match[2])-1,Number(match[3]),12);match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),12);const parsed=new Date(text);return Number.isNaN(parsed.getTime())?null:parsed;}
 function monthFromDate(value){const date=parseDate(value);return date?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][date.getMonth()]:componentMonth(value);}
 function dueMonth(item){const scheduled=monthFromDate(item.dueDate||item.due_date||item.dueMonth||item.due_month);if(scheduled)return scheduled;const text=safe(item.label||item.installment).toUpperCase(),matches=text.match(/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g);return matches?.length?componentMonth(matches[matches.length-1]):componentMonth(text);}
-function displayGroup(value){const name=safe(value).replace(/\u00e2\u20ac\u201c/g,'-').replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE':name;}
-const SCHOOL_GROUPS=['SSC KG','EUROKIDS','CBSE','SSC 1-5','SSC 6-10'];
+function displayGroup(value){const name=safe(value).replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE 1-10':name;}
+const SCHOOL_GROUPS=['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'];
 function allStudents(){return (data.groupNames||[]).flatMap(name=>data.groups[name]||[]);}
-function studentPayments(student){return (student.ledger||[]).filter(entry=>{const status=safe(entry.status).toLowerCase(),cheque=safe(entry.chequeStatus).toLowerCase();return Number(entry.amount)>0&&!entry.cancellation&&!/(cancel|void|revers|reject)/.test(status)&&!/(bounce|return|reject)/.test(cheque);});}
+function paymentCountsAsPaid(entry){const status=safe(entry.status).toLowerCase(),cheque=safe(entry.chequeStatus).toLowerCase();return Number(entry.amount)>0&&!entry.cancellation&&!/(cancel|void|revers|reject|refund)/.test(status)&&!/(bounce|return|reject)/.test(cheque);}
+function studentPayments(student){return (student.ledger||[]).filter(paymentCountsAsPaid);}
 function latestPayment(student){return studentPayments(student).slice().sort((a,b)=>(parseDate(b.date)?.getTime()||0)-(parseDate(a.date)?.getTime()||0))[0]||null;}
 function totalPaid(student){return studentPayments(student).reduce((sum,item)=>sum+Number(item.amount||0),0);}
 function studentTolerance(){return Number(data?.idCardToleranceCents||0)/100;}
 function permissionIsActive(student){const expiry=parseDate(student.permissionDate);if(!expiry)return false;const today=new Date();today.setHours(0,0,0,0);expiry.setHours(0,0,0,0);return expiry>=today;}
 function studentTier(student){if(Number(student.total||0)<=studentTolerance())return 'ID_CARD';if(permissionIsActive(student))return 'PERMISSION_SLIP';return 'ACTION_REQUIRED';}
 function monthAmounts(student){const result={};(student.components||[]).forEach(item=>{const key=dueMonth(item);if(key)result[key]=(result[key]||0)+Number(item.amount||0);});return result;}
+function installmentAmounts(student){const result={};(student.components||[]).forEach(item=>{const label=safe(item.installment||item.label),match=label.match(/\binst(?:allment|alment)?\s*[-#:]?\s*(\d+)\b/i);if(match){const key=`INSTALLMENT ${Number(match[1])}`;result[key]=(result[key]||0)+Number(item.amount||0);}});return result;}
 function academicYearStart(students=allStudents()){return Number(String(students.find(student=>student.academicYear)?.academicYear||'').match(/\d{4}/)?.[0]||new Date().getFullYear());}
 function monthYear(key,students=allStudents()){const index=MONTH_ORDER.indexOf(key),year=academicYearStart(students)+(index>=7?1:0);return `${key[0]+key.slice(1).toLowerCase()} ${year}`;}
 function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return (student.components||[]).some(item=>Number(item.amount)>0&&!dueMonth(item));}
@@ -231,7 +233,7 @@ function renderRows(){
 function createCell(key,student,serial){
   const td=document.createElement('td'),paid=totalPaid(student),last=latestPayment(student),dash='\u2014';td.dataset.key=key;
   if(key==='sno'){td.className='serial-cell';td.textContent=String(serial);}
-  else if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML=`#${escapeHtml(safe(student.admission))}${student.rollNo?` &nbsp;(${escapeHtml(safe(student.rollNo))})`:''} &nbsp;&middot;&nbsp; ${escapeHtml(displayGroup(student.group))}${student.phone?` &nbsp;&middot;&nbsp; <span class="contact">${escapeHtml(safe(student.phone))}</span>`:''}`;dues.className='dues-line';const amounts=monthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]).map(month=>`${month[0]+month.slice(1).toLowerCase()}: ${money(amounts[month])}`),undated=(student.components||[]).filter(item=>Number(item.amount)>0&&!dueMonth(item)).reduce((sum,item)=>sum+Number(item.amount||0),0);if(undated)parts.push(`Undated SchoolKnot dues: ${money(undated)}`);dues.textContent='Dues: '+(parts.length?parts.join(' | '):'None');td.append(name,meta,dues);}
+  else if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+' &nbsp;&middot;&nbsp; '+escapeHtml(displayGroup(student.group))+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=monthAmounts(student),instalments=installmentAmounts(student),parts=[...Object.entries(instalments).map(([label,amount])=>label+': '+money(amount)),...MONTH_ORDER.filter(month=>amounts[month]).map(month=>month.toUpperCase()+': '+money(amounts[month]))],undated=(student.components||[]).filter(item=>Number(item.amount)>0&&!dueMonth(item)).reduce((sum,item)=>sum+Number(item.amount||0),0);if(undated)parts.push('UNDATED SCHOOLKNOT DUES: '+money(undated));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
   else if(key==='className'){td.className='class-name';td.textContent=safe(student.className);}
   else if(['actualSchoolFees','discount','committedSchoolFees','oldFees','transportFees','netPayable'].includes(key)){td.className='money-cell unavailable-cell';td.textContent=dash;td.title='This value is not included in the connected SchoolKnot due report.';}
   else if(key==='totalPaid'){td.className='money-cell';td.textContent=money(paid);}
@@ -263,10 +265,31 @@ function buildActions(student){
   wrap.append(ledger,wa,sms);return wrap;
 }
 function openLedger(student){
-  document.getElementById('ledgerTitle').textContent=`Payment ledger - ${safe(student.name)}`;document.getElementById('ledgerSub').textContent=`Admission No. ${safe(student.admission)} | ${safe(student.className)}`;
-  const list=document.getElementById('ledgerList');list.replaceChildren();const payments=studentPayments(student);
-  if(!payments.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No active payment was returned for this student in SchoolKnot receipt history.';list.append(empty);}
-  payments.forEach(entry=>{const card=document.createElement('article');card.className='ledger-entry';const top=document.createElement('div');top.className='ledger-top';const date=document.createElement('span');date.className='ledger-date';date.textContent=safe(entry.date)||'Date not supplied';const amount=document.createElement('span');amount.className='ledger-amount';amount.textContent=`Paid ${money(entry.amount)}`;top.append(date,amount);card.append(top);const meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?`Receipt ${entry.receiptNumber}`:'',entry.status?`SchoolKnot status ${entry.status}`:''].filter(Boolean).join(' | ');card.append(meta);if((entry.allocations||[]).length){entry.allocations.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=`${safe(line.fee_head)} - ${money(line.amount)}`;card.append(row);});}else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent='SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}list.append(card);});
+  document.getElementById('ledgerTitle').textContent='Ledger - '+safe(student.name);
+  document.getElementById('ledgerSub').textContent='Admission No. '+safe(student.admission)+' | '+safe(student.className);
+  const list=document.getElementById('ledgerList');list.replaceChildren();
+  const events=[...(student.ledger||[]).map(entry=>({kind:'payment',date:entry.date||'',entry})),...(student.permissionHistory||[]).map(entry=>({kind:'permission',date:entry.changedAt||'',entry}))].sort((a,b)=>(parseDate(b.date)?.getTime()||0)-(parseDate(a.date)?.getTime()||0));
+  if(!events.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No payment receipts or permission changes were returned for this student.';list.append(empty);}
+  events.forEach(event=>{
+    const card=document.createElement('article');card.className='ledger-entry';
+    const top=document.createElement('div');top.className='ledger-top';
+    const date=document.createElement('span');date.className='ledger-date';date.textContent=event.kind==='permission'?(parseDate(event.date)?.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})||safe(event.date)):(safe(event.date)||'Date not supplied');
+    const amount=document.createElement('span');
+    if(event.kind==='permission'){
+      amount.className='ledger-date';amount.textContent=event.entry.permissionDate?'Given permission till '+new Date(event.entry.permissionDate+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}):'Permission removed'+(event.entry.previousDate?' (was till '+event.entry.previousDate+')':'');
+    }else{
+      const entry=event.entry;amount.className=paymentCountsAsPaid(entry)?'ledger-amount':'ledger-date';amount.textContent=(paymentCountsAsPaid(entry)?'Paid':'Not counted as paid')+' '+money(entry.amount);
+    }
+    top.append(date,amount);card.append(top);
+    if(event.kind==='permission'){
+      const meta=document.createElement('div');meta.className='ledger-meta';meta.textContent='Accountant permission record';card.append(meta);
+    }else{
+      const entry=event.entry,meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?'Receipt '+entry.receiptNumber:'',entry.status?'SchoolKnot status '+entry.status:'',entry.cancellation?'Cancellation: '+entry.cancellation:''].filter(Boolean).join(' | ');card.append(meta);
+      if((entry.allocations||[]).length){entry.allocations.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=safe(line.fee_head)+' - '+money(line.amount);card.append(row);});}
+      else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent='SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}
+    }
+    list.append(card);
+  });
   document.getElementById('ledgerModal').hidden=false;
 }
 function closeLedger(){document.getElementById('ledgerModal').hidden=true;}
