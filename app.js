@@ -33,7 +33,7 @@ function callApi(action,extraParams={}){
     script.onerror=()=>finish(new Error('Private data service did not respond.'));
     const query=new URLSearchParams({api:action,callback:callbackPath,token:sessionToken,...extraParams,_:String(Date.now())});
     script.src=`${SCRIPT_URL}?${query.toString()}`;
-    const timer=setTimeout(()=>finish(new Error('Private data service timed out.')),30000);
+    const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),90000);
     document.head.append(script);
   });
 }
@@ -63,22 +63,31 @@ function unlockWebsite(){
 }
 
 function lockWebsite(message=''){
-  sessionStorage.removeItem('edunidhi_session');sessionToken='';data=null;pinDigits='';renderPin();
+  sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_saved_data');sessionToken='';data=null;pinDigits='';renderPin();
   document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;
   document.getElementById('unlock').disabled=false;document.getElementById('update').disabled=true;
   clearInterval(pollTimer);pollTimer=null;
 }
 
 function loadData(){
-  status('Loading dues','Reading the latest saved SchoolKnot data…');
+  if(!data){
+    try{
+      const cached=JSON.parse(sessionStorage.getItem('edunidhi_saved_data')||'null');
+      if(cached&&cached.data){data=cached.data;renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Showing saved data','Checking Google Sheets for the latest saved balances.');}
+    }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
+  }
+  status(data?'Refreshing saved balances':'Loading saved balances','Reading the latest Google Sheet data…');
   callApi('data').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    data=result.data;renderData();
+    data=result.data;try{sessionStorage.setItem('edunidhi_saved_data',JSON.stringify({savedAt:Date.now(),data}));}catch(e){}renderData();
     status('Connected to Google Sheets','Private student data loaded.');
     document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';
     document.getElementById('statusDetail').textContent=data.lastSuccess?`Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Not synced yet';
     document.getElementById('update').disabled=false;
-  }).catch(handleApiError);
+  }).catch(error=>{
+    if(data){document.getElementById('update').disabled=false;status('Showing saved data','Could not refresh the saved Sheet data: '+safe(error.message),true);return;}
+    handleApiError(error);
+  });
 }
 
 function startUpdate(){
@@ -117,8 +126,8 @@ function handleApiError(error){
   const message=safe(error&&error.message||'The private data service did not respond.');
   if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}
   clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;
-  status('Could not complete request',message,true);
-  document.getElementById('studentRows').innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(message)+'</td></tr>';
+  status(data?'Showing saved data':'Could not load saved data',data?`The last saved balances remain visible. ${message}`:message,true);
+  if(!data)document.getElementById('studentRows').innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(message)+'</td></tr>';
 }
 
 function acceptLogin(){
