@@ -92,8 +92,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <tbody id="studentRows"><tr><td colspan="8" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
   </table></div></section>
 </main>
-  <form id="pinForm" action="https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec" method="post" target="_top" hidden>
-    <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value="">
+  <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
+  <form id="pinForm" action="https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec" method="post" target="edunidhiAuthFrame" hidden>
+    <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
   </form>
   <div id="ledgerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" onclick="if(event.target===this)closeLedger()">
     <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>

@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,requestTimer=null,sessionToken='',pinDigits='',callbackNumber=0,pollInFlight=false;
+let data=null,pollTimer=null,requestTimer=null,authTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const COLUMN_DEFS=[
@@ -58,9 +58,23 @@ function unlockWebsite(){
   if(pinDigits.length!==4){document.getElementById('pinError').textContent='Enter all four digits.';return;}
   document.getElementById('unlock').disabled=true;
   document.getElementById('pinError').textContent='Checking passcode securely…';
+  authChallenge=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   document.getElementById('loginPin').value=pinDigits;
+  document.getElementById('loginChallenge').value=authChallenge;
   document.getElementById('pinForm').submit();
+  clearTimeout(authTimer);authTimer=setTimeout(()=>{if(authChallenge){authChallenge='';document.getElementById('unlock').disabled=false;document.getElementById('pinError').textContent='Sign-in took too long. Please try again.';}},20000);
 }
+
+function receiveAuthResult(event){
+  let host='';try{host=new URL(event.origin).hostname.toLowerCase();}catch(e){return;}
+  if(host!=='script.google.com'&&host!=='script.googleusercontent.com'&&!host.endsWith('.script.googleusercontent.com'))return;
+  const result=event.data;
+  if(!result||result.type!=='edunidhi-auth-result'||!authChallenge||result.challenge!==authChallenge)return;
+  authChallenge='';clearTimeout(authTimer);document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
+  if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');document.getElementById('unlock').disabled=false;return;}
+  sessionToken=safe(result.token);sessionStorage.setItem('edunidhi_session',sessionToken);pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;loadData();
+}
+window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
   sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_saved_data');sessionToken='';data=null;pinDigits='';renderPin();
