@@ -200,7 +200,12 @@ function renderMonths(){
   select.replaceChildren(new Option(`All Months (${students.length})`,'All'));
   MONTH_ORDER.forEach(key=>{const total=students.filter(student=>Number(monthAmounts(student)[key]||0)>0).length,exclusive=students.filter(student=>monthExclusive(student,key)).length;select.add(new Option(`${monthYear(key,students)} (${exclusive}/${total})`,key));});
   if(old!=='All'&&[...select.options].some(option=>option.value===old))select.value=old;
-  else{const available=MONTH_ORDER.filter(key=>students.some(student=>Number(monthAmounts(student)[key]||0)>0));select.value=available.length?available[available.length-1]:'All';}
+  else{
+    const available=MONTH_ORDER.filter(key=>students.some(student=>Number(monthAmounts(student)[key]||0)>0));
+    const currentMonth=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][new Date().getMonth()];
+    const currentIndex=MONTH_ORDER.indexOf(currentMonth);
+    select.value=available.includes(currentMonth)?currentMonth:MONTH_ORDER.slice(0,currentIndex+1).reverse().find(key=>available.includes(key))||'All';
+  }
 }
 function renderSummary(){
   const students=allStudents(),selected=document.getElementById('monthFilter').value;
