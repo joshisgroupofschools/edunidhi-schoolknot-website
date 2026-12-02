@@ -16,6 +16,8 @@ function status(label,detail,error=false){
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
 
+function cacheCurrentData(){if(!data)return;try{sessionStorage.setItem('edunidhi_saved_data',JSON.stringify({savedAt:Date.now(),data}));}catch(e){}}
+
 function callApi(action,extraParams={}){
   return new Promise((resolve,reject)=>{
     const number=++callbackNumber,callbackName=`cb${number}`,callbackPath=`__edunidhiJsonp.${callbackName}`;
@@ -89,7 +91,7 @@ function loadData(){
   status(data?'Refreshing saved balances':'Loading saved balances','Reading the latest Google Sheet data…');
   callApi('data').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    data=result.data;try{sessionStorage.setItem('edunidhi_saved_data',JSON.stringify({savedAt:Date.now(),data}));}catch(e){}renderData();
+    data=result.data;cacheCurrentData();renderData();
     status('Connected to Google Sheets','Private student data loaded.');
     document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';
     document.getElementById('statusDetail').textContent=data.lastSuccess?`Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Not synced yet';
@@ -219,8 +221,8 @@ function renderSummary(){
 function monthChanged(){monthGroupFilter='ALL';renderRows();}
 function toggleBifurcationGroup(group){monthGroupFilter=monthGroupFilter===group?'ALL':group;renderRows();}
 function toIsoDate(value){const date=parseDate(value);if(!date)return '';return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
-function savePermissionDate(student,input){const date=input.value;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
-function setIdCardTolerance(){const current=studentTolerance(),answer=window.prompt('ID Card tolerance in rupees. A student qualifies when the amount due through today is at or below this amount. Enter 0 to require no past-due balance.',String(current));if(answer===null)return;const value=Number(answer.trim());if(!Number.isFinite(value)||value<0||value>1000000){window.alert('Enter a valid amount from ₹0 to ₹10,00,000.');return;}const cents=Math.round(value*100);callApi('saveTolerance',{cents:String(cents)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');data.idCardToleranceCents=cents;renderFeeTiers();renderRows();updateToleranceButton();status('Tolerance saved',`ID Card eligibility is due through today at or below ₹${value.toLocaleString('en-IN')}.`);}).catch(handleApiError);}
+function savePermissionDate(student,input){const date=input.value;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;cacheCurrentData();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
+function setIdCardTolerance(){const current=studentTolerance(),answer=window.prompt('ID Card tolerance in rupees. A student qualifies when the amount due through today is at or below this amount. Enter 0 to require no past-due balance.',String(current));if(answer===null)return;const value=Number(answer.trim());if(!Number.isFinite(value)||value<0||value>1000000){window.alert('Enter a valid amount from ₹0 to ₹10,00,000.');return;}const cents=Math.round(value*100);callApi('saveTolerance',{cents:String(cents)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');data.idCardToleranceCents=cents;cacheCurrentData();renderFeeTiers();renderRows();updateToleranceButton();status('Tolerance saved',`ID Card eligibility is due through today at or below ₹${value.toLocaleString('en-IN')}.`);}).catch(handleApiError);}
 function updateToleranceButton(){const button=document.getElementById('toleranceButton');if(button)button.textContent=`Tolerance ${money(studentTolerance())}`;}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';monthGroupFilter='ALL';renderRows();}
 function renderRows(){
@@ -292,7 +294,7 @@ function openLedger(student){
     if(event.kind==='permission'){
       const meta=document.createElement('div');meta.className='ledger-meta';meta.textContent='Accountant permission record';card.append(meta);
     }else{
-      const entry=event.entry,meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?'Receipt '+entry.receiptNumber:'',entry.status?'SchoolKnot status '+entry.status:'',entry.cancellation?'Cancellation: '+entry.cancellation:''].filter(Boolean).join(' | ');card.append(meta);
+      const entry=event.entry,meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?'Receipt '+entry.receiptNumber:'',entry.cancellation?'Cancellation: '+entry.cancellation:''].filter(Boolean).join(' | ');card.append(meta);
       if((entry.allocations||[]).length){entry.allocations.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=safe(line.fee_head)+' - '+money(line.amount);card.append(row);});}
       else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent='SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}
     }
