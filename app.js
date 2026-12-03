@@ -307,7 +307,7 @@ function openLedger(student){
     }else{
       const entry=event.entry,meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?'Receipt '+entry.receiptNumber:'',entry.cancellation?'Cancellation: '+entry.cancellation:''].filter(Boolean).join(' | ');card.append(meta);
       if((entry.allocations||[]).length){entry.allocations.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=safe(line.fee_head)+' - '+money(line.amount);card.append(row);});}
-      else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent='SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}
+      else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent=entry.allocationStatus==='allocation_not_loaded'?'The payment date and amount are from SchoolKnot. Its detailed instalment split has not been loaded for this older receipt. No split is guessed.':'SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}
     }
     list.append(card);
   });
