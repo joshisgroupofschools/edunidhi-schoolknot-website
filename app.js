@@ -28,7 +28,8 @@ function callApi(action,extraParams={}){
     script.onerror=()=>finish(new Error('Private data service did not respond.'));
     const query=new URLSearchParams({api:action,callback:callbackPath,token:sessionToken,...extraParams,_:String(Date.now())});
     script.src=`${SCRIPT_URL}?${query.toString()}`;
-    const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),90000);
+    const timeoutMs=action==='status'?240000:action==='data'?180000:90000;
+    const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   });
 }
@@ -145,7 +146,13 @@ function pollStatus(){
       if(state.status==='success')loadData();
       if(state.status==='failed')status('Update failed',safe(state.message),true);
     }
-  }).catch(handleApiError).finally(()=>{pollInFlight=false;});
+  }).catch(error=>{
+    if(safe(error&&error.message).toLowerCase().includes('taking longer')){
+      status('Still waiting for update','The cloud update is still working. Checking again shortly.');
+      return;
+    }
+    handleApiError(error);
+  }).finally(()=>{pollInFlight=false;});
 }
 
 function handleApiError(error){
