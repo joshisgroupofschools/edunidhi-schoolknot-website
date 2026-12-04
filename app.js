@@ -318,10 +318,10 @@ function paymentConfirmationText(student,receipt){
   const mode=safe(receipt.paymentMode).trim()||'Not listed';
   const lines=[`Dear Parent, we have received a fee payment of ${money(receipt.amount)} for ${safe(student.name)} (${classLabel}).`,'',`Receipt No.: ${safe(receipt.receiptNumber)||'Not listed'}`,`Payment Mode: ${mode}`];
   if(/upi/i.test(mode)){
-    const reference=safe(receipt.transactionId).replace(/\D/g,'');
+    const reference=safe(receipt.transactionReferenceLastFive).replace(/\D/g,'');
     lines.push(`UPI reference (last 5 digits): ${reference.length>=5?reference.slice(-5):'Not listed by SchoolKnot'}`);
   }else if(/wallet|online|neft|imps|rtgs/i.test(mode)){
-    const reference=safe(receipt.transactionId).replace(/\D/g,'');
+    const reference=safe(receipt.transactionReferenceLastFive).replace(/\D/g,'');
     lines.push(`Payment reference (last 5 digits): ${reference.length>=5?reference.slice(-5):'Not listed by SchoolKnot'}`);
   }
   const today=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
