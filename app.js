@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const TABLE_COLUMNS=[['student','Student Details'],['className','Class'],['totalPaid','Total Paid'],['lastPaid','Last Paid'],['payableTillDate','Payable till date'],['dueTillDate','Due till date'],['permissionDate','Permission To Be Given Till Date'],['actions','Actions']];
@@ -68,17 +68,30 @@ function receiveAuthResult(event){
   if(!result||result.type!=='edunidhi-auth-result'||!authChallenge||result.challenge!==authChallenge)return;
   authChallenge='';clearTimeout(authTimer);document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');document.getElementById('unlock').disabled=false;return;}
-  sessionToken=safe(result.token);sessionStorage.setItem('edunidhi_session',sessionToken);pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;loadData();
+  sessionToken=safe(result.token);sessionStorage.setItem('edunidhi_session',sessionToken);
+  const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||1800,1800));
+  const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;loadData();
 }
 window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
-  // Keep the last saved Sheet copy in this tab so it can be shown immediately
-  // after re-entry while the live Sheet request is refreshing it.
-  sessionStorage.removeItem('edunidhi_session');sessionToken='';data=null;pinDigits='';renderPin();
+  clearTimeout(sessionTimer);sessionTimer=null;
+  sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_session_expires_at');
+  sessionStorage.removeItem('edunidhi_saved_data');sessionToken='';data=null;pinDigits='';renderPin();
+  document.getElementById('studentRows').replaceChildren();
+  document.getElementById('ledgerList').replaceChildren();document.getElementById('ledgerModal').hidden=true;
+  document.getElementById('lastUpdated').textContent='Not available while locked';
   document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;
   document.getElementById('unlock').disabled=false;document.getElementById('update').disabled=true;
   clearInterval(pollTimer);pollTimer=null;
+}
+
+function scheduleSessionLock(expiresAt){
+  clearTimeout(sessionTimer);
+  const remaining=Number(expiresAt)-Date.now();
+  if(!Number.isFinite(remaining)||remaining<=0){lockWebsite('Your session expired. Enter the passcode again.');return;}
+  sessionTimer=setTimeout(()=>lockWebsite('Your session expired. Enter the passcode again.'),remaining);
 }
 
 function loadData(){
@@ -148,16 +161,19 @@ function acceptLogin(){
   // that handoff and could leave a bearer session visible in the address bar.
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
-  if(sessionToken){document.getElementById('pinOverlay').hidden=true;loadData();}
+  const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
+  if(sessionToken&&expiresAt>Date.now()){document.getElementById('pinOverlay').hidden=true;scheduleSessionLock(expiresAt);loadData();}
+  else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
 
 const MONTH_ORDER=['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'];
+const UNSCHEDULED_MONTH='UNSCHEDULED';
 const MONTH_LABELS={JUN:'JUNE',JUL:'JULY',AUG:'AUGUST',SEP:'SEPTEMBER',SEPT:'SEPTEMBER',OCT:'OCTOBER',NOV:'NOVEMBER',DEC:'DECEMBER',JAN:'JANUARY',FEB:'FEBRUARY',MAR:'MARCH',APR:'APRIL'};
 function componentMonth(label){const value=safe(label).trim().toUpperCase();if(MONTH_ORDER.includes(value))return value;return MONTH_LABELS[value]||'';}
 function parseDate(value){const text=safe(value).trim();if(!text)return null;let match=text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(match)return new Date(Number(match[1]),Number(match[2])-1,Number(match[3]),12);match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),12);const parsed=new Date(text);return Number.isNaN(parsed.getTime())?null:parsed;}
 function monthFromDate(value){const date=parseDate(value);return date?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][date.getMonth()]:componentMonth(value);}
-function dueMonth(item){const scheduled=monthFromDate(item.dueDate||item.due_date||item.dueMonth||item.due_month);if(scheduled)return scheduled;const text=safe(item.label||item.installment).toUpperCase(),matches=text.match(/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g);return matches?.length?componentMonth(matches[matches.length-1]):componentMonth(text);}
+function dueMonth(item){const scheduled=monthFromDate(item.dueDate||item.due_date||item.dueMonth||item.due_month);if(scheduled)return scheduled;const text=safe(item.label||item.installment).toUpperCase(),matches=text.match(/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g);return matches?.length?componentMonth(matches[matches.length-1]):componentMonth(text)||UNSCHEDULED_MONTH;}
 function displayGroup(value){const name=safe(value).replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE 1-10':name;}
 const SCHOOL_GROUPS=['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'];
 function allStudents(){return (data.groupNames||[]).flatMap(name=>data.groups[name]||[]);}
@@ -177,8 +193,8 @@ function permissionIsActive(student){const expiry=parseDate(student.permissionDa
 function studentTier(student){if(pastDueTotal(student)<=studentTolerance())return 'ID_CARD';if(permissionIsActive(student))return 'PERMISSION_SLIP';return 'ACTION_REQUIRED';}
 function monthAmounts(student){const result={};studentComponents(student).forEach(item=>{const key=dueMonth(item);if(key)result[key]=(result[key]||0)+Number(item.amount||0);});return result;}
 function academicYearStart(students=allStudents()){return Number(String(students.find(student=>student.academicYear)?.academicYear||'').match(/\d{4}/)?.[0]||new Date().getFullYear());}
-function monthYear(key,students=allStudents()){const index=MONTH_ORDER.indexOf(key),year=academicYearStart(students)+(index>=7?1:0);return `${key[0]+key.slice(1).toLowerCase()} ${year}`;}
-function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return studentComponents(student).some(item=>Number(item.amount)>0&&!dueMonth(item));}
+function monthYear(key,students=allStudents()){if(key===UNSCHEDULED_MONTH)return 'Undated dues';const index=MONTH_ORDER.indexOf(key),year=academicYearStart(students)+(index>=7?1:0);return `${key[0]+key.slice(1).toLowerCase()} ${year}`;}
+function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return studentComponents(student).some(item=>Number(item.amount)>0&&dueMonth(item)===UNSCHEDULED_MONTH);}
 function monthExclusive(student,key){return Number(monthAmounts(student)[key]||0)>0&&!hasEarlierDue(student,key);}
 function renderFeeTiers(){const select=document.getElementById('feeStatus'),old=select.value,students=allStudents(),count=tier=>students.filter(student=>studentTier(student)===tier).length;select.replaceChildren(new Option(`All Tiers (${students.length})`,'ALL'));select.add(new Option(`ID Card (${count('ID_CARD')})`,'ID_CARD'));select.add(new Option(`Permission Slip (${count('PERMISSION_SLIP')})`,'PERMISSION_SLIP'));select.add(new Option(`Action Required (${count('ACTION_REQUIRED')})`,'ACTION_REQUIRED'));select.value=[...select.options].some(option=>option.value===old)?old:'ALL';}
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
@@ -189,7 +205,9 @@ function renderData(){
   const oldMonth=document.getElementById('monthFilter').value;
   renderStats();renderMonths();renderFeeTiers();renderHeaders();updateToleranceButton();
   const month=document.getElementById('monthFilter');if(oldMonth!=='All'&&[...month.options].some(option=>option.value===oldMonth))month.value=oldMonth;
-  document.getElementById('notice').hidden=true;document.getElementById('notice').textContent='';
+  const notice=document.getElementById('notice'),unmapped=(data.groups?.Unmapped||[]).length;
+  notice.textContent=unmapped?`${unmapped} student records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
+  notice.hidden=!unmapped;
   renderRows();document.getElementById('update').disabled=false;
 }
 function renderStats(){
@@ -201,6 +219,8 @@ function renderMonths(){
   if(!data)return;const select=document.getElementById('monthFilter'),old=select.value,students=allStudents();
   select.replaceChildren(new Option(`All Months (${students.length})`,'All'));
   MONTH_ORDER.forEach(key=>{const total=students.filter(student=>Number(monthAmounts(student)[key]||0)>0).length,exclusive=students.filter(student=>monthExclusive(student,key)).length;select.add(new Option(`${monthYear(key,students)} (${exclusive}/${total})`,key));});
+  const unscheduled=students.filter(student=>Number(monthAmounts(student)[UNSCHEDULED_MONTH]||0)>0).length;
+  if(unscheduled)select.add(new Option(`Undated dues (${unscheduled})`,UNSCHEDULED_MONTH));
   if(old!=='All'&&[...select.options].some(option=>option.value===old))select.value=old;
   else{
     const available=MONTH_ORDER.filter(key=>students.some(student=>Number(monthAmounts(student)[key]||0)>0));
@@ -215,6 +235,14 @@ function renderSummary(){
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     document.getElementById('summaryText').textContent=`Showing ${students.length} students with outstanding SchoolKnot dues (Total Dues: ${money(students.reduce((sum,student)=>sum+outstandingTotal(student),0))})`;
+    document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;
+  }
+  if(selected===UNSCHEDULED_MONTH){
+    const cohort=students.filter(student=>Number(monthAmounts(student)[selected]||0)>0);
+    const visible=cohort.filter(student=>filteredStudents.includes(student));
+    const total=visible.reduce((sum,student)=>sum+Number(monthAmounts(student)[selected]||0),0);
+    document.getElementById('monthBadge').textContent='UNDATED DUES';
+    document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${cohort.length} students with outstanding items that have no due date in SchoolKnot (Total: ${money(total)})`;
     document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;
   }
   const cohort=students.filter(student=>Number(monthAmounts(student)[selected]||0)>0),only=cohort.filter(student=>monthExclusive(student,selected)),other=cohort.filter(student=>!only.includes(student));
@@ -259,7 +287,7 @@ function renderRows(){
 }
 function createCell(key,student){
   const td=document.createElement('td'),paid=totalPaid(student),last=latestPayment(student),dash='\u2014';td.dataset.key=key;
-  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+' &nbsp;&middot;&nbsp; '+escapeHtml(displayGroup(student.group))+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=monthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]).map(month=>month.toUpperCase()+': '+money(amounts[month]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
+  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+' &nbsp;&middot;&nbsp; '+escapeHtml(displayGroup(student.group))+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=monthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]).map(month=>month.toUpperCase()+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
   else if(key==='className'){td.className='class-name';td.textContent=safe(student.className)||'Class not listed';}
   else if(key==='totalPaid'){td.className='money-cell';td.textContent=money(paid);td.title='Total of eligible SchoolKnot receipts in the returned history. SchoolKnot history available to this connection currently dates back to 23 Jan 2026.';}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=safe(last.date);td.append(amount,date);td.title='Latest eligible receipt returned by SchoolKnot. The returned receipt history currently dates back to 23 Jan 2026.';}else{td.textContent='No receipt';td.title='No eligible receipt was found for this admission in the records SchoolKnot returned, which currently date back to 23 Jan 2026.';}}
@@ -273,6 +301,7 @@ function reminderText(student){
   const matured=studentComponents(student).filter(item=>Number(item.dueTillDateAmount||0)>0),byMonth={};
   matured.forEach(item=>{const month=dueMonth(item);if(month)byMonth[month]=(byMonth[month]||0)+Number(item.dueTillDateAmount||0);});
   const dated=MONTH_ORDER.filter(month=>Number(byMonth[month]||0)>0).map(month=>`${month[0]+month.slice(1).toLowerCase()}: ${money(byMonth[month])}`);
+  if(Number(byMonth[UNSCHEDULED_MONTH]||0)>0)dated.push(`Due date not listed: ${money(byMonth[UNSCHEDULED_MONTH])}`);
   const detail=dated.length?dated.map(item=>`- ${item}`).join('\n'):'No outstanding balance is shown.';
   return `Dear Parent, SchoolKnot currently shows ${money(pastDueTotal(student))} due through today for ${safe(student.name)} (${safe(student.className)}).\n\n${detail}\n\nPlease contact the school office for payment assistance. Thank you.`;
 }
