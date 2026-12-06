@@ -200,19 +200,20 @@ function permissionIsActive(student){const expiry=parseDate(student.permissionDa
 // installments remain visible but do not make a student overdue today.
 function studentTier(student){if(pastDueTotal(student)<=studentTolerance())return 'ID_CARD';if(permissionIsActive(student))return 'PERMISSION_SLIP';return 'ACTION_REQUIRED';}
 function monthAmounts(student){const result={};studentComponents(student).forEach(item=>{const key=dueMonth(item);if(key)result[key]=(result[key]||0)+Number(item.amount||0);});return result;}
+function pastDueMonthAmounts(student){const result={};studentComponents(student).forEach(item=>{const amount=Number(item.dueTillDateAmount||0);if(amount<=0)return;const key=dueMonth(item);if(key)result[key]=(result[key]||0)+amount;});return result;}
 function academicYearStart(students=allStudents()){return Number(String(students.find(student=>student.academicYear)?.academicYear||'').match(/\d{4}/)?.[0]||new Date().getFullYear());}
 function monthYear(key,students=allStudents()){if(key===UNSCHEDULED_MONTH)return 'Undated dues';const index=MONTH_ORDER.indexOf(key),year=academicYearStart(students)+(index>=7?1:0);return `${key[0]+key.slice(1).toLowerCase()} ${year}`;}
 function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return studentComponents(student).some(item=>Number(item.amount)>0&&dueMonth(item)===UNSCHEDULED_MONTH);}
 function monthExclusive(student,key){return Number(monthAmounts(student)[key]||0)>0&&!hasEarlierDue(student,key);}
-function renderFeeTiers(){const select=document.getElementById('feeStatus'),old=select.value,students=allStudents(),count=tier=>students.filter(student=>studentTier(student)===tier).length;select.replaceChildren(new Option(`All Tiers (${students.length})`,'ALL'));select.add(new Option(`ID Card (${count('ID_CARD')})`,'ID_CARD'));select.add(new Option(`Permission Slip (${count('PERMISSION_SLIP')})`,'PERMISSION_SLIP'));select.add(new Option(`Action Required (${count('ACTION_REQUIRED')})`,'ACTION_REQUIRED'));select.value=[...select.options].some(option=>option.value===old)?old:'ALL';}
+function filterMatch(student,{group=true,feeStatus=true,month=true}={}){if(group){const selected=document.getElementById('groupFilter').value;if(selected!=='All'&&displayGroup(student.group)!==selected)return false;}if(feeStatus){const selected=document.getElementById('feeStatus').value;if(selected!=='ALL'&&studentTier(student)!==selected)return false;}if(month){const selected=document.getElementById('monthFilter').value;if(selected!=='All'&&!Number(monthAmounts(student)[selected]||0))return false;}return true;}
+function replaceOptions(select,options,selected){select.replaceChildren(...options.map(([label,value])=>new Option(label,value)));select.value=options.some(([,value])=>value===selected)?selected:options[0][1];}
+function renderFeeTiers(){if(!data)return;const select=document.getElementById('feeStatus'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{feeStatus:false})),count=tier=>students.filter(student=>studentTier(student)===tier).length;replaceOptions(select,[[`All Tiers (${students.length})`,'ALL'],[`ID Card (${count('ID_CARD')})`,'ID_CARD'],[`Permission Slip (${count('PERMISSION_SLIP')})`,'PERMISSION_SLIP'],[`Action Required (${count('ACTION_REQUIRED')})`,'ACTION_REQUIRED']],old);}
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}renderHeaders();renderRows();}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
 function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,className:student.className,totalPaid:totalPaid(student),lastPaid:last?parseDate(last.date)?.getTime()||0:0,payableTillDate:payableTillDate(student),dueTillDate:pastDueTotal(student),permissionDate:parseDate(student.permissionDate)?.getTime()||0,actions:''};return available[key]??'';}
 function renderData(){
-  const oldMonth=document.getElementById('monthFilter').value;
   renderStats();renderMonths();renderFeeTiers();renderHeaders();updateToleranceButton();updateScheduleButton();
-  const month=document.getElementById('monthFilter');if(oldMonth!=='All'&&[...month.options].some(option=>option.value===oldMonth))month.value=oldMonth;
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
@@ -220,30 +221,30 @@ function renderData(){
   renderRows();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=false;
 }
 function renderStats(){
-  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents();select.replaceChildren(new Option(`All Groups (${data.totalStudents||students.length})`,'All'));
-  SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;select.add(new Option(`${name} (${count})`,name));});
-  select.value=[...select.options].some(option=>option.value===old)?old:'All';
+  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{group:false})),options=[[`All Groups (${students.length})`,'All']];
+  SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});replaceOptions(select,options,old);
 }
 function renderMonths(){
   if(!data)return;const select=document.getElementById('monthFilter'),old=select.value,students=allStudents();
-  select.replaceChildren(new Option(`All Months (${students.length})`,'All'));
-  MONTH_ORDER.forEach(key=>{const total=students.filter(student=>Number(monthAmounts(student)[key]||0)>0).length,exclusive=students.filter(student=>monthExclusive(student,key)).length;select.add(new Option(`${monthYear(key,students)} (${exclusive}/${total})`,key));});
-  const unscheduled=students.filter(student=>Number(monthAmounts(student)[UNSCHEDULED_MONTH]||0)>0).length;
-  if(unscheduled)select.add(new Option(`Undated dues (${unscheduled})`,UNSCHEDULED_MONTH));
-  if(old!=='All'&&[...select.options].some(option=>option.value===old))select.value=old;
+  const applicable=students.filter(student=>filterMatch(student,{month:false})),options=[[`All Months (${applicable.length})`,'All']];
+  MONTH_ORDER.forEach(key=>{const scoped=applicable.filter(student=>Number(monthAmounts(student)[key]||0)>0),total=scoped.length,exclusive=scoped.filter(student=>monthExclusive(student,key)).length;if(total)options.push([`${monthYear(key,students)} (${exclusive}/${total})`,key]);});
+  const unscheduled=applicable.filter(student=>Number(monthAmounts(student)[UNSCHEDULED_MONTH]||0)>0).length;
+  if(unscheduled)options.push([`Undated dues (${unscheduled})`,UNSCHEDULED_MONTH]);
+  if(options.some(([,value])=>value===old)){replaceOptions(select,options,old);}
   else{
-    const available=MONTH_ORDER.filter(key=>students.some(student=>Number(monthAmounts(student)[key]||0)>0));
+    replaceOptions(select,options,'All');
+    const available=MONTH_ORDER.filter(key=>applicable.some(student=>Number(monthAmounts(student)[key]||0)>0));
     const currentMonth=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][new Date().getMonth()];
     const currentIndex=MONTH_ORDER.indexOf(currentMonth);
     select.value=available.includes(currentMonth)?currentMonth:MONTH_ORDER.slice(0,currentIndex+1).reverse().find(key=>available.includes(key))||'All';
   }
 }
 function renderSummary(){
-  const students=allStudents(),selected=document.getElementById('monthFilter').value;
-  document.getElementById('showAll').textContent=`Show All Students (${data.totalStudents||students.length})`;
+  const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
+  document.getElementById('showAll').textContent=`Show All Students (${allStudents().filter(student=>filterMatch(student,{group:false,feeStatus:false,month:false})).length})`;
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
-    document.getElementById('summaryText').textContent=`Showing ${students.length} students with outstanding SchoolKnot dues (Total Dues: ${money(students.reduce((sum,student)=>sum+outstandingTotal(student),0))})`;
+    const visible=students.filter(student=>filteredStudents.includes(student));document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${students.length} students with outstanding SchoolKnot dues (Total Dues: ${money(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
     document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;
   }
   if(selected===UNSCHEDULED_MONTH){
@@ -279,7 +280,7 @@ function updateScheduleButton(){const button=document.getElementById('scheduleBu
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily update times in India time (24-hour clock), separated by commas. Use 5-minute steps, for example 09:00, 17:00, 00:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';monthGroupFilter='ALL';renderRows();}
 function renderRows(){
-  if(!data)return;const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
+  if(!data)return;renderStats();renderMonths();renderFeeTiers();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
@@ -298,7 +299,7 @@ function renderRows(){
 }
 function createCell(key,student){
   const td=document.createElement('td'),paid=totalPaid(student),last=latestPayment(student),dash='\u2014';td.dataset.key=key;
-  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+(student.fatherName?' &nbsp;&middot;&nbsp; '+escapeHtml(safe(student.fatherName)):'')+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=monthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]).map(month=>month.toUpperCase()+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
+  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+(student.fatherName?' &nbsp;&middot;&nbsp; '+escapeHtml(safe(student.fatherName)):'')+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>month+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
   else if(key==='className'){td.className='class-name';td.textContent=safe(student.className)||'Class not listed';}
   else if(key==='totalPaid'){td.className='money-cell';td.textContent=money(paid);td.title='Total of eligible SchoolKnot receipts in the current academic year. Older receipts remain in the payment ledger.';}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=safe(last.date);td.append(amount,date);td.title='Latest eligible SchoolKnot receipt across the available payment history.';}else{td.textContent='No receipt';td.title='No eligible SchoolKnot receipt was found in the available payment history.';}}
@@ -309,12 +310,12 @@ function createCell(key,student){
   return td;
 }
 function reminderText(student){
-  const matured=studentComponents(student).filter(item=>Number(item.dueTillDateAmount||0)>0),byMonth={};
-  matured.forEach(item=>{const month=dueMonth(item);if(month)byMonth[month]=(byMonth[month]||0)+Number(item.dueTillDateAmount||0);});
-  const dated=MONTH_ORDER.filter(month=>Number(byMonth[month]||0)>0).map(month=>`${month[0]+month.slice(1).toLowerCase()}: ${money(byMonth[month])}`);
-  if(Number(byMonth[UNSCHEDULED_MONTH]||0)>0)dated.push(`Due date not listed: ${money(byMonth[UNSCHEDULED_MONTH])}`);
-  const detail=dated.length?dated.map(item=>`- ${item}`).join('\n'):'No outstanding balance is shown.';
-  return `Dear Parent, SchoolKnot currently shows ${money(pastDueTotal(student))} due through today for ${safe(student.name)} (${safe(student.className)}).\n\n${detail}\n\nPlease contact the school office for payment assistance. Thank you.`;
+  const dueMonths=pastDueMonthAmounts(student),earliest=MONTH_ORDER.find(month=>Number(dueMonths[month]||0)>0),pendingSince=earliest?earliest[0]+earliest.slice(1).toLowerCase():'the due date';
+  const expiry=parseDate(student.permissionDate),dateText=expiry?`${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`:'';
+  const classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');
+  const who=`*${safe(student.name)} (${classLabel})*`,school='*Kakatiya School, Boduppal*',amount=money(pastDueTotal(student));
+  if(expiry){if(permissionIsActive(student))return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who} at ${school}. On your request, you can clear the amount by ${dateText}. Thank you.`;return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who} at ${school}. You requested to pay by ${dateText}, and that date has passed. Kindly clear the pending amount as soon as possible. Thank you.`;}
+  return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who} at ${school}. Kindly clear the pending amount as soon as possible. Thank you.`;
 }
 function paymentConfirmationText(student,receipt){
   const className=safe(student.className).trim(),classLabel=/^class\b/i.test(className)?className:`Class ${className}`;
