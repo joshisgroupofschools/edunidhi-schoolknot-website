@@ -96,19 +96,21 @@ function scheduleSessionLock(expiresAt){
 }
 
 function loadData(){
+  const loadStartedAt=performance.now();let savedShown=Boolean(data);
   if(!data){
     try{
       const cached=JSON.parse(sessionStorage.getItem('edunidhi_saved_data')||'null');
-      if(cached&&cached.data){data=cached.data;renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Showing saved data','Checking Google Sheets for the latest saved balances.');}
+      if(cached&&cached.data){data=cached.data;savedShown=true;renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
   }
-  status(data?'Refreshing saved balances':'Loading saved balances','Reading the latest Google Sheet data…');
+  status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets for the latest data.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
     data=result.data;cacheCurrentData();renderData();
-    status('Connected to Google Sheets','Private student data loaded.');
+    const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
+    status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);
     document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';
-    document.getElementById('statusDetail').textContent=data.lastSuccess?`Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Not synced yet';
+    document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:`Loaded in ${elapsed}s · Not synced yet`;
     document.getElementById('update').disabled=false;
     beginPolling();
   }).catch(error=>{
