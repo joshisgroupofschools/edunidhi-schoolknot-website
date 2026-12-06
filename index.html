@@ -65,7 +65,13 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 @media(max-width:1200px){main{width:calc(100% - 32px)}.month-banner{grid-template-columns:1fr 1fr;gap:12px}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
 @media(max-width:700px){.status-pill{position:relative;left:auto;min-width:0}.title{font-size:14px}.schedule-button,#update{position:static;left:auto}main{width:calc(100% - 14px);margin-top:12px}.toolbar{gap:6px}.search{width:100%;flex-basis:100%}.filter{flex-basis:calc(50% - 4px);min-width:0}.month-banner{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}.month-copy{align-items:flex-start;flex-direction:column;gap:8px}.month-copy strong{font-size:13px}.month-pills{overflow:auto}.month-pill{white-space:normal;font-size:12px}.show-all{align-self:flex-end}}
 </style>
-<style>.load-more-wrap{display:flex;justify-content:center;padding:12px}.load-more-wrap button{background:#009b68;color:#fff;border-color:#009b68;font-weight:700;min-width:300px}.load-more-wrap button[hidden]{display:none}</style>
+<style>
+.load-more-wrap{display:flex;justify-content:center;padding:12px}.load-more-wrap button{background:#009b68;color:#fff;border-color:#009b68;font-weight:700;min-width:300px}.load-more-wrap button[hidden]{display:none}
+/* Keep header controls in normal flex flow so the update badge cannot cover the button. */
+.status-pill{position:relative;left:auto;margin-left:0;flex:none}
+#update{position:relative;left:auto;flex:none}
+@media(max-width:900px){header{height:auto}.top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px}.spacer{display:none}.status-pill{order:4;min-width:min(265px,100%);flex:1}.schedule-button{order:5;position:relative;left:auto;flex:none}#update{order:6;position:relative;left:auto;flex:none}.month-pills{min-width:0}.month-pill{white-space:normal}}
+</style>
 </head>
 <body>
   <header><div class="top">
@@ -114,6 +120,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-fast-load"></script>
+  <script src="app.js?v=20261207-layout-fix"></script>
 </body>
 </html>

@@ -259,14 +259,11 @@ function renderSummary(){
   const amount=student=>Number(monthAmounts(student)[selected]||0),onlyTotal=only.reduce((sum,student)=>sum+amount(student),0),otherTotal=other.reduce((sum,student)=>sum+amount(student),0),allTotal=cohort.reduce((sum,student)=>sum+amount(student),0),label=monthYear(selected,students);
   document.getElementById('monthBadge').textContent=`${selected} BIFURCATION`;
   const visibleCohort=cohort.filter(student=>filteredStudents.includes(student));
-  const visibleOnly=visibleCohort.filter(student=>monthExclusive(student,selected));
-  const visibleOther=visibleCohort.filter(student=>!monthExclusive(student,selected));
-  const visibleTotal=visibleCohort.reduce((sum,student)=>sum+amount(student),0);
-  const visibleOnlyTotal=visibleOnly.reduce((sum,student)=>sum+amount(student),0);
-  const visibleOtherTotal=visibleOther.reduce((sum,student)=>sum+amount(student),0);
-  document.getElementById('summaryText').textContent=`Showing ${visibleCohort.length} of ${cohort.length} student names in ${label} (Total Dues: ${money(visibleTotal)})`;
-  document.getElementById('onlyMonthCount').textContent=`${visibleOnly.length} students of only ${label}:`;document.getElementById('onlyMonthTotal').textContent=money(visibleOnlyTotal);
-  document.getElementById('otherMonthCount').textContent=`${visibleOther.length} from previous / unclassified dues + ${label}:`;document.getElementById('otherMonthTotal').textContent=money(visibleOtherTotal);
+  document.getElementById('summaryText').textContent=`Showing ${visibleCohort.length} of ${cohort.length} student names in ${label} (Total Dues: ${money(visibleCohort.reduce((sum,student)=>sum+amount(student),0))})`;
+  // Keep both category totals based on the full selected group/fee-status cohort;
+  // clicking a pill filters the table but must not erase the other pill's count.
+  document.getElementById('onlyMonthCount').textContent=`${only.length} students of only ${label}:`;document.getElementById('onlyMonthTotal').textContent=money(onlyTotal);
+  document.getElementById('otherMonthCount').textContent=`${other.length} from previous / unclassified dues + ${label}:`;document.getElementById('otherMonthTotal').textContent=money(otherTotal);
   document.getElementById('onlyMonthPill').classList.toggle('selected',monthGroupFilter==='ONLY');document.getElementById('otherMonthPill').classList.toggle('selected',monthGroupFilter==='OTHER');
   document.getElementById('onlyMonthPill').hidden=false;document.getElementById('otherMonthPill').hidden=false;
 }
