@@ -361,7 +361,7 @@ function paymentIsToday(receipt){
 function buildActions(student){
   const wrap=document.createElement('div');wrap.className='actions';
   const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
-  const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Prepare WhatsApp template');wa.title='Prepare WhatsApp template';wa.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4.5 4.5l-1 1 2 1c-.5 2-2 2.5-4 2-3-.8-5-3-5.5-5.5-.3-1.5.5-2.5 2-3l1 2z"/></svg>';
+  const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Prepare WhatsApp template');wa.title='Prepare WhatsApp template';wa.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.1L4 20l1.3-4.1a8.2 8.2 0 1 1 14.9-4.2Z"/><path d="M9.2 8.5c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4 0 .7.7 1.1 1.6 1.9 2.8 2.4.2.1.4.1.6-.1l.8-.9c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .4-.2 1.3-.8 1.8-.6.5-1.3.8-2.2.6-1-.2-2.2-.7-3.6-1.8-1.7-1.3-2.9-3-3.3-4-.4-1.1-.1-2.3.3-3Z"/></svg>';
   const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Prepare SMS template');sms.title='Prepare SMS template';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
   const phone=normalizedIndianMobile(student.phone),last=latestPayment(student),receiptToday=Boolean(last&&paymentIsToday(last)),hasBalance=pastDueTotal(student)>0;
   if(!phone||(!receiptToday&&!hasBalance)){wa.disabled=true;sms.disabled=true;const reason=!phone?'No verified mobile number is available in SchoolKnot data':'No payment today or current balance due is available for a message';wa.title=reason;sms.title=reason;}
@@ -373,35 +373,56 @@ function openLedger(student){
     document.getElementById('ledgerTitle').textContent='Ledger - '+safe(student.name);
     document.getElementById('ledgerSub').textContent='Admission No. '+safe(student.admission)+' | '+safe(student.className);
     const list=document.getElementById('ledgerList');list.replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='Loading this student’s receipts…';list.append(loading);document.getElementById('ledgerModal').hidden=false;
-    callApi('ledger',{admission:safe(student.admission)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not load this student’s payment ledger.');student.ledger=Array.isArray(result.data)?result.data:[];student.ledgerLoaded=true;openLedger(student);}).catch(error=>{list.replaceChildren();const failed=document.createElement('div');failed.className='empty';failed.textContent=safe(error.message||'Could not load the payment ledger.');list.append(failed);});return;
+    callApi('ledger',{admission:safe(student.admission)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not load this student’s payment ledger.');student.ledger=Array.isArray(result.data?.receipts)?result.data.receipts:[];student.feeTerms=Array.isArray(result.data?.feeTerms)?result.data.feeTerms:[];student.ledgerLoaded=true;openLedger(student);}).catch(error=>{list.replaceChildren();const failed=document.createElement('div');failed.className='empty';failed.textContent=safe(error.message||'Could not load the payment ledger.');list.append(failed);});return;
   }
   document.getElementById('ledgerTitle').textContent='Ledger - '+safe(student.name);
   document.getElementById('ledgerSub').textContent='Admission No. '+safe(student.admission)+' | '+safe(student.className);
   const list=document.getElementById('ledgerList');list.replaceChildren();
-  const events=[...(student.ledger||[]).map(entry=>({kind:'payment',date:entry.date||'',entry})),...(student.permissionHistory||[]).map(entry=>({kind:'permission',date:entry.changedAt||'',entry}))].sort((a,b)=>(parseDate(b.date)?.getTime()||0)-(parseDate(a.date)?.getTime()||0));
-  if(!events.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No payment receipts or permission changes were returned for this student.';list.append(empty);}
-  events.forEach(event=>{
-    const card=document.createElement('article');card.className='ledger-entry';
-    const top=document.createElement('div');top.className='ledger-top';
-    const date=document.createElement('span');date.className='ledger-date';date.textContent=event.kind==='permission'?(parseDate(event.date)?.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})||safe(event.date)):(safe(event.date)||'Date not supplied');
-    const amount=document.createElement('span');
-    if(event.kind==='permission'){
-      amount.className='ledger-date';amount.textContent=event.entry.permissionDate?'Given permission till '+new Date(event.entry.permissionDate+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}):'Permission removed'+(event.entry.previousDate?' (was till '+event.entry.previousDate+')':'');
-    }else{
-      const entry=event.entry;amount.className=paymentCountsAsPaid(entry)?'ledger-amount':'ledger-date';amount.textContent=(paymentCountsAsPaid(entry)?'Paid':'Not counted as paid')+' '+money(entry.amount);
-    }
-    top.append(date,amount);card.append(top);
-    if(event.kind==='permission'){
-      const meta=document.createElement('div');meta.className='ledger-meta';meta.textContent='Accountant permission record';card.append(meta);
-    }else{
-      const entry=event.entry,meta=document.createElement('div');meta.className='ledger-meta';meta.textContent=[entry.paymentMode,entry.receiptNumber?'Receipt '+entry.receiptNumber:'',entry.cancellation?'Cancellation: '+entry.cancellation:''].filter(Boolean).join(' | ');card.append(meta);
-      const lines=entry.allocations||[];
-      if(entry.allocationStatus==='allocation_mismatch'){const sum=lines.reduce((total,line)=>total+Number(line.amount||0),0),warning=document.createElement('div');warning.className='allocation-warning';warning.textContent=`SchoolKnot returned fee details totaling ${money(sum)}, while the receipt total is ${money(entry.amount)}. The receipt remains counted at its official amount; this split needs review.`;card.append(warning);}
-      if(lines.length){lines.forEach(line=>{const row=document.createElement('div');row.className='allocation';row.textContent=safe(line.fee_head)+' - '+money(line.amount);card.append(row);});}
-      else{const warning=document.createElement('div');warning.className='allocation-warning';warning.textContent=entry.allocationStatus==='allocation_not_loaded'?'The payment date and amount are from SchoolKnot. Its detailed fee split has not been loaded. No split is guessed.':'SchoolKnot did not provide an instalment allocation for this payment. No split is guessed.';card.append(warning);}
-    }
-    list.append(card);
+  const receipts=(student.ledger||[]).slice().sort((a,b)=>(parseDate(a.date)?.getTime()||0)-(parseDate(b.date)?.getTime()||0));
+  const tableWrap=document.createElement('div');tableWrap.className='ledger-table-wrap';
+  const table=document.createElement('table');table.className='ledger-table';
+  const thead=document.createElement('thead'),headRow=document.createElement('tr');
+  ['Date of Payment','Fee Head','Amount','Balance After Paying'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.append(th);});thead.append(headRow);table.append(thead);
+  const tbody=document.createElement('tbody');
+  receipts.forEach(entry=>{
+    const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0);
+    const rowData=lines.length?lines.map(line=>({fee:safe(line.fee_head)||'Fee detail from SchoolKnot',amount:Number(line.amount),entry})):[{fee:entry.feeHead||'Fee allocation not supplied',amount:Number(entry.amount||0),entry}];
+    rowData.forEach(({fee,amount})=>{const tr=document.createElement('tr');const dateTd=document.createElement('td');dateTd.textContent=safe(entry.date)||'Date not supplied';const feeTd=document.createElement('td');feeTd.textContent=fee;const amountTd=document.createElement('td');amountTd.className='ledger-money';amountTd.textContent=(paymentCountsAsPaid(entry)?'':'Not counted · ')+money(amount);const balanceTd=document.createElement('td');balanceTd.textContent='—';balanceTd.title='SchoolKnot does not provide the balance immediately after each historical payment, so this value is not guessed.';tr.append(dateTd,feeTd,amountTd,balanceTd);tbody.append(tr);});
+    if(entry.allocationStatus==='allocation_mismatch'){const tr=document.createElement('tr');tr.className='ledger-warning-row';const td=document.createElement('td');td.colSpan=4;const sum=lines.reduce((total,line)=>total+Number(line.amount||0),0);td.textContent=`Review allocation: SchoolKnot lines total ${money(sum)} but the official receipt is ${money(entry.amount)}. Receipt total is preserved.`;tr.append(td);tbody.append(tr);}
   });
+  if(!receipts.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent='No SchoolKnot receipts were returned for this student.';tr.append(td);tbody.append(tr);}
+  table.append(tbody);tableWrap.append(table);list.append(tableWrap);
+  const stats=document.createElement('section');stats.className='ledger-stats';
+  const latest=latestPayment(student),currentYearPaid=totalPaid(student);
+  const validYearReceipts=receipts.filter(entry=>entry.currentAcademicYear!==false&&paymentCountsAsPaid(entry));
+  let annualFeeCents=0,annualComplete=true,lateDaysTimesAmount=0,lateDaysAmount=0,lateDaysComplete=true;
+  const compact=value=>safe(value).toLowerCase().replace(/[^a-z0-9]/g,'');
+  validYearReceipts.forEach(entry=>{
+    const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0);
+    if(!String(entry.allocationStatus||'').startsWith('reconciled')||lineCents!==Math.round(Number(entry.amount||0)*100)){annualComplete=false;lateDaysComplete=false;return;}
+    lines.forEach(line=>{
+      const fee=safe(line.fee_head);if(isExcludedLateFee({feeHead:fee}))return;
+      const cents=Math.round(Number(line.amount)*100);annualFeeCents+=cents;
+      const label=compact(fee),term=(student.feeTerms||[]).find(item=>label.includes(compact(item.feeHead))&&label.includes(compact(item.termName))&&compact(item.feeHead)&&compact(item.termName));
+      const due=parseDate(term?.dueDate),paid=parseDate(entry.date);
+      if(!due||!paid){lateDaysComplete=false;return;}
+      const days=Math.max(0,Math.floor((new Date(paid.getFullYear(),paid.getMonth(),paid.getDate())-new Date(due.getFullYear(),due.getMonth(),due.getDate()))/86400000));
+      lateDaysTimesAmount+=days*cents;lateDaysAmount+=cents;
+    });
+  });
+  const yearlyDue=annualComplete?money(outstandingTotal(student)+annualFeeCents/100):'Incomplete source';
+  const averageLate=lateDaysComplete&&lateDaysAmount?`${(lateDaysTimesAmount/lateDaysAmount).toFixed(1)} days`:'Not available from saved records';
+  const statsItems=[
+    ['Due Till Date',money(pastDueTotal(student)),'From SchoolKnot past-due report; late-fee heads excluded.'],
+    ['Current Outstanding',money(outstandingTotal(student)),'All currently outstanding fee components, including future due dates.'],
+    ['Total Paid This Academic Year',money(currentYearPaid),'Verified, non-cancelled SchoolKnot receipts for the current academic year.'],
+    ['Latest Payment',latest?`${money(latest.amount)} · ${safe(latest.date)}`:'No eligible receipt','Latest eligible SchoolKnot receipt.'],
+    ['Total Yearly Due',yearlyDue,annualComplete?'Reconstructed as current outstanding plus current-year, reconciled, non-late-fee receipt allocations.':'Some current-year receipts do not have reconciled fee allocations, so a reliable annual total cannot be calculated.']
+  ];
+  statsItems.forEach(([label,value,hint])=>{const card=document.createElement('article');card.className='ledger-stat';const title=document.createElement('span');title.textContent=label;const amount=document.createElement('strong');amount.textContent=value;const note=document.createElement('small');note.textContent=hint;card.append(title,amount,note);stats.append(card);});
+  const permission=document.createElement('article');permission.className='ledger-stat ledger-permissions';const permissionTitle=document.createElement('span');permissionTitle.textContent='Permission History';const permissionValue=document.createElement('strong');const dates=(student.permissionHistory||[]).map(item=>({date:parseDate(item.changedAt),through:item.permissionDate})).filter(item=>item.date).sort((a,b)=>a.date-b.date).map(item=>`${item.date.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}${item.through?` (through ${parseDate(item.through)?.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})||item.through})`:''}`);permissionValue.textContent=dates.join(', ')||'No permission history recorded';permission.append(permissionTitle,permissionValue);stats.append(permission);
+  const average=document.createElement('article');average.className='ledger-stat ledger-footnote';const averageTitle=document.createElement('span');averageTitle.textContent='Average days late when paying';const averageValue=document.createElement('strong');averageValue.textContent=averageLate;const averageNote=document.createElement('small');averageNote.textContent=lateDaysComplete?'Amount-weighted from current-year reconciled fee allocations matched to SchoolKnot fee due dates.':'Historical payment balance is not supplied by SchoolKnot; table cells show —. Average lateness is shown only when each current-year fee allocation can be matched to its due date.';average.append(averageTitle,averageValue,averageNote);stats.prepend(average);
+  list.append(stats);
   document.getElementById('ledgerModal').hidden=false;
 }
 function closeLedger(){document.getElementById('ledgerModal').hidden=true;}
