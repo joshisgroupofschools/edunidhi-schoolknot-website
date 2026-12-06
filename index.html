@@ -62,15 +62,17 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 #update{width:132px;min-width:132px;height:40px;min-height:40px;padding:0 12px;border-radius:9px;background:#009b68;color:#fff;border-color:#009b68;font-size:13px;font-weight:800;white-space:nowrap}
 #update::after{content:none}
 .summary-meta{display:none}
-@media(max-width:1200px){main{width:calc(100% - 32px)}.month-banner{grid-template-columns:1fr 1fr;gap:12px}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
+@media(max-width:1500px){main{width:calc(100% - 32px)}.month-banner{grid-template-columns:1fr 1fr;gap:12px}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
 @media(max-width:700px){.status-pill{position:relative;left:auto;min-width:0}.title{font-size:14px}.schedule-button,#update{position:static;left:auto}main{width:calc(100% - 14px);margin-top:12px}.toolbar{gap:6px}.search{width:100%;flex-basis:100%}.filter{flex-basis:calc(50% - 4px);min-width:0}.month-banner{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}.month-copy{align-items:flex-start;flex-direction:column;gap:8px}.month-copy strong{font-size:13px}.month-pills{overflow:auto}.month-pill{white-space:normal;font-size:12px}.show-all{align-self:flex-end}}
 </style>
 <style>
 .load-more-wrap{display:flex;justify-content:center;padding:12px}.load-more-wrap button{background:#009b68;color:#fff;border-color:#009b68;font-weight:700;min-width:300px}.load-more-wrap button[hidden]{display:none}
+#toleranceModal .dialog{width:min(480px,100%)}#toleranceModal label{display:block;font-weight:700;margin:12px 0 5px}#toleranceModal select,#toleranceModal input{width:100%;height:42px;border:1px solid #cbd7e5;border-radius:7px;padding:8px 10px;font:inherit;color:var(--ink);background:#fff}.tolerance-input-row{display:flex;align-items:center;gap:8px}.tolerance-input-row span{font-weight:800;color:var(--muted)}.tolerance-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.tolerance-actions .primary-button{background:var(--green);border-color:var(--green);color:#fff;font-weight:800}
 /* Keep header controls in normal flex flow so the update badge cannot cover the button. */
 .status-pill{position:relative;left:auto;margin-left:0;flex:none}
 #update{position:relative;left:auto;flex:none}
-@media(max-width:900px){header{height:auto}.top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px}.spacer{display:none}.status-pill{order:4;min-width:min(265px,100%);flex:1}.schedule-button{order:5;position:relative;left:auto;flex:none}#update{order:6;position:relative;left:auto;flex:none}.month-pills{min-width:0}.month-pill{white-space:normal}}
+.header-tolerance{background:#fff;border-color:#d5dfeb;color:var(--ink);font-weight:700;white-space:nowrap;min-height:40px}
+@media(max-width:1150px){header{height:auto}.top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px}.spacer{display:none}.status-pill{order:4;min-width:min(265px,100%);flex:1}.header-tolerance{order:5;position:relative;left:auto;flex:none}.schedule-button{order:6;position:relative;left:auto;flex:none}#update{order:7;position:relative;left:auto;flex:none}.month-pills{min-width:0}.month-pill{white-space:normal}}
 </style>
 </head>
 <body>
@@ -78,6 +80,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="brand">E</div><div class="title">EDUNIDHI ERP</div><div class="year">AY 2026-2027</div>
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
+    <button id="toleranceButton" type="button" class="header-tolerance" onclick="setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance ₹0</button>
     <button id="scheduleButton" class="schedule-button" type="button" onclick="editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
     <button id="update" type="button" onclick="startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
   </div></header>
@@ -85,9 +88,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <section class="toolbar">
     <div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div>
     <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="filterChanged()"><option value="ALL">All Tiers</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="ACTION_REQUIRED">Action Required</option></select></div>
-    <button id="toleranceButton" type="button" class="tolerance-button" onclick="setIdCardTolerance()" title="Set how much may be due through today for ID Card eligibility">Tolerance ₹0</button>
     <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="filterChanged()"><option value="All">All Groups</option></select></div>
+    <div class="filter"><b>DUE:</b><select id="dueFilter" aria-label="Due status" onchange="filterChanged()"><option value="ALL">All Dues</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
+    <div class="filter"><b>PAID:</b><select id="paidFilter" aria-label="Recent payments" onchange="filterChanged()"><option value="ALL">All Paid Activity</option></select></div>
   </section>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
@@ -109,6 +113,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <div id="ledgerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" onclick="if(event.target===this)closeLedger()">
     <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>
   </div>
+  <div id="toleranceModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="toleranceTitle" onclick="if(event.target===this)closeTolerance()">
+    <form class="dialog" onsubmit="saveIdCardTolerance(event)"><div class="dialog-head"><div><div id="toleranceTitle" class="dialog-title">Due tolerance</div><div class="dialog-sub">Choose the allowed past-due amount for “Due Within Tolerance”.</div></div><button class="close" type="button" onclick="closeTolerance()" aria-label="Close tolerance settings">&times;</button></div><div class="ledger-list"><label for="toleranceType">Tolerance type</label><select id="toleranceType" class="tolerance-type" onchange="toggleToleranceUnit()"><option value="amount">Fixed amount (₹)</option><option value="percentage">Percentage of payable through today (%)</option></select><label for="toleranceValue">Allowed amount</label><div class="tolerance-input-row"><input id="toleranceValue" type="number" min="0" step="0.01" required><span id="toleranceUnit">₹</span></div><p id="toleranceHint" class="dialog-sub"></p><div class="tolerance-actions"><button type="button" onclick="closeTolerance()">Cancel</button><button id="saveTolerance" type="submit" class="primary-button">Save tolerance</button></div></div></form>
+  </div>
   <div id="pinOverlay" class="pin-overlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
     <section class="pin-card">
       <div class="pin-icon" aria-hidden="true">&#128274;</div>
@@ -120,6 +127,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-layout-fix"></script>
+  <script src="app.js?v=20261207-controls-permissions"></script>
 </body>
 </html>
