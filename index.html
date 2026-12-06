@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#078d62">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Edunidhi ERP — School Fees</title>
   <style>
@@ -63,6 +65,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 @media(max-width:1200px){main{width:calc(100% - 32px)}.month-banner{grid-template-columns:1fr 1fr;gap:12px}.toolbar{height:auto;flex-wrap:wrap}.search{flex:1;min-width:250px}}
 @media(max-width:700px){.status-pill{position:relative;left:auto;min-width:0}.title{font-size:14px}.schedule-button,#update{position:static;left:auto}main{width:calc(100% - 14px);margin-top:12px}.toolbar{gap:6px}.search{width:100%;flex-basis:100%}.filter{flex-basis:calc(50% - 4px);min-width:0}.month-banner{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}.month-copy{align-items:flex-start;flex-direction:column;gap:8px}.month-copy strong{font-size:13px}.month-pills{overflow:auto}.month-pill{white-space:normal;font-size:12px}.show-all{align-self:flex-end}}
 </style>
+<style>.load-more-wrap{display:flex;justify-content:center;padding:12px}.load-more-wrap button{background:#009b68;color:#fff;border-color:#009b68;font-weight:700;min-width:300px}.load-more-wrap button[hidden]{display:none}</style>
 </head>
 <body>
   <header><div class="top">
@@ -74,10 +77,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </div></header>
   <main>
   <section class="toolbar">
-    <div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="renderRows()" aria-label="Search students"></div>
-    <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="renderRows()"><option value="ALL">All Tiers</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="ACTION_REQUIRED">Action Required</option></select></div>
+    <div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div>
+    <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="filterChanged()"><option value="ALL">All Tiers</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="ACTION_REQUIRED">Action Required</option></select></div>
     <button id="toleranceButton" type="button" class="tolerance-button" onclick="setIdCardTolerance()" title="Set how much may be due through today for ID Card eligibility">Tolerance ₹0</button>
-    <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="renderRows()"><option value="All">All Groups</option></select></div>
+    <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="filterChanged()"><option value="All">All Groups</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
   </section>
   <section class="month-banner" id="monthBanner">
@@ -91,6 +94,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <thead id="tableHeaders"><tr></tr></thead>
     <tbody id="studentRows"><tr><td colspan="8" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
   </table></div></section>
+  <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec" method="post" target="edunidhiAuthFrame" hidden>
@@ -110,6 +114,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261207-fast-load"></script>
 </body>
 </html>
