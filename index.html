@@ -183,7 +183,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="summary-meta"><div><span id="errorText" class="error" role="alert"></span></div><div>LAST SUCCESSFUL UPDATE<strong id="lastUpdated">Not updated yet</strong></div></div>
   </section>
   <div id="notice" class="notice" hidden></div>
-  <div id="permissionImportNotice" class="notice permission-import-notice" hidden><span>Accountant permission dates are ready to apply to the saved student roster.</span><button id="applyPermissionsButton" type="button" onclick="applyRequestedPermissions()">APPLY PERMISSION DATES</button></div>
+  <div id="permissionImportNotice" class="notice permission-import-notice" hidden><span id="permissionImportMessage">Accountant permission dates are ready to apply to the saved student roster.</span><button id="applyPermissionsButton" type="button" onclick="applyRequestedPermissions()">APPLY PERMISSION DATES</button></div>
   <section class="table-card"><div class="table-scroll"><table>
     <thead id="tableHeaders"><tr></tr></thead>
     <tbody id="studentRows"><tr><td colspan="8" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
@@ -214,6 +214,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-permission-auto"></script>
+  <script src="app.js?v=20261207-permission-review"></script>
 </body>
 </html>
