@@ -149,6 +149,12 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 @media(max-width:380px){.top{grid-template-columns:minmax(0,1fr) 100px}#update{width:100px}.month-copy strong{font-size:11px}.filter select{font-size:10px}#studentRows>tr>td{padding:7px}.ledger-stat>small{display:none}}
 @media(max-width:700px){.action-image-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.action-image-dialog .dialog-head{padding:9px;gap:6px;align-items:flex-start}.action-image-dialog .dialog-title{font-size:14px}.action-image-dialog .dialog-sub{font-size:10px}.image-actions{flex-wrap:wrap;justify-content:flex-end;gap:4px}.image-actions button{font-size:9px;padding:6px;min-height:32px}.image-actions .close{font-size:17px}.action-image-content{padding:8px}.summary-actions button{width:100%}}
 </style>
+  <style>
+    .permission-cell strong[data-status="id-card"]{color:#008264}.permission-cell strong[data-status="permission-slip"]{color:#176ab1}.permission-cell strong[data-status="stop"]{color:#c73349}.permission-cell strong[data-status="send"]{color:#ce6400}
+    .action-state-button{display:block;margin:5px auto 0;padding:5px 9px;min-height:28px;border:1px solid #bfd4e8;border-radius:6px;background:#f4f8fc;color:#1c5278;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+    .action-state-button:disabled{opacity:.6;cursor:wait}
+    @media(max-width:700px){.action-state-button{width:100%;min-height:32px;font-size:11px}}
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -162,7 +168,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <main>
   <section class="toolbar">
     <div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div>
-    <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="filterChanged()"><option value="ALL">All Tiers</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="ACTION_REQUIRED">Action Required</option></select></div>
+    <div class="filter"><b>FEE STATUS:</b><select id="feeStatus" aria-label="Fee status" onchange="filterChanged()"><option value="ALL">All Statuses</option><option value="ID_CARD">ID Card</option><option value="PERMISSION_SLIP">Permission Slip</option><option value="STOP">STOP</option><option value="SEND">SEND</option></select></div>
     <div class="filter"><b>STATS:</b><select id="groupFilter" aria-label="Stats by school group" onchange="filterChanged()"><option value="All">All Groups</option></select></div>
     <div class="filter"><b>DUE:</b><select id="dueFilter" aria-label="Due status" onchange="filterChanged()"><option value="ALL">All Dues</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
@@ -205,6 +211,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-listimage2"></script>
+  <script src="app.js?v=20261207-permission-action"></script>
 </body>
 </html>
