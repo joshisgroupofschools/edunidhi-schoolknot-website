@@ -443,16 +443,27 @@ function buildActionListSvg(){
   layout.forEach(item=>{const bg=item.index%2?'#f7fafc':'#ffffff';parts.push(`<rect x="0" y="${item.y}" width="${width}" height="${item.rowHeight}" fill="${bg}"/>`,`<line x1="0" y1="${item.y+item.rowHeight}" x2="${width}" y2="${item.y+item.rowHeight}" stroke="#dbe4ee"/>`);item.lines.forEach((line,index)=>parts.push(`<text x="${monthX}" y="${item.y+27+index*20}" font-family="Arial,sans-serif" font-size="15" fill="#344d68">${escapeHtml(line)}</text>`));parts.push(`<text x="${nameX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="600" fill="#152b43">${escapeHtml(item.name)}</text>`);const actionColor=item.action==='SEND'?'#c73349':item.action==='STOP'?'#00845c':'#176ab1';parts.push(`<text x="${actionX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="${actionColor}">${escapeHtml(item.action)}</text>`);});
   parts.push('</svg>');return parts.join('');
 }
-function openActionImage(){
+async function openActionImage(){
   if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  const svg=buildActionListSvg();actionImageBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});actionImageName=`edunidhi-fee-action-list-${indiaToday().toISOString().slice(0,10)}.svg`;
-  if(actionImageUrl)URL.revokeObjectURL(actionImageUrl);actionImageUrl=URL.createObjectURL(actionImageBlob);
-  document.getElementById('actionImageTitle').textContent=`Fee action list · ${filteredStudents.length} students`;
-  document.getElementById('actionImagePreview').src=actionImageUrl;document.getElementById('actionImageModal').hidden=false;
+  const button=document.getElementById('shareImageButton');button.disabled=true;button.textContent='PREPARING IMAGE…';
+  try{
+    const svg=buildActionListSvg(),svgBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),height=Number(svg.match(/height="(\d+)"/)?.[1]||0);
+    actionImageBlob=svgBlob;actionImageName=`edunidhi-fee-action-list-${indiaToday().toISOString().slice(0,10)}.svg`;
+    // For ordinary filtered lists, make a PNG that messaging apps can preview inline.
+    // Very long whole-school lists stay as a crisp SVG instead of exceeding phone canvas limits.
+    if(filteredStudents.length<=300&&height>0&&height<=15000){
+      const tempUrl=URL.createObjectURL(svgBlob),image=new Image();image.src=tempUrl;
+      try{await image.decode();const scale=0.8,canvas=document.createElement('canvas');canvas.width=Math.round(1200*scale);canvas.height=Math.round(height*scale);const context=canvas.getContext('2d');if(context){context.drawImage(image,0,0,canvas.width,canvas.height);const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(png){actionImageBlob=png;actionImageName=`edunidhi-fee-action-list-${indiaToday().toISOString().slice(0,10)}.png`;}}}catch(ignored){/* Keep the scalable SVG if this phone cannot rasterize it. */}finally{URL.revokeObjectURL(tempUrl);}
+    }
+    if(actionImageUrl)URL.revokeObjectURL(actionImageUrl);actionImageUrl=URL.createObjectURL(actionImageBlob);
+    document.getElementById('actionImageTitle').textContent=`Fee action list · ${filteredStudents.length} students`;
+    document.getElementById('actionImagePreview').src=actionImageUrl;document.getElementById('actionImageModal').hidden=false;
+  }catch(error){status('Could not prepare image',safe(error.message||'Try again after the list loads.'),true);}
+  finally{button.textContent=`OPEN LIST IMAGE (${filteredStudents.length})`;button.disabled=!filteredStudents.length;}
 }
 function closeActionImage(){document.getElementById('actionImageModal').hidden=true;}
 function downloadActionImage(){if(!actionImageBlob)return;const anchor=document.createElement('a');anchor.href=actionImageUrl;anchor.download=actionImageName;document.body.append(anchor);anchor.click();anchor.remove();}
-async function shareActionImage(){if(!actionImageBlob)return;const file=new File([actionImageBlob],actionImageName,{type:'image/svg+xml'});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Edunidhi fee action list'});return;}}catch(error){if(error.name==='AbortError')return;}downloadActionImage();status('Image downloaded','Open your Downloads to share the fee action list.');}
+async function shareActionImage(){if(!actionImageBlob)return;const file=new File([actionImageBlob],actionImageName,{type:actionImageBlob.type});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Edunidhi fee action list'});return;}}catch(error){if(error.name==='AbortError')return;}downloadActionImage();status('Image downloaded','Open your Downloads to share the fee action list.');}
 function escapeHtml(value){return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
 buildPinKeypad();acceptLogin();
