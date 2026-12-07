@@ -3,6 +3,7 @@ let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pi
 let actionImageBlob=null,actionImageName='edunidhi-fee-action-list.svg',actionImageUrl='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
+const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
 const TABLE_COLUMNS=[['student','Student Details'],['className','Class'],['totalPaid','Total Paid'],['lastPaid','Last Paid'],['payableTillDate','Payable till date'],['dueTillDate','Due till date'],['permissionDate','Permission To Be Given Till Date'],['actions','Actions']];
 const COLUMN_KEYS=TABLE_COLUMNS.map(([key])=>key);
 let sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL',rowLimit=100;
@@ -19,7 +20,10 @@ function status(label,detail,error=false){
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
 
-function cacheCurrentData(){if(!data)return;try{const value=JSON.stringify({savedAt:Date.now(),data});sessionStorage.setItem('edunidhi_saved_data',value);localStorage.setItem('edunidhi_saved_data_v1',value);}catch(e){}}
+function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
+function readDeviceCache(){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(DATA_CACHE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
+function writeDeviceCache(value){openDeviceCache().then(db=>new Promise(resolve=>{const tx=db.transaction(DATA_CACHE_STORE,'readwrite');tx.objectStore(DATA_CACHE_STORE).put(value,DATA_CACHE_KEY);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=tx.onabort=()=>{db.close();resolve();};})).catch(()=>{});}
+function cacheCurrentData(){if(!data)return;const saved={savedAt:Date.now(),data};writeDeviceCache(saved);try{const value=JSON.stringify(saved);sessionStorage.setItem('edunidhi_saved_data',value);localStorage.setItem('edunidhi_saved_data_v1',value);}catch(e){}}
 
 function callApi(action,extraParams={},attempt=0){
   return new Promise((resolve,reject)=>{
@@ -108,7 +112,7 @@ function scheduleSessionLock(expiresAt){
 }
 
 function loadData({refresh=false}={}){
-  const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data);
+  const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data),serverLoaded=false;
   if(!data){
     try{
       const candidates=['edunidhi_saved_data_v1','edunidhi_saved_data'].map(key=>{try{return JSON.parse((key==='edunidhi_saved_data_v1'?localStorage:sessionStorage).getItem(key)||'null');}catch(e){return null;}}).filter(value=>value&&value.data).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
@@ -116,12 +120,19 @@ function loadData({refresh=false}={}){
       if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
   }
-  if(savedShown&&!refresh){renderData();const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Saved balances ready',`Showing ${stamp}. Press UPDATE NOW when you want fresh SchoolKnot data.`);document.getElementById('update').disabled=false;callApi('data').then(result=>{if(generation!==dataRequestGeneration||!result.ok)return;const latest=result.data||{};if(String(latest.lastSuccess||'')!==String(data?.lastSuccess||'')){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';const updated=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Showing ${updated}. Press UPDATE NOW when you want fresh SchoolKnot data.`);}}).catch(()=>{});return;}
+  if(savedShown&&!refresh){
+    renderData();const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Saved balances ready',`Showing ${stamp}. Checking for changes in the background.`);document.getElementById('update').disabled=false;
+    callApi('data').then(result=>{if(generation!==dataRequestGeneration||!result.ok)return;const latest=result.data||{};serverLoaded=true;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';const updated=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Latest saved data loaded at ${updated}.`);}}).catch(()=>{});return;
+  }
+  if(!savedShown&&!refresh){
+    status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
+    readDeviceCache().then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data)return;data=cached.data;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';document.getElementById('update').disabled=false;status('Saved balances ready','Showing this phone’s last saved copy while checking Google Sheets.');}).catch(()=>{});
+  }
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    data=result.data;cacheCurrentData();renderData();
+    serverLoaded=true;data=result.data;cacheCurrentData();renderData();
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
     status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);
     document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';

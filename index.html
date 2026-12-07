@@ -187,6 +187,35 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .action-state-button:disabled{opacity:.6;cursor:wait}
     @media(max-width:700px){.permission-import-notice{align-items:stretch;flex-direction:column}.permission-import-notice button{min-height:40px}.action-state-button{width:100%;min-height:32px;font-size:11px}}
   </style>
+  <style>
+    /* Compact phone cards: keep each financial field visible in paired rows. */
+    @media(max-width:1024px){
+      #studentRows>tr>td[data-key="student"]{padding:8px 9px}
+      #studentRows>tr>td[data-key="student"] .student-name{font-size:13px}
+      #studentRows>tr>td[data-key="student"] .student-meta{font-size:9px;line-height:1.3}
+      #studentRows>tr>td[data-key="student"] .dues-line{font-size:9px;line-height:1.32;margin-top:2px}
+      #studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{grid-column:auto;min-height:52px;padding:6px 8px}
+      #studentRows>tr>td[data-key="className"]::before,#studentRows>tr>td[data-key="totalPaid"]::before,#studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="payableTillDate"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{margin-bottom:2px;font-size:8px;line-height:1.1}
+      #studentRows>tr>td[data-key="className"]{font-size:11px;line-height:1.25}
+      #studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"]{font-size:12px}
+      #studentRows>tr>td[data-key="lastPaid"] strong{font-size:12px}
+      #studentRows>tr>td[data-key="lastPaid"] small{font-size:9px}
+      #studentRows>tr>td[data-key="dueTillDate"]{display:block;text-align:left;min-height:52px;font-size:13px;white-space:normal}
+      #studentRows>tr>td[data-key="permissionDate"]{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;min-height:52px;white-space:normal}
+      #studentRows>tr>td[data-key="permissionDate"]::before{display:block}
+      #studentRows>tr>td[data-key="permissionDate"] strong{font-size:10px}
+      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{width:100%;max-width:none;height:27px;margin:0;padding:2px 4px;font-size:10px}
+      #studentRows>tr>td[data-key="permissionDate"] .action-state-button{margin:2px 0 0;padding:3px 5px;min-height:26px;font-size:9px}
+      #studentRows>tr>td[data-key="actions"]{padding:6px 8px}
+      #studentRows>tr>td[data-key="actions"] .actions{gap:6px}
+      #studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:34px;height:34px;min-height:34px;border-radius:8px}
+      #studentRows>tr>td[data-key="actions"] .actions svg{width:18px;height:18px}
+    }
+    @media(max-width:380px){
+      #studentRows>tr>td[data-key="student"] .student-meta,#studentRows>tr>td[data-key="student"] .dues-line{font-size:8px}
+      #studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{padding-left:6px;padding-right:6px}
+    }
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -248,6 +277,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-full-module-review"></script>
+  <script src="app.js?v=20261207-phone-speed"></script>
 </body>
 </html>
