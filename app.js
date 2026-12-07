@@ -215,6 +215,9 @@ function permissionIsActive(student){const expiry=parseDate(student.permissionDa
 function studentTier(student){const expiry=parseDate(student.permissionDate),isExpired=expiry&&expiry<indiaToday(),actionDate=parseDate(student.manualActionUpdatedAt),sendAfterExpiry=student.manualActionState==='SEND'&&(!isExpired||(actionDate&&actionDate>expiry));if(isExpired&&!sendAfterExpiry)return 'STOP';if(pastDueTotal(student)<=studentToleranceFor(student))return 'ID_CARD';if(permissionIsActive(student))return 'PERMISSION_SLIP';return sendAfterExpiry?'SEND':'STOP';}
 function studentDueStatus(student){const dueCents=Math.round(pastDueTotal(student)*100),toleranceCents=Math.round(studentToleranceFor(student)*100);return dueCents===0?'NO_DUE':dueCents<=toleranceCents?'WITHIN_TOLERANCE':'DUE';}
 function indiaToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=type=>Number(parts.find(part=>part.type===type)?.value||0);return new Date(get('year'),get('month')-1,get('day'),12);}
+function indiaDateKey(value){const date=parseDate(value);return date?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(date):'';}
+function permissionGivenToday(student){const today=indiaDateKey(indiaToday());return (student.permissionHistory||[]).some(item=>Boolean(item.permissionDate)&&indiaDateKey(item.changedAt)===today);}
+function permissionExpiresTomorrow(student){const expiry=parseDate(student.permissionDate);if(!expiry)return false;const tomorrow=indiaToday();tomorrow.setDate(tomorrow.getDate()+1);return toIsoDate(expiry)===toIsoDate(tomorrow);}
 function paymentDay(student){const paid=parseDate(latestPayment(student)?.date);return paid?new Date(paid.getFullYear(),paid.getMonth(),paid.getDate(),12):null;}
 function paymentPeriod(student){const day=paymentDay(student);if(!day)return '';const today=indiaToday(),days=Math.round((today-day)/86400000);return days===0?'TODAY':days===1?'YESTERDAY':'';}
 function studentPaidInPeriod(student,period){const exact=paymentPeriod(student);if(period==='TODAY'||period==='YESTERDAY')return exact===period;const day=paymentDay(student);if(!day)return false;const today=indiaToday(),days=period==='LAST_7_DAYS'?7:period==='LAST_30_DAYS'?30:0;if(!days)return false;const start=new Date(today);start.setDate(today.getDate()-(days-1));return day>=start&&day<=today;}
@@ -224,17 +227,18 @@ function academicYearStart(students=allStudents()){return Number(String(students
 function monthYear(key,students=allStudents()){if(key===UNSCHEDULED_MONTH)return 'Undated dues';const index=MONTH_ORDER.indexOf(key),year=academicYearStart(students)+(index>=7?1:0);return `${key[0]+key.slice(1).toLowerCase()} ${year}`;}
 function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return studentComponents(student).some(item=>Number(item.amount)>0&&dueMonth(item)===UNSCHEDULED_MONTH);}
 function monthExclusive(student,key){return Number(monthAmounts(student)[key]||0)>0&&!hasEarlierDue(student,key);}
-function filterMatch(student,{group=true,feeStatus=true,month=true,due=true,paid=true}={}){if(group){const selected=document.getElementById('groupFilter').value;if(selected!=='All'&&displayGroup(student.group)!==selected)return false;}if(feeStatus){const selected=document.getElementById('feeStatus').value;if(selected!=='ALL'&&studentTier(student)!==selected)return false;}if(month){const selected=document.getElementById('monthFilter').value;if(selected!=='All'&&!Number(monthAmounts(student)[selected]||0))return false;}if(due){const selected=document.getElementById('dueFilter').value;if(selected!=='ALL'&&studentDueStatus(student)!==selected)return false;}if(paid){const selected=document.getElementById('paidFilter').value;if(selected!=='ALL'&&!studentPaidInPeriod(student,selected))return false;}return true;}
+function filterMatch(student,{group=true,feeStatus=true,month=true,due=true,paid=true,permission=true}={}){if(group){const selected=document.getElementById('groupFilter').value;if(selected!=='All'&&displayGroup(student.group)!==selected)return false;}if(feeStatus){const selected=document.getElementById('feeStatus').value;if(selected!=='ALL'&&studentTier(student)!==selected)return false;}if(month){const selected=document.getElementById('monthFilter').value;if(selected!=='All'&&!Number(monthAmounts(student)[selected]||0))return false;}if(due){const selected=document.getElementById('dueFilter').value;if(selected!=='ALL'&&studentDueStatus(student)!==selected)return false;}if(paid){const selected=document.getElementById('paidFilter').value;if(selected!=='ALL'&&!studentPaidInPeriod(student,selected))return false;}if(permission){const selected=document.getElementById('permissionFilter').value;if(selected==='GIVEN_TODAY'&&!permissionGivenToday(student))return false;if(selected==='EXPIRING_TOMORROW'&&!permissionExpiresTomorrow(student))return false;}return true;}
 function replaceOptions(select,options,selected){select.replaceChildren(...options.map(([label,value])=>new Option(label,value)));select.value=options.some(([,value])=>value===selected)?selected:options[0][1];}
 function renderFeeTiers(){if(!data)return;const select=document.getElementById('feeStatus'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{feeStatus:false})),count=tier=>students.filter(student=>studentTier(student)===tier).length;replaceOptions(select,[[`All Statuses (${students.length})`,'ALL'],[`ID Card (${count('ID_CARD')})`,'ID_CARD'],[`Permission Slip (${count('PERMISSION_SLIP')})`,'PERMISSION_SLIP'],[`STOP (${count('STOP')})`,'STOP'],[`SEND (${count('SEND')})`,'SEND']],old);}
 function renderDueFilter(){if(!data)return;const select=document.getElementById('dueFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{due:false})),count=key=>students.filter(student=>studentDueStatus(student)===key).length;replaceOptions(select,[[`All Dues (${students.length})`,'ALL'],[`Due (${count('DUE')})`,'DUE'],[`Due Within Tolerance (${count('WITHIN_TOLERANCE')})`,'WITHIN_TOLERANCE'],[`No Due (${count('NO_DUE')})`,'NO_DUE']],old);}
 function renderPaidFilter(){if(!data)return;const select=document.getElementById('paidFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{paid:false})),count=key=>students.filter(student=>studentPaidInPeriod(student,key)).length;replaceOptions(select,[[`All Paid Activity (${students.filter(student=>latestPayment(student)).length})`,'ALL'],[`Today (${count('TODAY')} students)`,'TODAY'],[`Yesterday (${count('YESTERDAY')} students)`,'YESTERDAY'],[`Last 7 Days (${count('LAST_7_DAYS')} students)`,'LAST_7_DAYS'],[`Last 30 Days (${count('LAST_30_DAYS')} students)`,'LAST_30_DAYS']],old);}
+function renderPermissionActions(){if(!data)return;const select=document.getElementById('permissionFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{permission:false})),given=students.filter(permissionGivenToday).length,expiring=students.filter(permissionExpiresTomorrow).length;replaceOptions(select,[[`All Permissions (${students.length})`,'ALL'],[`Permissions Given Today (${given})`,'GIVEN_TODAY'],[`Permissions Expiring Tomorrow (${expiring})`,'EXPIRING_TOMORROW']],old);}
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}renderHeaders();renderRows();}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
 function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,className:student.className,totalPaid:totalPaid(student),lastPaid:last?parseDate(last.date)?.getTime()||0:0,payableTillDate:payableTillDate(student),dueTillDate:pastDueTotal(student),permissionDate:parseDate(student.permissionDate)?.getTime()||0,actions:''};return available[key]??'';}
 function renderData(){
-  renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderHeaders();updateToleranceButton();updateScheduleButton();
+  renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();renderHeaders();updateToleranceButton();updateScheduleButton();
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
@@ -305,16 +309,17 @@ function saveIdCardTolerance(event){event.preventDefault();const type=document.g
 function updateToleranceButton(){const button=document.getElementById('toleranceButton');if(button){button.textContent=studentToleranceType()==='percentage'?`Tolerance ${studentTolerancePercent()}%`:`Tolerance ${money(studentTolerance())}`;button.disabled=!data;}}
 function updateScheduleButton(){const button=document.getElementById('scheduleButton');if(!button)return;const times=data?.updateScheduleTimes||[];button.textContent=times.length?`SCHEDULE (${times.length})`:'SCHEDULES OFF';button.title=times.length?`Daily India times: ${times.join(', ')}`:'Set daily update times';}
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily update times in India time (24-hour clock), separated by commas. Use 5-minute steps, for example 09:00, 17:00, 00:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
-function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';monthGroupFilter='ALL';rowLimit=100;renderRows();}
+function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){rowLimit+=100;renderRows();}
 function renderRows(){
-  if(!data)return;renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
+  if(!data)return;renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
     if(feeStatus!=='ALL'&&studentTier(student)!==feeStatus)return false;
     const dueStatus=document.getElementById('dueFilter').value;if(dueStatus!=='ALL'&&studentDueStatus(student)!==dueStatus)return false;
     const paidStatus=document.getElementById('paidFilter').value;if(paidStatus!=='ALL'&&!studentPaidInPeriod(student,paidStatus))return false;
+    const permissionStatus=document.getElementById('permissionFilter').value;if(permissionStatus==='GIVEN_TODAY'&&!permissionGivenToday(student))return false;if(permissionStatus==='EXPIRING_TOMORROW'&&!permissionExpiresTomorrow(student))return false;
     if(month!=='All'&&!Number(monthAmounts(student)[month]||0))return false;
     if(monthGroupFilter==='ONLY'&&!monthExclusive(student,month))return false;
     if(monthGroupFilter==='OTHER'&&(!Number(monthAmounts(student)[month]||0)||monthExclusive(student,month)))return false;
@@ -344,23 +349,9 @@ function reminderText(student){
   const expiry=parseDate(student.permissionDate),dateText=expiry?`${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`:'';
   const classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');
   const who=`*${safe(student.name)} (${classLabel})*`,amount=money(pastDueTotal(student));
+  if(permissionExpiresTomorrow(student)){const tomorrow=indiaToday();tomorrow.setDate(tomorrow.getDate()+1);const label=tomorrow.toLocaleDateString('en-IN',{day:'2-digit',month:'long',timeZone:'Asia/Kolkata'});return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who}. You requested to pay by tomorrow, i.e. ${label}. Kindly clear the pending amount to avoid any inconvenience. Thank you.`;}
   if(expiry){if(permissionIsActive(student))return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who}. On your request, you can clear the amount by ${dateText}. Thank you.`;return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who}. You requested to pay by ${dateText}, and that date has passed. Kindly clear the pending amount as soon as possible, to avoid any inconvenience. Thank you.`;}
   return `Dear Parent, ${amount} has been pending since ${pendingSince} for ${who}. Kindly clear the pending amount as soon as possible, to avoid any inconvenience. Thank you.`;
-}
-function paymentConfirmationText(student,receipt){
-  const className=safe(student.className).trim(),classLabel=/^class\b/i.test(className)?className:`Class ${className}`;
-  const mode=safe(receipt.paymentMode).trim()||'Not listed';
-  const lines=[`Dear Parent, we have received a fee payment of ${money(receipt.amount)} for ${safe(student.name)} (${classLabel}).`,'',`Receipt No.: ${safe(receipt.receiptNumber)||'Not listed'}`,`Payment Mode: ${mode}`];
-  if(/upi/i.test(mode)){
-    const reference=safe(receipt.transactionReferenceLastFive).replace(/\D/g,'');
-    lines.push(`UPI reference (last 5 digits): ${reference.length>=5?reference.slice(-5):'Not listed by SchoolKnot'}`);
-  }else if(/wallet|online|neft|imps|rtgs/i.test(mode)){
-    const reference=safe(receipt.transactionReferenceLastFive).replace(/\D/g,'');
-    lines.push(`Payment reference (last 5 digits): ${reference.length>=5?reference.slice(-5):'Not listed by SchoolKnot'}`);
-  }
-  const today=indiaToday().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-  lines.push(`Balance Due till ${today}: ${money(pastDueTotal(student))}`,'','Thank you.');
-  return lines.join('\n');
 }
 function normalizedIndianMobile(value){
   let digits=safe(value).replace(/\D/g,'');
@@ -369,17 +360,14 @@ function normalizedIndianMobile(value){
   if(digits.length===12&&digits.startsWith('91')&&/^[6-9]/.test(digits.slice(2)))return digits;
   return '';
 }
-function paymentIsToday(receipt){
-  return paymentPeriod({latestPayment:receipt})==='TODAY';
-}
 function buildActions(student){
   const wrap=document.createElement('div');wrap.className='actions';
   const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
   const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Prepare WhatsApp template');wa.title='Prepare WhatsApp template';wa.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 11.6a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4A8.1 8.1 0 1 1 20.1 11.6Z"/><path d="M9.1 8.1c-.3 0-.6.2-.8.5-.3.4-.6 1-.5 1.8.1 1 .8 2.2 1.9 3.3 1.2 1.2 2.6 2 3.9 2.2.8.1 1.5-.2 1.9-.6.3-.3.5-.7.5-1l-2.2-1.1-.9 1c-.2.2-.4.2-.7.1-.8-.3-1.6-.8-2.2-1.5-.5-.5-.9-1.1-1.1-1.7-.1-.2 0-.4.1-.6l.8-.8-.7-1.6Z"/></svg>';
   const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Prepare SMS template');sms.title='Prepare SMS template';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
-  const phone=normalizedIndianMobile(student.phone),last=latestPayment(student),receiptToday=Boolean(last&&paymentIsToday(last)),hasBalance=pastDueTotal(student)>0;
-  if(!phone||(!receiptToday&&!hasBalance)){wa.disabled=true;sms.disabled=true;const reason=!phone?'No verified mobile number is available in SchoolKnot data':'No payment today or current balance due is available for a message';wa.title=reason;sms.title=reason;}
-  else{const message=receiptToday?paymentConfirmationText(student,last):reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}?body=${encodeURIComponent(message)}`;}
+  const phone=normalizedIndianMobile(student.phone),hasBalance=pastDueTotal(student)>0;
+  if(!phone||!hasBalance){wa.disabled=true;sms.disabled=true;const reason=!phone?'No verified mobile number is available in SchoolKnot data':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
+  else{const message=reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}?body=${encodeURIComponent(message)}`;}
   wrap.append(ledger,wa,sms);return wrap;
 }
 function openLedger(student){

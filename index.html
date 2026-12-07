@@ -175,6 +175,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="filter"><b>DUE:</b><select id="dueFilter" aria-label="Due status" onchange="filterChanged()"><option value="ALL">All Dues</option></select></div>
     <div class="filter"><b>MONTH:</b><select id="monthFilter" aria-label="Monthwise dues" onchange="monthChanged()"><option value="All">All Months</option></select></div>
     <div class="filter"><b>PAID:</b><select id="paidFilter" aria-label="Recent payments" onchange="filterChanged()"><option value="ALL">All Paid Activity</option></select></div>
+    <div class="filter"><b>PERMISSION:</b><select id="permissionFilter" aria-label="Permission activity" onchange="filterChanged()"><option value="ALL">All Permissions</option></select></div>
   </section>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
@@ -214,6 +215,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-permission-review"></script>
+  <script src="app.js?v=20261207-permission-actions"></script>
 </body>
 </html>
