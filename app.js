@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,recoveryStarted=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,recoveryStarted=false,autoScheduleUpdating=false;
 let actionPdfRows=[],actionPdfTitle='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -86,6 +86,7 @@ window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
   clearTimeout(sessionTimer);sessionTimer=null;
+  clearInterval(backgroundRefreshTimer);backgroundRefreshTimer=null;backgroundRefreshInFlight=false;
   sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_session_expires_at');
   sessionStorage.removeItem('edunidhi_login_group');pendingLoginGroup='';
   // Keep this tab's last verified data while the PIN overlay hides it, so a
@@ -264,6 +265,8 @@ function renderData(){
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
   notice.hidden=!unmapped;
   renderRows();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=false;document.getElementById('toleranceButton').disabled=false;
+  ensureAutomaticSchedule();
+  startBackgroundRefreshMonitor();
   if(!filtersApplied)openFilters();
 }
 function renderStats(){
@@ -317,6 +320,27 @@ function closeTolerance(){document.getElementById('toleranceModal').hidden=true;
 function saveIdCardTolerance(event){event.preventDefault();const type=document.getElementById('toleranceType').value,value=Number(document.getElementById('toleranceValue').value);if(!Number.isFinite(value)||value<0||(type==='percentage'&&value>100)||(type==='amount'&&value>1000000)){window.alert(type==='percentage'?'Enter a percentage from 0 to 100.':'Enter an amount from ₹0 to ₹10,00,000.');return;}const button=document.getElementById('saveTolerance');dataRequestGeneration++;button.disabled=true;callApi('saveTolerance',{type,value:String(value)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');const saved=result.data||{};data.idCardToleranceType=saved.type||type;if(type==='percentage')data.idCardTolerancePercent=Number(saved.percent??value);else data.idCardToleranceCents=Number(saved.idCardToleranceCents??Math.round(value*100));cacheCurrentData();closeTolerance();renderRows();updateToleranceButton();status('Tolerance saved',type==='percentage'?`Students with past-due amounts up to ${value}% of payable through today are within tolerance.`:`Students with past-due amounts up to ${money(value)} are within tolerance.`);}).catch(handleApiError).finally(()=>{button.disabled=false;});}
 function updateToleranceButton(){const button=document.getElementById('toleranceButton');if(button){button.textContent=studentToleranceType()==='percentage'?`Tolerance ${studentTolerancePercent()}%`:`Tolerance ${money(studentTolerance())}`;button.disabled=!data;}}
 function updateScheduleButton(){const button=document.getElementById('scheduleButton');if(!button)return;const times=data?.updateScheduleTimes||[];button.textContent=times.length?`SCHEDULE (${times.length})`:'SCHEDULES OFF';button.title=times.length?`Daily India times: ${times.join(', ')}`:'Set daily update times';}
+function ensureAutomaticSchedule(){
+  const version='schoolknot-auto-refresh-every-3-hours-v1',times=['00:00','03:00','06:00','09:00','12:00','15:00','18:00','21:00'];
+  if(!sessionToken||!data||autoScheduleUpdating||localStorage.getItem('edunidhi_auto_schedule_version')===version)return;
+  autoScheduleUpdating=true;
+  callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{
+    const saved=result&&result.data||{};if(!result?.ok||!saved.ok)throw new Error(saved.message||'The automatic update times could not be saved.');
+    data.updateScheduleTimes=saved.times||times;localStorage.setItem('edunidhi_auto_schedule_version',version);cacheCurrentData();updateScheduleButton();autoScheduleUpdating=false;status('Automatic updates enabled','SchoolKnot will be checked every 3 hours. Verified results will appear in the Sheet and website.');
+  }).catch(()=>{autoScheduleUpdating=false;status('Automatic updates need setup','Could not save the automatic update times. Open SCHEDULE to retry.',true);});
+}
+function startBackgroundRefreshMonitor(){
+  if(backgroundRefreshTimer||!sessionToken)return;
+  backgroundRefreshTimer=setInterval(()=>{
+    if(!sessionToken||pollTimer||backgroundRefreshInFlight)return;
+    backgroundRefreshInFlight=true;
+    callApi('status').then(result=>{
+      if(!sessionToken||!result?.ok)return;
+      const state=result.data||{},latest=Date.parse(state.lastSuccess||''),shown=Date.parse(data?.lastSuccess||'');
+      if(state.status==='success'&&Number.isFinite(latest)&&(!Number.isFinite(shown)||latest>shown))loadData({refresh:true});
+    }).finally(()=>{backgroundRefreshInFlight=false;});
+  },300000);
+}
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily update times in India time (24-hour clock), separated by commas. Use 5-minute steps, for example 09:00, 17:00, 00:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){rowLimit+=100;renderRows();}
