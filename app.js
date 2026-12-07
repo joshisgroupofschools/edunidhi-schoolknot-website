@@ -142,6 +142,11 @@ function loadData({refresh=false}={}){
   }).catch(error=>{
     if(generation!==dataRequestGeneration)return;
     if(data){document.getElementById('update').disabled=false;status('Showing saved data','Could not refresh the saved Sheet data: '+safe(error.message),true);return;}
+    if(/finance tabs do not match|financial tabs do not match/i.test(safe(error.message))&&!sessionStorage.getItem('edunidhi_auto_repair_attempted')){
+      sessionStorage.setItem('edunidhi_auto_repair_attempted','1');
+      status('Repairing saved data','The saved Sheet is inconsistent. Starting one verified SchoolKnot update; this will not repeat automatically.',true);
+      startUpdate();return;
+    }
     handleApiError(error);
   });
 }
