@@ -151,9 +151,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 </style>
   <style>
     .permission-cell strong[data-status="id-card"]{color:#008264}.permission-cell strong[data-status="permission-slip"]{color:#176ab1}.permission-cell strong[data-status="stop"]{color:#c73349}.permission-cell strong[data-status="send"]{color:#ce6400}
+    .permission-import-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef8ff;color:#244a68;border-color:#b9d8ee}
+    .permission-import-notice button{border:0;border-radius:7px;background:#078d62;color:#fff;font-family:inherit;font-size:12px;font-weight:700;padding:9px 14px;cursor:pointer;white-space:nowrap}
     .action-state-button{display:block;margin:5px auto 0;padding:5px 9px;min-height:28px;border:1px solid #bfd4e8;border-radius:6px;background:#f4f8fc;color:#1c5278;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
     .action-state-button:disabled{opacity:.6;cursor:wait}
-    @media(max-width:700px){.action-state-button{width:100%;min-height:32px;font-size:11px}}
+    @media(max-width:700px){.permission-import-notice{align-items:stretch;flex-direction:column}.permission-import-notice button{min-height:40px}.action-state-button{width:100%;min-height:32px;font-size:11px}}
   </style>
 </head>
 <body>
@@ -181,6 +183,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="summary-meta"><div><span id="errorText" class="error" role="alert"></span></div><div>LAST SUCCESSFUL UPDATE<strong id="lastUpdated">Not updated yet</strong></div></div>
   </section>
   <div id="notice" class="notice" hidden></div>
+  <div id="permissionImportNotice" class="notice permission-import-notice" hidden><span>Accountant permission dates are ready to apply to the saved student roster.</span><button id="applyPermissionsButton" type="button" onclick="applyRequestedPermissions()">APPLY PERMISSION DATES</button></div>
   <section class="table-card"><div class="table-scroll"><table>
     <thead id="tableHeaders"><tr></tr></thead>
     <tbody id="studentRows"><tr><td colspan="8" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
@@ -211,6 +214,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-permission-action"></script>
+  <script src="app.js?v=20261207-permission-batch"></script>
 </body>
 </html>
