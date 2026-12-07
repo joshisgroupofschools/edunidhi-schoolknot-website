@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,permissionBatchRunning=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
 let actionImageBlob=null,actionImageName='edunidhi-fee-action-list.svg',actionImageUrl='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -18,7 +18,7 @@ function status(label,detail,error=false){
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
 
-function cacheCurrentData(){if(!data)return;try{sessionStorage.setItem('edunidhi_saved_data',JSON.stringify({savedAt:Date.now(),data}));}catch(e){}}
+function cacheCurrentData(){if(!data)return;try{const value=JSON.stringify({savedAt:Date.now(),data});sessionStorage.setItem('edunidhi_saved_data',value);localStorage.setItem('edunidhi_saved_data_v1',value);}catch(e){}}
 
 function callApi(action,extraParams={},attempt=0){
   return new Promise((resolve,reject)=>{
@@ -107,11 +107,12 @@ function loadData(){
   const loadStartedAt=performance.now();let savedShown=Boolean(data);
   if(!data){
     try{
-      const cached=JSON.parse(sessionStorage.getItem('edunidhi_saved_data')||'null');
+      const candidates=['edunidhi_saved_data_v1','edunidhi_saved_data'].map(key=>{try{return JSON.parse((key==='edunidhi_saved_data_v1'?localStorage:sessionStorage).getItem(key)||'null');}catch(e){return null;}}).filter(value=>value&&value.data).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
+      const cached=candidates[0];
       if(cached&&cached.data){data=cached.data;savedShown=true;renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
   }
-  status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets for the latest data.':'Reading the latest saved balances from Google Sheets.');
+  status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
     data=result.data;cacheCurrentData();renderData();
@@ -121,7 +122,6 @@ function loadData(){
     document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:`Loaded in ${elapsed}s · Not synced yet`;
     document.getElementById('update').disabled=false;
     beginPolling();
-    if(data.pendingPermissionBatchAvailable)applyRequestedPermissions();
   }).catch(error=>{
     if(data){document.getElementById('update').disabled=false;status('Showing saved data','Could not refresh the saved Sheet data: '+safe(error.message),true);return;}
     handleApiError(error);
@@ -238,12 +238,11 @@ function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.desc
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
 function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,className:student.className,totalPaid:totalPaid(student),lastPaid:last?parseDate(last.date)?.getTime()||0:0,payableTillDate:payableTillDate(student),dueTillDate:pastDueTotal(student),permissionDate:parseDate(student.permissionDate)?.getTime()||0,actions:''};return available[key]??'';}
 function renderData(){
-  renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();renderHeaders();updateToleranceButton();updateScheduleButton();
+  updateToleranceButton();updateScheduleButton();
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
   notice.hidden=!unmapped;
-  document.getElementById('permissionImportNotice').hidden=!data.pendingPermissionBatchAvailable;
   renderRows();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=false;document.getElementById('toleranceButton').disabled=false;
 }
 function renderStats(){
@@ -300,8 +299,6 @@ function toggleBifurcationGroup(group){rowLimit=100;monthGroupFilter=monthGroupF
 function toIsoDate(value){const date=parseDate(value);if(!date)return '';return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 function savePermissionDate(student,input){const date=input.value;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;cacheCurrentData();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
 function saveManualActionState(student,state,button){button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;cacheCurrentData();status('Fee action updated',`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
-function permissionBatchReviewText(summary){const issues=[];(summary.ambiguous||[]).forEach(item=>{const candidates=(item.candidates||[]).map(candidate=>`#${candidate.admission} ${candidate.name} (${candidate.className||'class missing'})`).join(' / ');issues.push(`Ambiguous “${item.name}”: ${candidates||'multiple roster matches'}`);});(summary.unmatched||[]).forEach(item=>{const suggestions=(item.suggestions||[]).map(candidate=>`#${candidate.admission} ${candidate.name} (${candidate.className||'class missing'})`).join(' / ');issues.push(`Not matched “${item.name}”${suggestions?`; possible matches: ${suggestions}`:''}`);});(summary.conflicts||[]).forEach(name=>issues.push(`Conflicting dates: ${name}`));return issues.join(' · ');}
-function applyRequestedPermissions(){if(permissionBatchRunning)return;permissionBatchRunning=true;const button=document.getElementById('applyPermissionsButton');button.disabled=true;button.textContent='SAVING PERMISSION DATES…';status('Saving permission dates','Matching the supplied names to the current student roster.');callApi('applyRequestedPermissions').then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the supplied permission dates.');const summary=result.data||{},pending=Boolean(summary.pending),review=permissionBatchReviewText(summary);status(pending?'Some names need review':'Permission dates saved',`${Number(summary.changed||0)} dates added or changed; ${Number(summary.unchanged||0)} already matched. ${summary.ambiguous?.length||0} ambiguous and ${summary.unmatched?.length||0} unmatched names were skipped.`,pending);return callApi('data').then(fresh=>{if(fresh.ok){data=fresh.data;cacheCurrentData();renderData();}if(pending){document.getElementById('permissionImportMessage').textContent=review||'Some names could not be matched safely.';button.disabled=false;button.textContent='RETRY UNMATCHED PERMISSIONS';}else{document.getElementById('permissionImportMessage').textContent='All supplied permission dates are saved.';button.textContent='PERMISSION DATES SAVED';}permissionBatchRunning=false;});}).catch(error=>{permissionBatchRunning=false;button.disabled=false;button.textContent='RETRY PERMISSION DATES';handleApiError(error);});}
 function setIdCardTolerance(){const type=document.getElementById('toleranceType'),value=document.getElementById('toleranceValue');type.value=studentToleranceType();value.value=type.value==='percentage'?String(studentTolerancePercent()):String(studentTolerance());toggleToleranceUnit();document.getElementById('toleranceModal').hidden=false;}
 function toggleToleranceUnit(){const type=document.getElementById('toleranceType').value,input=document.getElementById('toleranceValue'),unit=document.getElementById('toleranceUnit'),hint=document.getElementById('toleranceHint');input.max=type==='percentage'?'100':'1000000';input.step=type==='percentage'?'0.01':'0.01';unit.textContent=type==='percentage'?'%':'₹';hint.textContent=type==='percentage'?'Compared with this student’s fee payable through today.':'Maximum past-due amount allowed.';}
 function closeTolerance(){document.getElementById('toleranceModal').hidden=true;}
