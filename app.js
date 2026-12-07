@@ -405,7 +405,8 @@ function openLedger(student){
       const fee=safe(line.fee_head);if(isExcludedLateFee({feeHead:fee}))return;
       const cents=Math.round(Number(line.amount)*100);annualFeeCents+=cents;
       const label=compact(fee),term=(student.feeTerms||[]).find(item=>label.includes(compact(item.feeHead))&&label.includes(compact(item.termName))&&compact(item.feeHead)&&compact(item.termName));
-      const due=parseDate(term?.dueDate),paid=parseDate(entry.date);
+      const component=(student.components||[]).find(item=>label.includes(compact(item.feeHead))&&label.includes(compact(item.installment||item.label))&&compact(item.feeHead));
+      const due=parseDate(term?.dueDate||component?.dueDate),paid=parseDate(entry.date);
       if(!due||!paid)return;
       const days=Math.round((new Date(paid.getFullYear(),paid.getMonth(),paid.getDate())-new Date(due.getFullYear(),due.getMonth(),due.getDate()))/86400000);
       lateDaysTimesAmount+=days*cents;lateDaysAmount+=cents;lateDaysLinesMatched++;
