@@ -103,7 +103,7 @@ function scheduleSessionLock(expiresAt){
   sessionTimer=setTimeout(()=>lockWebsite('Your session expired. Enter the passcode again.'),remaining);
 }
 
-function loadData(){
+function loadData({refresh=false}={}){
   const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data);
   if(!data){
     try{
@@ -112,6 +112,7 @@ function loadData(){
       if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
   }
+  if(savedShown&&!refresh){const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Showing ${stamp}. Press UPDATE NOW when you want fresh SchoolKnot data.`);document.getElementById('update').disabled=false;return;}
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
     if(generation!==dataRequestGeneration)return;
@@ -157,7 +158,7 @@ function pollStatus(){
     if(state.lastSuccess)document.getElementById('lastUpdated').textContent=new Date(state.lastSuccess).toLocaleString();
     if(['success','failed','idle'].includes(state.status)){
       clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;
-      if(state.status==='success')loadData();
+      if(state.status==='success')loadData({refresh:true});
       if(state.status==='failed')status('Update failed',safe(state.message),true);
     }
   }).catch(error=>{
