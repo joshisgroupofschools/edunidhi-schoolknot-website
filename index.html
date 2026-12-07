@@ -216,6 +216,32 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{padding-left:6px;padding-right:6px}
     }
   </style>
+  <style>
+    /* Bound the desktop header status text and let narrow desktop widths wrap. */
+    @media(min-width:1401px){
+      .top{gap:8px;min-width:0}
+      .spacer{flex:0 1 12px;min-width:0}
+      .status-pill{flex:1 1 280px;width:auto;min-width:230px;max-width:390px;overflow-wrap:anywhere}
+      .status-pill small{white-space:normal;overflow-wrap:anywhere}
+    }
+    @media(min-width:1025px) and (max-width:1400px){
+      header{height:auto;min-height:64px}
+      .top{height:auto;min-height:58px;flex-wrap:wrap;gap:7px;padding:7px 10px}
+      .spacer{display:none}
+      .status-pill{order:4;flex:1 1 270px;min-width:220px;max-width:none;width:auto}
+      .status-pill small{white-space:normal;overflow-wrap:anywhere}
+      .header-tolerance{order:5}.schedule-button{order:6}.login-audit-button{order:7}#update{order:8}
+    }
+    @media(min-width:1025px){
+      .table-scroll>table{min-width:0;width:100%;table-layout:fixed}
+      th[data-key="payableTillDate"],th[data-key="dueTillDate"],th[data-key="permissionDate"]{white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+      th[data-key="payableTillDate"],th[data-key="dueTillDate"]{padding-left:6px;padding-right:6px}
+    }
+    @media(max-width:1024px){
+      .table-scroll>table{min-width:0;width:100%}
+    }
+    body{overflow-x:hidden}
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -277,6 +303,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-auto-repair-mismatch"></script>
+  <script src="app.js?v=20261207-phone-repair-v2"></script>
 </body>
 </html>

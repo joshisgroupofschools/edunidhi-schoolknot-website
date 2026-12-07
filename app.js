@@ -142,9 +142,10 @@ function loadData({refresh=false}={}){
   }).catch(error=>{
     if(generation!==dataRequestGeneration)return;
     if(data){document.getElementById('update').disabled=false;status('Showing saved data','Could not refresh the saved Sheet data: '+safe(error.message),true);return;}
-    if(/finance tabs do not match|financial tabs do not match/i.test(safe(error.message))&&!sessionStorage.getItem('edunidhi_auto_repair_attempted')){
-      sessionStorage.setItem('edunidhi_auto_repair_attempted','1');
-      status('Repairing saved data','The saved Sheet is inconsistent. Starting one verified SchoolKnot update; this will not repeat automatically.',true);
+    const loadError=safe(error&&error.message).toLowerCase();
+    if(!loadError.includes('session expired')&&!sessionStorage.getItem('edunidhi_auto_repair_attempted_v2')){
+      sessionStorage.setItem('edunidhi_auto_repair_attempted_v2','1');
+      status('Restoring saved data','This phone has no usable saved copy. Starting one verified update; it will not repeat automatically.',true);
       startUpdate();return;
     }
     handleApiError(error);
