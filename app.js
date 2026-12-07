@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='';
 let actionImageBlob=null,actionImageName='edunidhi-fee-action-list.svg',actionImageUrl='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -76,23 +76,26 @@ function receiveAuthResult(event){
   authChallenge='';clearTimeout(authTimer);document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');document.getElementById('unlock').disabled=false;return;}
   sessionToken=safe(result.token);sessionStorage.setItem('edunidhi_session',sessionToken);
+  const accessGroup=safe(result.group||'All Groups');sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||1800,1800));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
-  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;loadData();
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;loadData();
 }
 window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
   clearTimeout(sessionTimer);sessionTimer=null;
   sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_session_expires_at');
+  sessionStorage.removeItem('edunidhi_login_group');pendingLoginGroup='';
   // Keep this tab's last verified data while the PIN overlay hides it, so a
   // repeat unlock can show it immediately instead of waiting for Sheets.
   sessionToken='';pinDigits='';renderPin();
   document.getElementById('studentRows').replaceChildren();
   document.getElementById('ledgerList').replaceChildren();document.getElementById('ledgerModal').hidden=true;
+  document.getElementById('loginAuditModal').hidden=true;
   closeActionImage();if(actionImageUrl){URL.revokeObjectURL(actionImageUrl);actionImageUrl='';}actionImageBlob=null;
   document.getElementById('lastUpdated').textContent='Not available while locked';
-  document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;
+  document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;document.getElementById('loginAuditButton').disabled=true;
   document.getElementById('unlock').disabled=false;document.getElementById('update').disabled=true;
   clearInterval(pollTimer);pollTimer=null;
 }
@@ -183,8 +186,9 @@ function acceptLogin(){
   // that handoff and could leave a bearer session visible in the address bar.
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
+  pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){document.getElementById('pinOverlay').hidden=true;scheduleSessionLock(expiresAt);loadData();}
+  if(sessionToken&&expiresAt>Date.now()){document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;scheduleSessionLock(expiresAt);loadData();}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
@@ -314,7 +318,7 @@ function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){rowLimit+=100;renderRows();}
 function renderRows(){
-  if(!data)return;renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
+  if(!data)return;renderStats();if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
@@ -439,6 +443,20 @@ function openLedger(student){
   document.getElementById('ledgerModal').hidden=false;
 }
 function closeLedger(){document.getElementById('ledgerModal').hidden=true;}
+async function openLoginAudit(){
+  const modal=document.getElementById('loginAuditModal'),body=document.getElementById('loginAuditBody'),button=document.getElementById('loginAuditButton');
+  if(!sessionToken){status('Sign in required','Enter a passcode to view the login audit.',true);return;}
+  button.disabled=true;body.replaceChildren();const loading=document.createElement('p');loading.className='audit-loading';loading.textContent='Loading login history…';body.append(loading);modal.hidden=false;
+  try{
+    const result=await callApi('loginAudit');if(!result.ok)throw new Error(result.error||'Could not load login history.');
+    body.replaceChildren();const note=document.createElement('p');note.className='audit-note';note.textContent='Times are shown in India time. The log identifies the passcode group; it cannot identify a person when a passcode is shared.';body.append(note);
+    const table=document.createElement('table');table.className='audit-table';const head=document.createElement('thead'),headRow=document.createElement('tr');['Login time (IST)','Access group'].forEach(label=>{const cell=document.createElement('th');cell.textContent=label;headRow.append(cell);});head.append(headRow);table.append(head);
+    const rows=document.createElement('tbody');(result.data||[]).forEach(entry=>{const row=document.createElement('tr'),time=document.createElement('td'),group=document.createElement('td');time.textContent=safe(entry.time);group.textContent=safe(entry.group);row.append(time,group);rows.append(row);});
+    if(!rows.children.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=2;cell.className='empty';cell.textContent='No successful logins recorded yet.';row.append(cell);rows.append(row);}table.append(rows);body.append(table);
+  }catch(error){const message=safe(error.message||'Login history could not be loaded.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}body.replaceChildren();const failure=document.createElement('p');failure.className='audit-error';failure.textContent=message;body.append(failure);}
+  finally{button.disabled=!sessionToken;}
+}
+function closeLoginAudit(){document.getElementById('loginAuditModal').hidden=true;}
 function listAction(student){const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return tier.replace('_',' ');}
 function listMonths(student){const amounts=monthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
 function wrapImageText(text,maxChars){const words=safe(text).split(/\s+/),lines=[];let line='';words.forEach(word=>{const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
