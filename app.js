@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0;
 let actionImageBlob=null,actionImageName='edunidhi-fee-action-list.svg',actionImageUrl='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -104,7 +104,7 @@ function scheduleSessionLock(expiresAt){
 }
 
 function loadData(){
-  const loadStartedAt=performance.now();let savedShown=Boolean(data);
+  const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data);
   if(!data){
     try{
       const candidates=['edunidhi_saved_data_v1','edunidhi_saved_data'].map(key=>{try{return JSON.parse((key==='edunidhi_saved_data_v1'?localStorage:sessionStorage).getItem(key)||'null');}catch(e){return null;}}).filter(value=>value&&value.data).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
@@ -114,6 +114,7 @@ function loadData(){
   }
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
+    if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
     data=result.data;cacheCurrentData();renderData();
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
@@ -123,6 +124,7 @@ function loadData(){
     document.getElementById('update').disabled=false;
     beginPolling();
   }).catch(error=>{
+    if(generation!==dataRequestGeneration)return;
     if(data){document.getElementById('update').disabled=false;status('Showing saved data','Could not refresh the saved Sheet data: '+safe(error.message),true);return;}
     handleApiError(error);
   });
@@ -130,6 +132,7 @@ function loadData(){
 
 function startUpdate(){
   if(!sessionToken){lockWebsite();return;}
+  dataRequestGeneration++;
   document.getElementById('update').disabled=true;status('Starting update','SchoolKnot will be read once and checked before saving.');
   callApi('update').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not start the update.');
