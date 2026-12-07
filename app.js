@@ -1,5 +1,6 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false;
+let actionImageBlob=null,actionImageName='edunidhi-fee-action-list.svg',actionImageUrl='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const TABLE_COLUMNS=[['student','Student Details'],['className','Class'],['totalPaid','Total Paid'],['lastPaid','Last Paid'],['payableTillDate','Payable till date'],['dueTillDate','Due till date'],['permissionDate','Permission To Be Given Till Date'],['actions','Actions']];
@@ -83,6 +84,7 @@ function lockWebsite(message=''){
   sessionStorage.removeItem('edunidhi_saved_data');sessionToken='';data=null;pinDigits='';renderPin();
   document.getElementById('studentRows').replaceChildren();
   document.getElementById('ledgerList').replaceChildren();document.getElementById('ledgerModal').hidden=true;
+  closeActionImage();if(actionImageUrl){URL.revokeObjectURL(actionImageUrl);actionImageUrl='';}actionImageBlob=null;
   document.getElementById('lastUpdated').textContent='Not available while locked';
   document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;
   document.getElementById('unlock').disabled=false;document.getElementById('update').disabled=true;
@@ -255,6 +257,7 @@ function renderMonths(){
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
   document.getElementById('showAll').textContent=`Show All Students (${allStudents().filter(student=>filterMatch(student,{group:false,feeStatus:false,month:false,due:false,paid:false})).length})`;
+  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent=`OPEN LIST IMAGE (${filteredStudents.length})`;imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     const visible=students.filter(student=>filteredStudents.includes(student));document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${students.length} students with outstanding SchoolKnot dues (Total Dues: ${summaryMoney(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
@@ -416,7 +419,6 @@ function openLedger(student){
   const averageDays=lateDaysAmount?lateDaysTimesAmount/lateDaysAmount:null,averageLate=averageDays===null?'Due dates not matched':averageDays>0?`${averageDays.toFixed(1)} days late`:averageDays<0?`${Math.abs(averageDays).toFixed(1)} days early`:'Paid on due date on average';
   const statsItems=[
     ['Due Till Date',money(pastDueTotal(student)),'From SchoolKnot past-due report; late-fee heads excluded.'],
-    ['Current Outstanding',money(outstandingTotal(student)),'All currently outstanding fee components, including future due dates.'],
     ['Total Paid This Academic Year',money(currentYearPaid),'Verified, non-cancelled SchoolKnot receipts for the current academic year.'],
     ['Latest Payment',latest?`${money(latest.amount)} · ${safe(latest.date)}`:'No eligible receipt','Latest eligible SchoolKnot receipt.'],
     ['Total Yearly Due',yearlyDue,annualComplete?'Reconstructed as current outstanding plus current-year, reconciled, non-late-fee receipt allocations.':'Some current-year receipts do not have reconciled fee allocations, so a reliable annual total cannot be calculated.']
@@ -428,6 +430,29 @@ function openLedger(student){
   document.getElementById('ledgerModal').hidden=false;
 }
 function closeLedger(){document.getElementById('ledgerModal').hidden=true;}
+function listAction(student){const expiry=parseDate(student.permissionDate);if(expiry&&permissionIsActive(student))return `${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return studentTier(student)==='ACTION_REQUIRED'?'SEND':'STOP';}
+function listMonths(student){const amounts=monthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
+function wrapImageText(text,maxChars){const words=safe(text).split(/\s+/),lines=[];let line='';words.forEach(word=>{const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
+function buildActionListSvg(){
+  const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
+  const width=1200,headerHeight=116,bodyTop=headerHeight,monthX=34,nameX=452,actionX=1002,actionWidth=164;let height=headerHeight;
+  const layout=rows.map((row,index)=>{const lines=wrapImageText(row.month,37);const rowHeight=Math.max(48,lines.length*20+16);const item={...row,index,lines,y:height,rowHeight};height+=rowHeight;return item;});
+  const date=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date());
+  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,`<rect width="100%" height="100%" fill="#ffffff"/>`,`<rect width="${width}" height="72" fill="#0d2d4d"/>`,`<text x="34" y="45" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#ffffff">EDUNIDHI · FEE ACTION LIST</text>`,`<text x="${width-34}" y="43" text-anchor="end" font-family="Arial,sans-serif" font-size="16" fill="#d6e5f4">${escapeHtml(date)} · ${rows.length} students</text>`,`<rect x="0" y="72" width="${width}" height="44" fill="#eaf1f7"/>`];
+  [['MONTH',monthX],['NAME',nameX],['ACTION',actionX]].forEach(([label,x])=>parts.push(`<text x="${x}" y="101" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#2e4967">${label}</text>`));
+  layout.forEach(item=>{const bg=item.index%2?'#f7fafc':'#ffffff';parts.push(`<rect x="0" y="${item.y}" width="${width}" height="${item.rowHeight}" fill="${bg}"/>`,`<line x1="0" y1="${item.y+item.rowHeight}" x2="${width}" y2="${item.y+item.rowHeight}" stroke="#dbe4ee"/>`);item.lines.forEach((line,index)=>parts.push(`<text x="${monthX}" y="${item.y+27+index*20}" font-family="Arial,sans-serif" font-size="15" fill="#344d68">${escapeHtml(line)}</text>`));parts.push(`<text x="${nameX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="600" fill="#152b43">${escapeHtml(item.name)}</text>`);const actionColor=item.action==='SEND'?'#c73349':item.action==='STOP'?'#00845c':'#176ab1';parts.push(`<text x="${actionX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="${actionColor}">${escapeHtml(item.action)}</text>`);});
+  parts.push('</svg>');return parts.join('');
+}
+function openActionImage(){
+  if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
+  const svg=buildActionListSvg();actionImageBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});actionImageName=`edunidhi-fee-action-list-${indiaToday().toISOString().slice(0,10)}.svg`;
+  if(actionImageUrl)URL.revokeObjectURL(actionImageUrl);actionImageUrl=URL.createObjectURL(actionImageBlob);
+  document.getElementById('actionImageTitle').textContent=`Fee action list · ${filteredStudents.length} students`;
+  document.getElementById('actionImagePreview').src=actionImageUrl;document.getElementById('actionImageModal').hidden=false;
+}
+function closeActionImage(){document.getElementById('actionImageModal').hidden=true;}
+function downloadActionImage(){if(!actionImageBlob)return;const anchor=document.createElement('a');anchor.href=actionImageUrl;anchor.download=actionImageName;document.body.append(anchor);anchor.click();anchor.remove();}
+async function shareActionImage(){if(!actionImageBlob)return;const file=new File([actionImageBlob],actionImageName,{type:'image/svg+xml'});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Edunidhi fee action list'});return;}}catch(error){if(error.name==='AbortError')return;}downloadActionImage();status('Image downloaded','Open your Downloads to share the fee action list.');}
 function escapeHtml(value){return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
 buildPinKeypad();acceptLogin();

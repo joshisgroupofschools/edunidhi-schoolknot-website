@@ -99,9 +99,20 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 .ledger-stat.ledger-permissions>strong{font-size:14px;font-weight:600;line-height:1.6}
 .ledger-stat.ledger-footnote{border-left:4px solid #e59a00}
 .wa-btn{color:#fff!important;background:#08a85b!important;border-color:#08a85b!important;box-shadow:0 2px 5px #00875b22}
-.actions button.wa-btn{width:42px;height:42px;min-height:42px;border-radius:10px}
+.actions button.wa-btn{width:36px;height:36px;min-height:36px;border-radius:6px}
 .wa-btn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wa-btn:hover{background:#078c58!important;border-color:#078c58!important}
+.summary-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+@media(max-width:1200px){.summary-actions{grid-column:2;justify-self:end}}
+.share-image-button{background:#0d2d4d;color:#fff;border-color:#0d2d4d;font-weight:800;box-shadow:0 1px 3px #102b471c}
+.share-image-button:disabled{opacity:.55}
+.action-image-dialog{width:min(1100px,100%);height:min(92vh,1100px);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.action-image-dialog .dialog-head{position:sticky;flex:none;align-items:center}
+.image-actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+.image-actions button{font-size:12px;font-weight:700;white-space:nowrap}
+.image-actions .close{margin-left:2px}
+.action-image-content{flex:1;min-height:0;overflow:auto;padding:12px;background:#edf2f7;text-align:center}
+.action-image-content img{display:block;width:100%;height:auto;margin:0 auto;background:white;box-shadow:0 2px 10px #142b481c}
 @media(max-width:700px){#ledgerModal .dialog-head{padding:12px 14px}#ledgerModal .dialog-title{font-size:17px}#ledgerModal .ledger-list{padding:10px 10px 16px;overflow:visible}.ledger-stats{grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.ledger-stat{padding:9px;gap:3px}.ledger-stat>span{font-size:10px}.ledger-stat>strong{font-size:13px}.ledger-stat>small{font-size:9px}.ledger-stat.ledger-permissions{grid-column:1/-1}.ledger-table-wrap{overflow:visible;border-radius:7px}.ledger-table{min-width:0}.ledger-table th{font-size:10px;padding:7px 4px;white-space:normal}.ledger-table th:nth-child(1){width:19%}.ledger-table th:nth-child(2){width:43%}.ledger-table th:nth-child(3){width:18%}.ledger-table th:nth-child(4){width:20%}.ledger-table td{font-size:10px;line-height:1.3;padding:6px 4px;white-space:normal!important;overflow-wrap:anywhere}.ledger-table td:nth-child(1){font-size:9px}.ledger-table td:nth-child(3),.ledger-table td:nth-child(4){font-size:9px}}
 /* Phone-first layout: keep every financial field, but present each student as a readable card. */
 @media(max-width:760px){
@@ -118,7 +129,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   .filter b{font-size:9px;line-height:1.1}.filter select{width:100%;height:29px;min-height:29px;font-size:11px;padding:0 1px}
   .month-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;border-radius:0 0 8px 8px;min-height:0}
   .month-copy{grid-column:1/-1;align-items:flex-start;flex-direction:column;gap:5px}.month-badge{font-size:10px;padding:5px 8px}.month-copy strong{font-size:12px;line-height:1.45}
-  .month-pills{grid-column:1;min-width:0;gap:5px}.month-pill{padding:7px;font-size:10px;white-space:normal;line-height:1.35}.month-pill strong{margin-left:2px}.show-all{grid-column:2;grid-row:2;align-self:center;justify-self:end;white-space:normal;max-width:120px;padding:8px;font-size:10px}
+  .month-pills{grid-column:1;min-width:0;gap:5px}.month-pill{padding:7px;font-size:10px;white-space:normal;line-height:1.35}.month-pill strong{margin-left:2px}.summary-actions{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-self:center;justify-self:stretch;gap:5px;white-space:normal}.summary-actions button{max-width:140px;padding:7px;font-size:9px;white-space:normal;line-height:1.25}
   .summary-meta{grid-column:1/-1;margin:0;font-size:10px}.table-card{overflow:visible;border:0;background:transparent}.table-scroll{overflow:visible}
   .table-scroll>table{width:100%;min-width:0;table-layout:auto;border-collapse:separate;border-spacing:0}
   #tableHeaders{display:none}#studentRows{display:grid;gap:8px}
@@ -136,6 +147,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   .load-more-wrap{padding:10px 0}.load-more-wrap button{min-width:0;width:100%}
 }
 @media(max-width:380px){.top{grid-template-columns:minmax(0,1fr) 100px}#update{width:100px}.month-copy strong{font-size:11px}.filter select{font-size:10px}#studentRows>tr>td{padding:7px}.ledger-stat>small{display:none}}
+@media(max-width:700px){.action-image-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.action-image-dialog .dialog-head{padding:9px;gap:6px;align-items:flex-start}.action-image-dialog .dialog-title{font-size:14px}.action-image-dialog .dialog-sub{font-size:10px}.image-actions{flex-wrap:wrap;justify-content:flex-end;gap:4px}.image-actions button{font-size:9px;padding:6px;min-height:32px}.image-actions .close{font-size:17px}.action-image-content{padding:8px}.summary-actions button{width:100%}}
 </style>
 </head>
 <body>
@@ -159,7 +171,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
     <div class="month-pills"><button type="button" class="month-pill" id="onlyMonthPill" onclick="toggleBifurcationGroup('ONLY')">&#127793; <span id="onlyMonthCount">0 students</span><strong id="onlyMonthTotal"></strong></button><button type="button" class="month-pill other" id="otherMonthPill" onclick="toggleBifurcationGroup('OTHER')">&#128260; <span id="otherMonthCount">0 students</span><strong id="otherMonthTotal"></strong></button></div>
-    <button class="show-all" type="button" onclick="clearFilters()" id="showAll">Show All Students</button>
+    <div class="summary-actions"><button class="show-all" type="button" onclick="clearFilters()" id="showAll">Show All Students</button><button class="share-image-button" id="shareImageButton" type="button" onclick="openActionImage()" disabled>OPEN LIST IMAGE</button></div>
     <div class="summary-meta"><div><span id="errorText" class="error" role="alert"></span></div><div>LAST SUCCESSFUL UPDATE<strong id="lastUpdated">Not updated yet</strong></div></div>
   </section>
   <div id="notice" class="notice" hidden></div>
@@ -176,6 +188,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <div id="ledgerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" onclick="if(event.target===this)closeLedger()">
     <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>
   </div>
+  <div id="actionImageModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="actionImageTitle" onclick="if(event.target===this)closeActionImage()">
+    <section class="dialog action-image-dialog"><div class="dialog-head"><div><div id="actionImageTitle" class="dialog-title">Fee action list</div><div class="dialog-sub">A shareable image of the students in your current filters.</div></div><div class="image-actions"><button type="button" onclick="shareActionImage()">Share image</button><button type="button" onclick="downloadActionImage()">Download image</button><button class="close" type="button" onclick="closeActionImage()" aria-label="Close image">&times;</button></div></div><div class="action-image-content"><img id="actionImagePreview" alt="Fee action list with month, student name and action"></div></section>
+  </div>
   <div id="toleranceModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="toleranceTitle" onclick="if(event.target===this)closeTolerance()">
     <form class="dialog" onsubmit="saveIdCardTolerance(event)"><div class="dialog-head"><div><div id="toleranceTitle" class="dialog-title">Due tolerance</div><div class="dialog-sub">Choose the allowed past-due amount for “Due Within Tolerance”.</div></div><button class="close" type="button" onclick="closeTolerance()" aria-label="Close tolerance settings">&times;</button></div><div class="ledger-list"><label for="toleranceType">Tolerance type</label><select id="toleranceType" class="tolerance-type" onchange="toggleToleranceUnit()"><option value="amount">Fixed amount (₹)</option><option value="percentage">Percentage of payable through today (%)</option></select><label for="toleranceValue">Allowed amount</label><div class="tolerance-input-row"><input id="toleranceValue" type="number" min="0" step="0.01" required><span id="toleranceUnit">₹</span></div><p id="toleranceHint" class="dialog-sub"></p><div class="tolerance-actions"><button type="button" onclick="closeTolerance()">Cancel</button><button id="saveTolerance" type="submit" class="primary-button">Save tolerance</button></div></div></form>
   </div>
@@ -190,6 +205,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="unlock" type="button" onclick="unlockWebsite()">UNLOCK EDUNIDHI</button>
     </section>
   </div>
-  <script src="app.js?v=20261207-mobile3"></script>
+  <script src="app.js?v=20261207-listimage"></script>
 </body>
 </html>
