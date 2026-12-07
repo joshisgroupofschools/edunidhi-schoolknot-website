@@ -463,7 +463,7 @@ async function openLoginAudit(){
 }
 function closeLoginAudit(){document.getElementById('loginAuditModal').hidden=true;}
 function listAction(student){const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return tier.replace('_',' ');}
-function listMonths(student){const amounts=monthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
+function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
 function wrapImageText(text,maxChars){const words=safe(text).split(/\s+/),lines=[];let line='';words.forEach(word=>{const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
 function buildActionListSvg(){
   const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
