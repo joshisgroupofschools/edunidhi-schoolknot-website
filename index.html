@@ -158,6 +158,28 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 @media(max-width:700px){.action-image-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.action-image-dialog .dialog-head{padding:9px;gap:6px;align-items:flex-start}.action-image-dialog .dialog-title{font-size:14px}.action-image-dialog .dialog-sub{font-size:10px}.image-actions{flex-wrap:wrap;justify-content:flex-end;gap:4px}.image-actions button{font-size:9px;padding:6px;min-height:32px}.image-actions .close{font-size:17px}.action-image-content{padding:8px}.summary-actions button{width:100%}}
 </style>
   <style>
+    /* Phone student cards: make the money and permission fields read as clear, labeled tiles. */
+    @media(max-width:760px){
+      #studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{min-width:0;min-height:62px;padding:9px 10px;background:#f8fafc;border-right:1px solid #e7edf4;border-bottom:1px solid #e7edf4;overflow-wrap:anywhere}
+      #studentRows>tr>td[data-key="className"]::before,#studentRows>tr>td[data-key="totalPaid"]::before,#studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="payableTillDate"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{margin-bottom:5px;color:#71849b;font-size:9px;letter-spacing:.06em}
+      #studentRows>tr>td[data-key="className"]{font-size:12px;font-weight:750;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+      #studentRows>tr>td[data-key="totalPaid"]{color:#007d59;font-size:14px;font-weight:800}
+      #studentRows>tr>td[data-key="lastPaid"]{font-size:13px}
+      #studentRows>tr>td[data-key="lastPaid"] strong{font-size:13px;line-height:1.3}
+      #studentRows>tr>td[data-key="lastPaid"] small{font-size:10px;line-height:1.3}
+      #studentRows>tr>td[data-key="payableTillDate"]{background:#f1f9ff;color:#005d8e;font-size:14px;font-weight:800}
+      #studentRows>tr>td[data-key="dueTillDate"]{grid-column:1/-1;min-height:54px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:#fff3f5;color:#c90037;font-size:15px;font-weight:800}
+      #studentRows>tr>td[data-key="dueTillDate"]::before{margin:0;color:#9b5265;font-size:10px}
+      #studentRows>tr>td[data-key="permissionDate"]{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px 10px;background:#f7f8ff}
+      #studentRows>tr>td[data-key="permissionDate"]::before{grid-column:1/-1;margin-bottom:0}
+      #studentRows>tr>td[data-key="permissionDate"] strong{font-size:11px;text-align:left}
+      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{grid-column:2;grid-row:2;width:100%;max-width:220px;height:36px;margin:0;font-size:12px}
+      #studentRows>tr>td[data-key="permissionDate"] .action-state-button{grid-column:1/-1;margin:2px 0 0}
+      #studentRows>tr>td[data-key="actions"]{background:#fff;padding:8px 10px}
+    }
+    @media(max-width:380px){#studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"]{padding:8px;min-height:58px}#studentRows>tr>td[data-key="permissionDate"] .permission-date-input{max-width:none}}
+  </style>
+  <style>
     .permission-cell strong[data-status="id-card"]{color:#008264}.permission-cell strong[data-status="permission-slip"]{color:#176ab1}.permission-cell strong[data-status="stop"]{color:#c73349}.permission-cell strong[data-status="send"]{color:#ce6400}
     .permission-import-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef8ff;color:#244a68;border-color:#b9d8ee}
     .permission-import-notice button{border:0;border-radius:7px;background:#078d62;color:#fff;font-family:inherit;font-size:12px;font-weight:700;padding:9px 14px;cursor:pointer;white-space:nowrap}
