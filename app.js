@@ -546,16 +546,15 @@ function buildActionPdf(rows,title){
 }
 function openActionImage(){
   if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  const button=document.getElementById('shareImageButton'),popup=window.open('about:blank','_blank');button.disabled=true;button.textContent='PREPARING PDF…';
+  const button=document.getElementById('shareImageButton');button.disabled=true;button.textContent='PREPARING PDF…';
   let url='';
   try{
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
     const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
-    if(popup&&!popup.closed){popup.location.href=url;popup.opener=null;status('PDF opened',`${rows.length} students · open the browser menu to save or share the PDF.`);}
-    else{const link=document.createElement('a');link.href=url;link.download=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Open the filtered fee action list PDF');document.body.append(link);link.click();link.remove();status('PDF opened',`${rows.length} students · use the PDF viewer menu to save or share it.`);
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
-  }catch(error){if(popup&&!popup.closed)popup.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
+  }catch(error){if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
   finally{button.textContent='OPEN PDF';button.disabled=!filteredStudents.length;}
 }
 function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
