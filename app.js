@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,recoveryStarted=false,autoScheduleUpdating=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,autoScheduleUpdating=false;
 let actionPdfRows=[],actionPdfTitle='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -19,7 +19,7 @@ function status(label,detail,error=false){
   document.getElementById('statusPill').classList.toggle('error',error);
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
-function showStaleDataWarning(){if(data?.dashboardStale)status('Saved copy awaiting verification','Saved balances remain available. Use UPDATE NOW to verify and refresh the figures.',true);}
+function showStaleDataWarning(){if(data?.dashboardStale)status('Showing last saved balances','The latest Sheet read failed. Automatic SchoolKnot updates remain scheduled; saved actions are paused until fresh data loads.',true);}
 
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
 function readDeviceCache(){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(DATA_CACHE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
@@ -120,7 +120,7 @@ function loadData({refresh=false}={}){
   }
   if(savedShown&&!refresh){
     renderData();const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Saved balances ready',`Last SchoolKnot refresh: ${stamp}. Tap UPDATE NOW to fetch the latest figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    callApi('data').then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}const latest=result.data||{};serverLoaded=true;recoveryStarted=false;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';const updated=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Latest saved data loaded at ${updated}.`);showStaleDataWarning();}}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
+    callApi('data').then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}const latest=result.data||{};serverLoaded=true;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';const updated=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Latest saved data loaded at ${updated}.`);showStaleDataWarning();}}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
@@ -142,7 +142,7 @@ function loadData({refresh=false}={}){
   });
 }
 
-function recoverSavedData(error){const message=safe(error&&error.message||error||'');if(message.toLowerCase().includes('session expired')){lockWebsite('Your session expired. Enter the passcode again.');return;}if(data){data.dashboardStale=true;data.dashboardWarning='The saved copy is being checked and restored. Financial actions are paused until verification completes.';cacheCurrentData();renderData();}status('Restoring verified data',data?'Your saved balances remain visible. Edunidhi is checking SchoolKnot and repairing the saved copy.':'Checking SchoolKnot and rebuilding the saved finance copy.');document.getElementById('update').disabled=true;if(!recoveryStarted){recoveryStarted=true;startUpdate();}}
+function recoverSavedData(error){const message=safe(error&&error.message||error||'');if(message.toLowerCase().includes('session expired')){lockWebsite('Your session expired. Enter the passcode again.');return;}if(data){data.dashboardStale=true;data.dashboardWarning='The saved finance Sheet could not be read just now. Saved balances remain visible; automatic SchoolKnot updates continue on schedule.';cacheCurrentData();renderData();document.getElementById('update').disabled=false;showStaleDataWarning();return;}status('Saved data unavailable','Could not reach the saved Sheet. No SchoolKnot extraction was started; the automatic schedule remains active.',true);document.getElementById('update').disabled=false;}
 
 function startUpdate(){
   if(!sessionToken){lockWebsite();return;}
@@ -171,7 +171,7 @@ function pollStatus(){
     if(state.lastSuccess)document.getElementById('lastUpdated').textContent=new Date(state.lastSuccess).toLocaleString();
     if(['success','failed','idle'].includes(state.status)){
       clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;
-      if(state.status==='success'){recoveryStarted=false;loadData({refresh:true});}
+      if(state.status==='success')loadData({refresh:true});
       if(state.status==='failed')status('Update failed',publicUpdateMessage(state.message),true);
     }
   }).catch(error=>{
@@ -334,6 +334,7 @@ function startBackgroundRefreshMonitor(){
   backgroundRefreshTimer=setInterval(()=>{
     if(!sessionToken||pollTimer||backgroundRefreshInFlight)return;
     backgroundRefreshInFlight=true;
+    if(data?.dashboardStale){loadData({refresh:true});backgroundRefreshInFlight=false;return;}
     callApi('status').then(result=>{
       if(!sessionToken||!result?.ok)return;
       const state=result.data||{},latest=Date.parse(state.lastSuccess||''),shown=Date.parse(data?.lastSuccess||'');
