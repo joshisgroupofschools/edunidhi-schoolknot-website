@@ -12,14 +12,17 @@ const studentComponentsCache=new WeakMap(),monthAmountsCache=new WeakMap(),pastD
 const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value||0));
 const summaryMoney=value=>{const amount=Number(value||0),absolute=Math.abs(amount);if(absolute>=10000000)return `₹${(amount/10000000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')} Cr`;if(absolute>=100000)return `₹${(amount/100000).toFixed(1).replace(/\.0$/,'')} L`;return money(amount);};
 const safe=value=>String(value==null?'':value);
+function indiaDateTime(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Not updated yet':date.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});}
 
 function status(label,detail,error=false){
   document.getElementById('statusText').textContent=label;
   document.getElementById('statusDetail').textContent=detail||'';
-  document.getElementById('statusPill').classList.toggle('error',error);
+  const staleWarning=Boolean(data?.dashboardStale)&&label==='Showing saved balances';
+  document.getElementById('statusPill').classList.toggle('error',error&&!staleWarning);
+  document.getElementById('statusPill').classList.toggle('warning',staleWarning);
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
-function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'not recorded';status('Showing last saved balances',`Latest Sheet read failed. These figures were last verified ${stamp}; Ledger, WhatsApp and SMS remain available using these saved figures.`,true);}}
+function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Last updated ${stamp}. Could not refresh just now; automatic checks remain on.`,true);}}
 
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
 function readDeviceCache(){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(DATA_CACHE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
@@ -115,16 +118,16 @@ function loadData({refresh=false}={}){
     try{
       const candidates=['edunidhi_saved_data_v1','edunidhi_saved_data'].map(key=>{try{return JSON.parse((key==='edunidhi_saved_data_v1'?localStorage:sessionStorage).getItem(key)||'null');}catch(e){return null;}}).filter(value=>value&&value.data).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
       const cached=candidates[0];
-      if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';}
+      if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
   }
   if(savedShown&&!refresh){
-    renderData();const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';status('Saved balances ready',`Last SchoolKnot refresh: ${stamp}. Tap UPDATE NOW to fetch the latest figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    callApi('data').then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}const latest=result.data||{};serverLoaded=true;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';const updated=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Latest saved data loaded at ${updated}.`);showStaleDataWarning();}}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
+    renderData();const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
+    callApi('data').then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}const latest=result.data||{};serverLoaded=true;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Latest saved figures loaded at ${updated}.`);showStaleDataWarning();}}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
-    readDeviceCache().then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data)return;data=cached.data;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'previously saved';status('Saved balances ready',`Last SchoolKnot refresh: ${stamp}. Tap UPDATE NOW to fetch the latest figures.`);showStaleDataWarning();}).catch(()=>{});
+    readDeviceCache().then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data)return;data=cached.data;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();}).catch(()=>{});
   }
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   callApi('data').then(result=>{
@@ -133,8 +136,8 @@ function loadData({refresh=false}={}){
     serverLoaded=true;data=result.data;cacheCurrentData();renderData();
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
     status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);showStaleDataWarning();
-    document.getElementById('lastUpdated').textContent=data.lastSuccess?new Date(data.lastSuccess).toLocaleString():'Not updated yet';
-    document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Synced ${new Date(data.lastSuccess).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:`Loaded in ${elapsed}s · Not synced yet`;
+    document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
+    document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Last update ${indiaDateTime(data.lastSuccess)}`:`Loaded in ${elapsed}s · Not synced yet`;
     document.getElementById('update').disabled=false;
   }).catch(error=>{
     if(generation!==dataRequestGeneration)return;
@@ -168,7 +171,7 @@ function pollStatus(){
     if(!result.ok)throw new Error(result.error||'Could not check update status.');
     const state=result.data||{};const labels={queued:'Update queued',running:'Reading SchoolKnot',updating_sheet:'Updating Google Sheet',success:'Update successful',failed:'Update failed',idle:'Connected to Google Sheets'};
     status(labels[state.status]||'Update in progress',publicUpdateMessage(state.message));
-    if(state.lastSuccess)document.getElementById('lastUpdated').textContent=new Date(state.lastSuccess).toLocaleString();
+    if(state.lastSuccess)document.getElementById('lastUpdated').textContent=indiaDateTime(state.lastSuccess);
     if(['success','failed','idle'].includes(state.status)){
       clearInterval(pollTimer);pollTimer=null;document.getElementById('update').disabled=false;
       if(state.status==='success')loadData({refresh:true});
