@@ -552,7 +552,7 @@ function openActionImage(){
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
     const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
-    if(popup&&!popup.closed){popup.opener=null;popup.location.replace(url);status('PDF opened',`${rows.length} students · open the browser menu to save or share the PDF.`);}
+    if(popup&&!popup.closed){popup.location.href=url;popup.opener=null;status('PDF opened',`${rows.length} students · open the browser menu to save or share the PDF.`);}
     else{const link=document.createElement('a');link.href=url;link.download=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
   }catch(error){if(popup&&!popup.closed)popup.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
