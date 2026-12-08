@@ -400,11 +400,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{grid-column:auto!important;min-width:0;min-height:72px;padding:8px 7px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;white-space:normal;overflow:hidden}
       #studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{display:block;margin:0 0 5px;font-size:8px;line-height:1.1;white-space:nowrap}
       #studentRows>tr>td[data-key="lastPaid"] .last-paid{font-size:12px;text-align:left;white-space:normal}
-      #studentRows>tr>td[data-key="lastPaid"] .last-paid strong{font-size:13px}
-      #studentRows>tr>td[data-key="lastPaid"] .last-paid small{font-size:9px;line-height:1.2}
-      #studentRows>tr>td[data-key="dueTillDate"]{font-size:13px;line-height:1.3;white-space:nowrap}
+      #studentRows>tr>td[data-key="lastPaid"] .last-paid strong{font-size:15px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+      #studentRows>tr>td[data-key="lastPaid"] .last-paid small{margin-top:3px;font-size:10px;line-height:1.2;font-weight:650;color:#526a85;font-variant-numeric:tabular-nums}
+      #studentRows>tr>td[data-key="dueTillDate"]{font-size:15px;line-height:1.2;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
       #studentRows>tr>td[data-key="permissionDate"]{align-items:stretch;text-align:left}
-      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{grid-column:auto;grid-row:auto;width:100%;max-width:none;height:32px;margin:0;padding:3px 4px;font-size:10px;text-align:center}
+      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{grid-column:auto;grid-row:auto;width:100%;max-width:none;height:32px;margin:0;padding:3px 4px;font-size:11px;font-weight:750;line-height:1;text-align:center;font-variant-numeric:tabular-nums;border-width:1.5px;border-radius:7px}
       #studentRows>tr>td[data-key="permissionDate"] .action-state-button{width:100%;grid-column:auto;margin:3px 0 0;padding:3px;min-height:24px;font-size:8px}
       #studentRows>tr>td[data-key="actions"] .actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch;gap:5px!important;width:100%}
       #studentRows>tr>td[data-key="actions"] .actions button,
@@ -414,7 +414,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.1}
       #studentRows>tr>td[data-key="actions"] .actions button svg{width:18px;height:18px}
     }
-    @media(max-width:380px){#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{padding-left:5px;padding-right:5px;min-height:68px}#studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{font-size:7px}#studentRows>tr>td[data-key="dueTillDate"]{font-size:12px}#studentRows>tr>td[data-key="permissionDate"] .permission-date-input{font-size:9px}#studentRows>tr>td[data-key="actions"] .actions{gap:4px!important}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:7px}}
+    @media(max-width:380px){#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{padding-left:5px;padding-right:5px;min-height:68px}#studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{font-size:7px}#studentRows>tr>td[data-key="lastPaid"] .last-paid strong,#studentRows>tr>td[data-key="dueTillDate"]{font-size:13px}#studentRows>tr>td[data-key="lastPaid"] .last-paid small{font-size:9px}#studentRows>tr>td[data-key="permissionDate"] .permission-date-input{font-size:9px}#studentRows>tr>td[data-key="actions"] .actions{gap:4px!important}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:7px}}
   </style>
 </head>
 <body>
