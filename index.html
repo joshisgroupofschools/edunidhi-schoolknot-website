@@ -328,18 +328,86 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="actions"] .actions button span{font-size:9px}
     }
   </style>
+  <style>
+    /* Keep the top controls together in one compact, predictable menu. */
+    .top{position:relative;min-width:0}
+    .header-menu-toggle{flex:none;min-width:102px;background:#078d62;color:#fff;border-color:#078d62;font-weight:800;white-space:nowrap}
+    .header-menu[hidden]{display:none}
+    .header-menu{position:absolute;z-index:12;right:12px;top:calc(100% + 7px);width:min(360px,calc(100vw - 20px));padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#fff;border:1px solid #d5dfeb;border-radius:12px;box-shadow:0 12px 32px #14243c2b}
+    .header-menu>button{position:static!important;left:auto!important;top:auto!important;grid-column:auto!important;grid-row:auto!important;order:0!important;width:100%;min-width:0;min-height:42px;padding:7px 9px;white-space:normal;line-height:1.2}
+    .header-menu>#update{position:static;left:auto;min-width:0;width:100%;height:auto;background:var(--green);color:#fff;border-color:var(--green)}
+    @media(min-width:1025px){.top .status-pill{position:relative;left:auto;top:auto;flex:1 1 230px;width:auto;min-width:210px;max-width:390px}.top .spacer{flex:0 1 12px}}
+    .toolbar>button{display:none}
+    .toolbar>#activeFilterSummary{min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+    .permission-cell{padding:8px 6px;text-align:center;vertical-align:middle}
+    .permission-cell .permission-date-input{display:block;margin:0 auto;text-align:center;font-variant-numeric:tabular-nums}
+    .permission-cell.permission-expired{background:#fff0f2!important;color:#bd1237!important}
+    .permission-cell.permission-near-expiry{background:#fff8df!important;color:#765600!important}
+    .permission-cell.permission-valid{background:#eaf8ef!important;color:#08734f!important}
+    .permission-cell.permission-expired .permission-date-input{background:#fff0f2;border-color:#e9aab7;color:#bd1237}
+    .permission-cell.permission-near-expiry .permission-date-input{background:#fff8df;border-color:#ead58b;color:#765600}
+    .permission-cell.permission-valid .permission-date-input{background:#eaf8ef;border-color:#a9d9ba;color:#08734f}
+    .summary-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}
+    .summary-actions button{min-width:0}
+    @media(max-width:1024px){
+      header{height:auto;min-height:0}
+      .top{height:auto;min-height:0;display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"brand title menu" "status status status";align-items:center;gap:7px;padding:8px}
+      .brand{grid-area:brand;width:36px;height:36px}
+      .title{grid-area:title;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+      .year,.spacer{display:none}
+      .status-pill{grid-area:status;position:relative;left:auto;top:auto;width:100%;min-width:0;max-width:none;margin-top:1px;padding:6px 9px 6px 27px;border-radius:10px;overflow-wrap:anywhere}
+      .status-pill:before{left:10px}
+      .status-pill strong{font-size:11px}.status-pill small{font-size:10px;line-height:1.25}
+      .header-menu-toggle{grid-area:menu;min-width:76px;min-height:38px;padding:6px 9px;font-size:11px}
+      .header-menu{right:0;top:calc(100% + 5px)}
+      #update{position:static;left:auto;min-width:0;width:100%;height:auto}
+      main{width:calc(100% - 16px);margin:9px auto 0;padding-bottom:22px}
+      .toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px 9px;min-height:0;height:auto}
+      .toolbar>#activeFilterSummary{grid-column:1/-1;max-width:100%;font-size:10px;line-height:1.25}
+      .toolbar .search{grid-column:1/-1;width:100%;min-width:0}
+      .month-banner{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:8px 9px;min-height:0}
+      .month-copy{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px}
+      .month-badge{padding:5px 7px;font-size:9px}
+      .month-copy strong{font-size:11px;line-height:1.3}
+      .month-pills{grid-column:1;gap:5px}
+      .month-pill{padding:6px 8px;font-size:10px;line-height:1.25;white-space:normal}
+      .summary-actions{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+      .summary-actions button{width:100%;max-width:none;min-height:36px;padding:6px 4px;font-size:10px;line-height:1.2;white-space:normal;text-align:center}
+      .summary-meta{grid-column:1;font-size:9px;margin:0}
+      #studentRows>tr>td[data-key="permissionDate"]{text-align:center;align-items:center}
+      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{width:100%;max-width:none;height:34px;margin:0;text-align:center;font-size:12px}
+      #studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;align-items:stretch;gap:7px}
+      #studentRows>tr>td[data-key="actions"] .actions button{width:100%;height:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;border-radius:9px}
+      #studentRows>tr>td[data-key="actions"] .actions button:nth-child(4){grid-column:2}
+      #studentRows>tr>td[data-key="actions"] .actions button:nth-child(5){grid-column:3}
+      #studentRows>tr>td[data-key="actions"] .actions button:last-child.state-action-btn{grid-column:1/-1}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:9px;line-height:1.1}
+      #studentRows>tr>td[data-key="actions"] .actions svg{width:19px;height:19px}
+    }
+    @media(max-width:380px){
+      .top{grid-template-columns:34px minmax(0,1fr) auto;padding:7px}
+      .brand{width:33px;height:33px}
+      .title{font-size:13px}
+      .header-menu-toggle{min-width:70px;font-size:10px}
+      .month-copy strong{font-size:10px}
+      .summary-actions button{font-size:9px}
+    }
+  </style>
 </head>
 <body>
   <header><div class="top">
     <div class="brand">E</div><div class="title">EDUNIDHI ERP</div><div class="year">AY 2026-2027</div>
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
-    <button id="toleranceButton" type="button" class="header-tolerance" onclick="setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance ₹0</button>
-    <button id="filterButton" type="button" class="header-tolerance" onclick="openFilters()" disabled>FILTERS</button>
-    <button id="howToButton" type="button" class="header-tolerance" onclick="document.getElementById('howToModal').hidden=false">HOW TO USE</button>
-    <button id="scheduleButton" class="schedule-button" type="button" onclick="editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
-    <button id="loginAuditButton" class="login-audit-button" type="button" onclick="openLoginAudit()" disabled>LOGIN AUDIT</button>
-    <button id="update" type="button" onclick="startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
+    <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
+    <div id="headerMenu" class="header-menu" hidden role="menu" aria-label="Edunidhi controls">
+      <button id="filterButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openFilters()" disabled>FILTERS</button>
+      <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
+      <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();openLoginAudit()" disabled>LOGIN AUDIT</button>
+      <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
+      <button id="scheduleButton" class="schedule-button" type="button" onclick="closeHeaderMenu();editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
+      <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
+    </div>
   </div></header>
   <main>
   <section class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
@@ -386,6 +454,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261208-stale-warning"></script>
+  <script src="app.js?v=20261208-mobile-menu-permission"></script>
 </body>
 </html>
