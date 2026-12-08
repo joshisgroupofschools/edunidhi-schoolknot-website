@@ -26,7 +26,7 @@ function toggleHeaderMenu(){const menu=document.getElementById('headerMenu'),but
 function closeHeaderMenu(){const menu=document.getElementById('headerMenu'),button=document.getElementById('headerMenuToggle');if(menu)menu.hidden=true;if(button)button.setAttribute('aria-expanded','false');}
 document.addEventListener('click',event=>{if(!event.target.closest('.top'))closeHeaderMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeHeaderMenu();});
-function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Last verified ${stamp}. The latest SchoolKnot refresh failed, so these figures may be out of date.`,true);}}
+function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Could not load the latest saved figures. Showing the verified copy from ${stamp}; try again or press UPDATE NOW.`,true);}}
 
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
 function readDeviceCache(){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(DATA_CACHE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
@@ -43,13 +43,28 @@ function callApi(action,extraParams={},attempt=0){
     script.onerror=()=>{const error=new Error('Private data service did not respond.');error.retryable=true;finish(error);};
     const query=new URLSearchParams({api:action,callback:callbackPath,token:sessionToken,...extraParams,_:String(Date.now())});
     script.src=`${SCRIPT_URL}?${query.toString()}`;
-    const timeoutMs=action==='status'?240000:action==='data'?180000:90000;
+    const timeoutMs=action==='status'?240000:action==='dashboard'?60000:action==='data'?180000:90000;
     const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
     if(error.retryable&&(action==='data'||action==='status')&&attempt<2)return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApi(action,extraParams,attempt+1));
     throw error;
   });
+}
+
+async function fetchDashboardData(){
+  const result=await callApi('dashboard');
+  if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
+    if(typeof DecompressionStream==='undefined')return callApi('data');
+    const binary=atob(result.payload),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const text=await new Response(stream).text();
+    return {ok:true,data:JSON.parse(text)};
+  }
+  // Keep older already-open tabs working while the Apps Script deployment rolls out.
+  if(!result?.ok&&String(result?.error||'').includes('Unknown request'))return callApi('data');
+  return result;
 }
 
 function renderPin(){
@@ -127,14 +142,14 @@ function loadData({refresh=false}={}){
   }
   if(savedShown&&!refresh){
     renderData();const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    callApi('data').then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}const latest=result.data||{};serverLoaded=true;if(JSON.stringify(latest)!==JSON.stringify(data)){data=latest;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Latest saved figures loaded at ${updated}.`);showStaleDataWarning();}}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
+    fetchDashboardData().then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}data=result.data||{};serverLoaded=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
     readDeviceCache().then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data)return;data=cached.data;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();}).catch(()=>{});
   }
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
-  callApi('data').then(result=>{
+  fetchDashboardData().then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
     serverLoaded=true;data=result.data;cacheCurrentData();renderData();
@@ -149,7 +164,7 @@ function loadData({refresh=false}={}){
   });
 }
 
-function recoverSavedData(error){const message=safe(error&&error.message||error||'');if(message.toLowerCase().includes('session expired')){lockWebsite('Your session expired. Enter the passcode again.');return;}if(data){data.dashboardStale=true;data.dashboardWarning='The saved finance Sheet could not be read just now. Saved balances remain visible; automatic SchoolKnot updates continue on schedule.';cacheCurrentData();renderData();document.getElementById('update').disabled=false;showStaleDataWarning();return;}status('Saved data unavailable','Could not reach the saved Sheet. No SchoolKnot extraction was started; the automatic schedule remains active.',true);document.getElementById('update').disabled=false;}
+function recoverSavedData(error){const message=safe(error&&error.message||error||'');if(message.toLowerCase().includes('session expired')){lockWebsite('Your session expired. Enter the passcode again.');return;}if(data){data.dashboardStale=true;data.dashboardWarning='The latest saved figures could not be loaded from Google Sheets. Showing this device’s last verified copy.';cacheCurrentData();renderData();document.getElementById('update').disabled=false;showStaleDataWarning();return;}status('Saved data unavailable','Could not load the verified saved figures. Please retry or press UPDATE NOW.',true);document.getElementById('update').disabled=false;}
 
 function startUpdate(){
   if(!sessionToken){lockWebsite();return;}
