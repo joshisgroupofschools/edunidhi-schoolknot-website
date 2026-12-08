@@ -235,7 +235,7 @@ function displayGroup(value){const name=safe(value).replace(/[\u2013\u2014]/g,'-
 const SCHOOL_GROUPS=['SSC KG','SSC 1-5','SSC 6-10','EUROKIDS','CBSE 1-10'];
 function allStudents(){return (data.groupNames||[]).flatMap(name=>data.groups[name]||[]);}
 function isExcludedLateFee(item){const head=safe(item.feeHead||item.fee_head).toLowerCase().replace(/[^a-z0-9]/g,'');return head.includes('schoolfeessclatefee')||head.includes('schoolfeelatefee');}
-function paymentCountsAsPaid(entry){const status=safe(entry.status).trim(),cheque=safe(entry.chequeStatus).toLowerCase();return status==='2'&&Number(entry.amount)>0&&!entry.cancellation&&!/(bounce|return|reject)/.test(cheque);}
+function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Number(entry.amount)>0;}
 function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:Number(entry.amount||0),exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
 function studentPayments(student){return (student.ledger||[]).filter(paymentCountsAsPaid);}
 function currentAcademicYearPayments(student){return studentPayments(student).filter(item=>item.currentAcademicYear!==false);}
