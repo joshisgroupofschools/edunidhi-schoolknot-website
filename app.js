@@ -4,7 +4,7 @@ let actionPdfRows=[],actionPdfTitle='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
-const TABLE_COLUMNS=[['student','Student Details'],['className','Class'],['totalPaid','Total Paid'],['lastPaid','Last Paid'],['payableTillDate','Payable till date'],['dueTillDate','Due till date'],['permissionDate','Permission To Be Given Till Date'],['actions','Actions']];
+const TABLE_COLUMNS=[['student','Student Details'],['lastPaid','Last Paid'],['dueTillDate','Due Till Date'],['permissionDate','Permission Till'],['actions','Actions']];
 const COLUMN_KEYS=TABLE_COLUMNS.map(([key])=>key);
 let sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL',rowLimit=100;
 const studentComponentsCache=new WeakMap(),monthAmountsCache=new WeakMap(),pastDueMonthAmountsCache=new WeakMap();
@@ -256,7 +256,7 @@ function renderPermissionActions(){if(!data)return;const select=document.getElem
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}renderHeaders();renderRows();}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
-function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,className:student.className,totalPaid:totalPaid(student),lastPaid:last?parseDate(last.date)?.getTime()||0:0,payableTillDate:payableTillDate(student),dueTillDate:pastDueTotal(student),permissionDate:parseDate(student.permissionDate)?.getTime()||0,actions:''};return available[key]??'';}
+function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,lastPaid:last?parseDate(last.date)?.getTime()||0:0,dueTillDate:pastDueTotal(student),permissionDate:parseDate(student.permissionDate)?.getTime()||0,actions:''};return available[key]??'';}
 function renderData(){
   updateToleranceButton();updateScheduleButton();
   document.getElementById('filterButton').disabled=false;
@@ -368,14 +368,11 @@ function renderRows(){
   filteredStudents.slice(0,rowLimit).forEach(student=>{const tr=document.createElement('tr');COLUMN_KEYS.forEach(key=>tr.append(createCell(key,student)));body.append(tr);});
 }
 function createCell(key,student){
-  const td=document.createElement('td'),paid=totalPaid(student),last=latestPayment(student),dash='\u2014';td.dataset.key=key;
-  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=safe(student.name);meta.className='student-meta';meta.innerHTML='#'+escapeHtml(safe(student.admission))+(student.rollNo?' &nbsp;('+escapeHtml(safe(student.rollNo))+')':'')+(student.fatherName?' &nbsp;&middot;&nbsp; '+escapeHtml(safe(student.fatherName)):'')+(student.phone?' &nbsp;&middot;&nbsp; <span class="contact">'+escapeHtml(safe(student.phone))+'</span>':'');dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>month+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
-  else if(key==='className'){td.className='class-name';td.textContent=safe(student.className)||'Class not listed';}
-  else if(key==='totalPaid'){td.className='money-cell';td.textContent=money(paid);td.title='Total of eligible SchoolKnot receipts in the current academic year. Older receipts remain in the payment ledger.';}
+  const td=document.createElement('td'),last=latestPayment(student);td.dataset.key=key;
+  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=`${safe(student.name)} — ${safe(student.className)||'Class not listed'}`;meta.className='student-meta';meta.innerHTML='Admission No. '+escapeHtml(safe(student.admission))+(student.fatherName?' &nbsp;&middot;&nbsp; '+escapeHtml(safe(student.fatherName)):'');dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>month+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=safe(last.date);td.append(amount,date);td.title='Latest eligible SchoolKnot receipt across the available payment history.';}else{td.textContent='No receipt';td.title='No eligible SchoolKnot receipt was found in the available payment history.';}}
-  else if(key==='payableTillDate'){td.className='payable-cell';td.textContent=money(payableTillDate(student));td.title='Calculated as current outstanding SchoolKnot dues plus verified, non-cancelled payments in the current academic year.';}
   else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Taken directly from SchoolKnot’s Past Due report, excluding late-fee heads.';}
-  else if(key==='permissionDate'){td.className='permission-cell';const state=document.createElement('strong'),input=document.createElement('input'),tier=studentTier(student);state.textContent=tier==='ID_CARD'?'ID Card':tier==='PERMISSION_SLIP'?'Permission Slip':tier;state.dataset.status=tier.toLowerCase().replace('_','-');input.type='date';input.className='permission-date-input';input.value=toIsoDate(student.permissionDate);input.setAttribute('aria-label',`Permission valid through for ${safe(student.name)}`);input.title='Set or remove the accountant-approved permission expiry date';input.onchange=()=>savePermissionDate(student,input);td.append(state,input);if(tier==='STOP'||tier==='SEND'){const move=document.createElement('button');move.type='button';move.className='action-state-button';move.textContent=tier==='STOP'?'Move to SEND':'Move to STOP';move.onclick=()=>saveManualActionState(student,tier==='STOP'?'SEND':'STOP',move);td.append(move);}}
+  else if(key==='permissionDate'){td.className='permission-cell';const input=document.createElement('input');input.type='date';input.className='permission-date-input';input.value=toIsoDate(student.permissionDate);input.setAttribute('aria-label',`Permission valid through for ${safe(student.name)}`);input.title='Set or remove the accountant-approved permission expiry date';input.onchange=()=>savePermissionDate(student,input);td.append(input);}
   else if(key==='actions'){td.className='actions-cell';td.append(buildActions(student));}
   return td;
 }
@@ -395,15 +392,24 @@ function normalizedIndianMobile(value){
   if(digits.length===12&&digits.startsWith('91')&&/^[6-9]/.test(digits.slice(2)))return digits;
   return '';
 }
+function actionButton(className,label,title,icon){const button=document.createElement('button');button.type='button';button.className=className;button.setAttribute('aria-label',title);button.title=title;button.innerHTML=`${icon}<span>${label}</span>`;return button;}
 function buildActions(student){
   const wrap=document.createElement('div');wrap.className='actions';
-  const ledger=document.createElement('button');ledger.className='ledger-btn';ledger.setAttribute('aria-label','Open payment ledger');ledger.title='Payment ledger';ledger.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';ledger.onclick=()=>openLedger(student);
-  const wa=document.createElement('button');wa.className='wa-btn';wa.setAttribute('aria-label','Prepare WhatsApp template');wa.title='Prepare WhatsApp template';wa.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 11.6a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4A8.1 8.1 0 1 1 20.1 11.6Z"/><path d="M9.1 8.1c-.3 0-.6.2-.8.5-.3.4-.6 1-.5 1.8.1 1 .8 2.2 1.9 3.3 1.2 1.2 2.6 2 3.9 2.2.8.1 1.5-.2 1.9-.6.3-.3.5-.7.5-1l-2.2-1.1-.9 1c-.2.2-.4.2-.7.1-.8-.3-1.6-.8-2.2-1.5-.5-.5-.9-1.1-1.1-1.7-.1-.2 0-.4.1-.6l.8-.8-.7-1.6Z"/></svg>';
-  const sms=document.createElement('button');sms.className='sms-btn';sms.setAttribute('aria-label','Prepare SMS template');sms.title='Prepare SMS template';sms.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>';
-  const phone=normalizedIndianMobile(student.phone),hasBalance=pastDueTotal(student)>0;
-  if(!phone||!hasBalance){wa.disabled=true;sms.disabled=true;const reason=!phone?'No verified mobile number is available in SchoolKnot data':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
-  else{const message=reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${phone}?body=${encodeURIComponent(message)}`;}
-  wrap.append(ledger,wa,sms);return wrap;
+  const ledger=actionButton('ledger-btn','Ledger','Open payment ledger','<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>');ledger.onclick=()=>openLedger(student);
+  const wa=actionButton('wa-btn','WhatsApp','Prepare WhatsApp fee reminder','<svg viewBox="0 0 24 24"><path d="M20.1 11.6a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4A8.1 8.1 0 1 1 20.1 11.6Z"/><path d="M9.1 8.1c-.3 0-.6.2-.8.5-.3.4-.6 1-.5 1.8.1 1 .8 2.2 1.9 3.3 1.2 1.2 2.6 2 3.9 2.2.8.1 1.5-.2 1.9-.6.3-.3.5-.7.5-1l-2.2-1.1-.9 1c-.2.2-.4.2-.7.1-.8-.3-1.6-.8-2.2-1.5-.5-.5-.9-1.1-1.1-1.7-.1-.2 0-.4.1-.6l.8-.8-.7-1.6Z"/></svg>');
+  const sms=actionButton('sms-btn','SMS','Prepare SMS fee reminder','<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>');
+  const father=normalizedIndianMobile(student.fatherMobile),mother=normalizedIndianMobile(student.motherMobile),messagePhone=normalizedIndianMobile(student.phone||student.fatherMobile||student.motherMobile),hasBalance=pastDueTotal(student)>0;
+  if(!messagePhone||!hasBalance){wa.disabled=true;sms.disabled=true;const reason=!messagePhone?'No parent mobile number is available in SchoolKnot data':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
+  else{const message=reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${messagePhone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${messagePhone}?body=${encodeURIComponent(message)}`;}
+  const callIcon='<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92Z"/></svg>';
+  const callFather=actionButton('call-btn','Father','Call father',callIcon),callMother=actionButton('call-btn','Mother','Call mother',callIcon);
+  callFather.disabled=!father;callMother.disabled=!mother;
+  if(father)callFather.onclick=()=>window.location.href=`tel:+${father}`;else callFather.title='No father mobile number in SchoolKnot profile';
+  if(mother)callMother.onclick=()=>window.location.href=`tel:+${mother}`;else callMother.title='No mother mobile number in SchoolKnot profile';
+  wrap.append(ledger,wa,sms,callFather,callMother);
+  const tier=studentTier(student);
+  if(tier==='STOP'||tier==='SEND'){const next=tier==='STOP'?'SEND':'STOP',move=actionButton('state-action-btn',next,`Move student to ${next}`,'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>');move.onclick=()=>saveManualActionState(student,next,move);wrap.append(move);}
+  return wrap;
 }
 function openLedger(student){
   if(!student.ledgerLoaded){

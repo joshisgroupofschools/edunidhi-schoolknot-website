@@ -246,6 +246,46 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(max-width:1024px){.filter-dialog{width:100%;max-height:100dvh;height:100dvh;border-radius:0}.filter-dialog .dialog-head{padding:14px}.filter-form{grid-template-columns:1fr;padding:14px;gap:10px}.filter-form select{height:48px;font-size:15px}.filter-form-actions{position:sticky;bottom:0;background:#fff;padding:10px 0}.top #filterButton{grid-column:1;grid-row:3}.top #toleranceButton{grid-column:2;grid-row:3}.top #scheduleButton{grid-column:1;grid-row:4}.top #loginAuditButton{grid-column:2;grid-row:4;justify-self:stretch}.top #howToButton{grid-column:1;grid-row:5}.toolbar{grid-template-columns:minmax(0,1fr) auto}.toolbar #activeFilterSummary{grid-column:1/-1;font-size:11px;color:var(--muted)}.toolbar .search{grid-column:1}.toolbar>button{grid-column:2;min-height:40px;background:#fff;font-weight:800}.pdf-heading{font-size:15px;padding:13px}.pdf-heading small{float:none;display:block;margin-top:4px}.pdf-table th,.pdf-table td{font-size:12px;padding:8px 7px}}
     @media print{body{background:#fff}.pdf-heading{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-table th{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-table tr{break-inside:avoid}thead{display:table-header-group}}
   </style>
+  <style id="student-table-layout">
+    table{min-width:1200px}
+    th[data-key="student"]{width:42%;text-align:left}
+    th[data-key="lastPaid"]{width:13%;text-align:right;color:#008264}
+    th[data-key="dueTillDate"]{width:14%;text-align:right;color:#d00037;background:#fff2f5}
+    th[data-key="permissionDate"]{width:12%;text-align:center;color:#42339a;background:#f2f1ff}
+    th[data-key="actions"]{width:19%;text-align:center;color:var(--ink);background:#eff4f9}
+    td[data-key="student"] .student-name{line-height:1.35;overflow-wrap:anywhere}
+    td[data-key="lastPaid"],td[data-key="dueTillDate"]{text-align:right}
+    .permission-date-input{width:100%;max-width:165px}
+    .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:4px;align-items:center}
+    .actions button{width:100%;height:42px;min-width:0;min-height:42px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:7px}
+    .actions button span{font-size:8px;font-weight:700;line-height:1;white-space:nowrap}
+    .actions svg{width:17px;height:17px}
+    .call-btn{color:#075ca8;background:#f0f7ff;border-color:#c9ddf3}
+    .state-action-btn{color:#805200;background:#fff8e7;border-color:#ecd79d}
+    @media(max-width:1024px){
+      .table-scroll>table{width:100%;min-width:0;table-layout:auto}
+      #studentRows>tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #studentRows>tr>td[data-key="student"],#studentRows>tr>td[data-key="actions"],#studentRows>tr>td[data-key="permissionDate"]{grid-column:1/-1}
+      #studentRows>tr>td[data-key="student"] .student-name{font-size:14px;line-height:1.4}
+      #studentRows>tr>td[data-key="student"] .student-meta{font-size:10px}
+      #studentRows>tr>td[data-key="student"] .dues-line{font-size:10px}
+      #studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="dueTillDate"]{text-align:left;min-height:58px;padding:8px 10px}
+      #studentRows>tr>td[data-key="lastPaid"]::before,#studentRows>tr>td[data-key="dueTillDate"]::before,#studentRows>tr>td[data-key="permissionDate"]::before{display:block;margin:0 0 4px;color:#687d96;font-size:9px;font-weight:700;text-transform:uppercase}
+      #studentRows>tr>td[data-key="lastPaid"]::before{content:"Last Paid"}
+      #studentRows>tr>td[data-key="dueTillDate"]::before{content:"Due Till Date"}
+      #studentRows>tr>td[data-key="permissionDate"]::before{content:"Permission Till"}
+      #studentRows>tr>td[data-key="permissionDate"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,1fr);align-items:center;gap:5px;padding:8px 10px;min-height:54px}
+      #studentRows>tr>td[data-key="permissionDate"] .permission-date-input{grid-column:2;grid-row:1;width:100%;max-width:220px;height:36px;margin:0}
+      #studentRows>tr>td[data-key="actions"]{padding:8px 10px}
+      #studentRows>tr>td[data-key="actions"] .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      #studentRows>tr>td[data-key="actions"] .actions button{height:42px;min-height:42px}
+    }
+    @media(max-width:380px){
+      #studentRows>tr>td[data-key="actions"] .actions{gap:4px}
+      #studentRows>tr>td[data-key="actions"] .actions button{height:40px;min-height:40px}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:7px}
+    }
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -271,7 +311,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <div id="notice" class="notice" hidden></div>
   <section class="table-card"><div class="table-scroll"><table>
     <thead id="tableHeaders"><tr></tr></thead>
-    <tbody id="studentRows"><tr><td colspan="8" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
+    <tbody id="studentRows"><tr><td colspan="5" class="empty">Connecting to your Google Sheet&hellip;</td></tr></tbody>
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
@@ -289,7 +329,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <section class="dialog action-image-dialog"><div class="dialog-head"><div><div id="actionImageTitle" class="dialog-title">Fee action list</div><div class="dialog-sub">A clear, multi-page PDF view of the students in your current filters.</div></div><div class="image-actions"><button type="button" onclick="printActionPdf()">VIEW / SAVE PDF</button><button class="close" type="button" onclick="closeActionImage()" aria-label="Close PDF">&times;</button></div></div><div class="action-image-content"><div id="actionPdfPreview" class="action-pdf-preview"></div></div></section>
   </div>
   <div id="filterModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="filterTitle" onclick="if(event.target===this)closeFilters(false)"><section class="dialog filter-dialog"><div class="dialog-head"><div><div id="filterTitle" class="dialog-title">Choose filters</div><div class="dialog-sub">Select a group and the records you want to see.</div></div><button class="close" type="button" onclick="closeFilters(false)" aria-label="Close filters">&times;</button></div><div class="filter-form"><label>GROUPS<select id="groupFilterVisible"></select></label><label>FEE STATUS<select id="feeStatusVisible"></select></label><label>PAID<select id="paidFilterVisible"></select></label><label>PERMISSION EXPIRY<select id="permissionFilterVisible"></select></label><div class="filter-form-actions"><button type="button" onclick="resetFilterDraft()">Reset</button><button type="button" class="primary-button" onclick="applyFilters()">Apply filters</button></div></div></section></div>
-  <div id="howToModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howToTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog"><div class="dialog-head"><div><div id="howToTitle" class="dialog-title">How to use Edunidhi</div><div class="dialog-sub">SchoolKnot remains the official financial record.</div></div><button class="close" type="button" onclick="document.getElementById('howToModal').hidden=true" aria-label="Close help">&times;</button></div><div class="ledger-list"><p><b>1. Filters</b> Choose a group, fee status, payment period, or permission expiry, then press Apply.</p><p><b>2. Update now</b> Fetches SchoolKnot again and saves verified figures.</p><p><b>3. Tolerance</b> Sets the allowed past-due amount or percentage used for ID Card status.</p><p><b>4. Login audit</b> Shows successful sign-ins and the access group used.</p><p>Use the ledger button on a student row to review recorded payment history. WhatsApp and SMS open drafts for you to review before sending.</p></div></section></div>
+  <div id="howToModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howToTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog"><div class="dialog-head"><div><div id="howToTitle" class="dialog-title">How to use Edunidhi</div><div class="dialog-sub">SchoolKnot remains the official financial record.</div></div><button class="close" type="button" onclick="document.getElementById('howToModal').hidden=true" aria-label="Close help">&times;</button></div><div class="ledger-list"><p><b>1. Filters</b> Choose a group, fee status, payment period, or permission expiry, then press Apply.</p><p><b>2. Update now</b> Fetches SchoolKnot again and saves verified figures.</p><p><b>3. Tolerance</b> Sets the allowed past-due amount or percentage used for ID Card status.</p><p><b>4. Login audit</b> Shows successful sign-ins and the access group used.</p><p>Each student row has a payment ledger, WhatsApp and SMS message drafts, and separate call buttons for father and mother. Check message drafts before sending.</p></div></section></div>
   <div id="toleranceModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="toleranceTitle" onclick="if(event.target===this)closeTolerance()">
     <form class="dialog" onsubmit="saveIdCardTolerance(event)"><div class="dialog-head"><div><div id="toleranceTitle" class="dialog-title">Due tolerance</div><div class="dialog-sub">Choose the allowed past-due amount for “Due Within Tolerance”.</div></div><button class="close" type="button" onclick="closeTolerance()" aria-label="Close tolerance settings">&times;</button></div><div class="ledger-list"><label for="toleranceType">Tolerance type</label><select id="toleranceType" class="tolerance-type" onchange="toggleToleranceUnit()"><option value="amount">Fixed amount (₹)</option><option value="percentage">Percentage of payable through today (%)</option></select><label for="toleranceValue">Allowed amount</label><div class="tolerance-input-row"><input id="toleranceValue" type="number" min="0" step="0.01" required><span id="toleranceUnit">₹</span></div><p id="toleranceHint" class="dialog-sub"></p><div class="tolerance-actions"><button type="button" onclick="closeTolerance()">Cancel</button><button id="saveTolerance" type="submit" class="primary-button">Save tolerance</button></div></div></form>
   </div>
@@ -304,6 +344,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261208-saved-actions"></script>
+  <script src="app.js?v=20261208-contact-buttons"></script>
 </body>
 </html>
