@@ -22,7 +22,7 @@ function status(label,detail,error=false){
   document.getElementById('statusPill').classList.toggle('warning',staleWarning);
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
-function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Last updated ${stamp}. Could not refresh just now; automatic checks remain on.`,true);}}
+function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Last verified ${stamp}. The latest SchoolKnot refresh failed, so these figures may be out of date.`,true);}}
 
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
 function readDeviceCache(){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(DATA_CACHE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
