@@ -435,6 +435,30 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="actions"] .actions button svg{width:19px;height:19px}
     }
   </style>
+  <style id="menu-and-summary-final-fixes">
+    .header-menu{position:fixed;z-index:1000;top:72px;right:8px;max-height:calc(100dvh - 88px);overflow-y:auto;overscroll-behavior:contain}
+    .month-banner.summary-compact{min-height:0;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;padding:8px 12px}
+    .summary-compact .month-pills{display:none}
+    .summary-compact .month-copy{min-width:0}
+    .summary-compact .month-copy strong{font-size:14px;line-height:1.25}
+    .summary-compact .month-badge{padding:6px 10px;font-size:12px}
+    .summary-compact .summary-actions{gap:6px}
+    .summary-compact .summary-actions button{min-height:36px;padding:6px 10px;font-size:12px}
+    .summary-compact .summary-meta{grid-column:1/-1;margin:0;font-size:10px}
+    @media(max-width:1024px){
+      .month-banner.summary-compact{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:7px 8px}
+      .summary-compact .month-copy{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px}
+      .summary-compact .month-copy strong{font-size:10px;line-height:1.2}
+      .summary-compact .month-badge{padding:5px 6px;font-size:8px}
+      .summary-compact .summary-actions{grid-column:2;grid-row:2;display:flex;width:auto;gap:5px;justify-self:end}
+      .summary-compact .summary-actions button{width:auto;min-height:30px;padding:4px 8px;font-size:9px}
+      .summary-compact .summary-meta{grid-column:1/-1;font-size:9px}
+    }
+    @media(max-width:700px){
+      .summary-compact .summary-actions{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(2,max-content)!important;justify-content:end!important;width:auto!important;gap:5px!important}
+      .summary-compact .summary-actions button{width:auto!important;max-width:none!important;min-width:0!important;min-height:30px!important;padding:4px 8px!important;font-size:9px!important;white-space:nowrap!important}
+    }
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -493,6 +517,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261208-ui-final-3"></script>
+  <script src="app.js?v=20261208-ui-final-4"></script>
 </body>
 </html>

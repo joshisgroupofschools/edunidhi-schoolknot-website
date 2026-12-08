@@ -21,10 +21,12 @@ function status(label,detail,error=false){
   document.getElementById('statusPill').classList.toggle('warning',staleWarning);
   document.getElementById('errorText').textContent=error?detail||'There was a problem.':'';
 }
-function toggleHeaderMenu(){const menu=document.getElementById('headerMenu'),button=document.getElementById('headerMenuToggle'),open=menu.hidden;menu.hidden=!open;button.setAttribute('aria-expanded',String(open));}
+function positionHeaderMenu(){const menu=document.getElementById('headerMenu'),button=document.getElementById('headerMenuToggle');if(!menu||menu.hidden||!button)return;const rect=button.getBoundingClientRect(),width=Math.min(360,window.innerWidth-16),right=Math.max(8,window.innerWidth-rect.right);menu.style.top=`${Math.min(window.innerHeight-80,rect.bottom+6)}px`;menu.style.right=`${right}px`;menu.style.width=`${width}px`;}
+function toggleHeaderMenu(){const menu=document.getElementById('headerMenu'),button=document.getElementById('headerMenuToggle'),open=menu.hidden;menu.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)requestAnimationFrame(positionHeaderMenu);}
 function closeHeaderMenu(){const menu=document.getElementById('headerMenu'),button=document.getElementById('headerMenuToggle');if(menu)menu.hidden=true;if(button)button.setAttribute('aria-expanded','false');}
 document.addEventListener('click',event=>{if(!event.target.closest('.top'))closeHeaderMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeHeaderMenu();});
+window.addEventListener('resize',positionHeaderMenu);window.addEventListener('scroll',positionHeaderMenu,true);
 function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'not recorded';status('Showing saved balances',`Could not load the latest saved figures. Showing the verified copy from ${stamp}; try again or press UPDATE NOW.`,true);}}
 
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
@@ -297,6 +299,7 @@ function renderStats(){
 function renderMonths(){if(!data)return;replaceOptions(document.getElementById('monthFilter'),[['All Months','All']],'All');}
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
+  document.getElementById('monthBanner').classList.toggle('summary-compact',selected==='All');
   const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
@@ -354,7 +357,7 @@ function startBackgroundRefreshMonitor(){
     }).finally(()=>{backgroundRefreshInFlight=false;});
   },300000);
 }
-function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily update times in India time (24-hour clock), separated by commas. Use 5-minute steps, for example 09:00, 17:00, 00:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
+function editUpdateSchedule(){const savedTimes=data?.updateScheduleTimes||[],isHalfHourly=savedTimes.length===48&&savedTimes.every((time,index)=>time===`${String(Math.floor(index/2)).padStart(2,'0')}:${index%2?'30':'00'}`),current=isHalfHourly?'EVERY_30_MINUTES':savedTimes.join(', '),answer=window.prompt('SchoolKnot updates run only at these India times. Enter EVERY_30_MINUTES for all 48 half-hour slots, enter up to 48 comma-separated times, or leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.trim().toUpperCase()==='EVERY_30_MINUTES'?Array.from({length:48},(_,index)=>`${String(Math.floor(index/2)).padStart(2,'0')}:${index%2?'30':'00'}`):answer.split(',').map(value=>value.trim()).filter(Boolean);if(times.length===48&&!window.confirm('This means 48 SchoolKnot extractions every day. The last two cloud runs took 5m42s and 7m23s each, which projects to about 8,200–10,600 runner minutes per month. GitHub Free includes 2,000 private-runner minutes per month; extra use may be billed. Save this schedule only if you approve possible charges.'))return;dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){rowLimit+=100;renderRows();}
 function renderRows(){
@@ -420,8 +423,13 @@ function buildActions(student){
   if(father)callFather.onclick=()=>window.location.href=`tel:+${father}`;else callFather.title='No father mobile number in SchoolKnot profile';
   if(mother)callMother.onclick=()=>window.location.href=`tel:+${mother}`;else callMother.title='No mother mobile number in SchoolKnot profile';
   wrap.append(ledger,wa,sms,callFather,callMother);
-  const tier=studentTier(student),noPermission=!toIsoDate(student.permissionDate);
-  if(tier==='STOP'||tier==='SEND'||noPermission){const next=tier==='SEND'?'STOP':'SEND',move=actionButton('state-action-btn',next,`Move student to ${next}`,'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>');if(next==='SEND'&&tier!=='STOP'){move.disabled=true;move.title='A student can be moved to SEND only from STOP.';}else move.onclick=()=>saveManualActionState(student,next,move);wrap.append(move);}
+  const tier=studentTier(student),noPermission=!permissionIsActive(student);
+  // SEND is a deliberate next step from STOP only. Do not show a dead button
+  // on students who are still within tolerance or have an active permission.
+  if(tier==='STOP'||tier==='SEND'){
+    const next=tier==='STOP'?'SEND':'STOP',move=actionButton('state-action-btn',next,`Move student to ${next}`,'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>');
+    move.onclick=()=>saveManualActionState(student,next,move);wrap.append(move);
+  }
   if(noPermission){const calendar=actionButton('permission-calendar-btn','Permission','Set permission expiry date','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg>');calendar.onclick=()=>{const input=calendar.closest('tr')?.querySelector('td[data-key="permissionDate"] .permission-date-input');if(!input)return;if(typeof input.showPicker==='function')input.showPicker();else input.click();};wrap.append(calendar);}
   return wrap;
 }
@@ -516,9 +524,15 @@ function buildActionPdf(rows,title){
   const pages=[];let pageOps=[],cursorY=0;
   function startPage(){pageOps=['1 1 1 rg 0 0 595 842 re f','0.05 0.18 0.31 rg 36 770 523 42 re f'];actionPdfText(pageOps,45,787,title,13,true,'1 1 1');actionPdfText(pageOps,45,757,`${rows.length} students`,9,true,'0.16 0.27 0.39');pageOps.push('0.90 0.94 0.97 rg 36 724 523 24 re f');actionPdfText(pageOps,monthX,732,'MONTH',8,true);actionPdfText(pageOps,nameX,732,'NAME',8,true);actionPdfText(pageOps,actionX,732,'ACTION',8,true);pageOps.push('0.82 0.87 0.92 RG 0.6 w 36 724 m 559 724 l S');cursorY=716;}
   startPage();
+  let priorSection='';
   rows.forEach((row,index)=>{
+    const section=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;
+    if(section!==priorSection){
+      if(cursorY-22<45){pages.push(pageOps);startPage();}
+      cursorY-=5;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-17} ${tableWidth} 17 re f`);actionPdfText(pageOps,monthX,cursorY-12,section,8.2,true,'0.05 0.18 0.31');cursorY-=20;priorSection=section;
+    }
     const month=wrapPdfCell(row.month,34),name=wrapPdfCell(row.name,52),action=wrapPdfCell(row.action,18),lineCount=Math.max(month.length,name.length,action.length),rowHeight=lineCount*10+9;
-    if(cursorY-rowHeight<45){pages.push(pageOps);startPage();}
+    if(cursorY-rowHeight<45){pages.push(pageOps);startPage();priorSection='';const sectionTitle=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-17} ${tableWidth} 17 re f`);actionPdfText(pageOps,monthX,cursorY-12,sectionTitle,8.2,true,'0.05 0.18 0.31');cursorY-=20;priorSection=sectionTitle;}
     const bottom=cursorY-rowHeight;
     if(index%2===1)pageOps.push(`0.97 0.98 0.99 rg ${left} ${bottom} ${tableWidth} ${rowHeight} re f`);
     pageOps.push(`0.84 0.88 0.92 RG 0.45 w ${left} ${bottom} m ${left+tableWidth} ${bottom} l S`);
@@ -545,7 +559,8 @@ function openActionImage(){
   let url='';
   try{
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
-    const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
+    const groupOrder=new Map(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].map((name,index)=>[name,index]));
+    const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student),group:displayGroup(student.group),section:safe(student.className)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.section.localeCompare(b.section,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
     const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;
     if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Fee action list PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} students · use Download PDF or the PDF viewer controls to save/share it.`);}
