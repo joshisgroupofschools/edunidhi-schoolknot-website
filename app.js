@@ -546,15 +546,17 @@ function buildActionPdf(rows,title){
 }
 function openActionImage(){
   if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  const button=document.getElementById('shareImageButton');button.disabled=true;button.textContent='PREPARING PDF…';
+  const button=document.getElementById('shareImageButton'),viewer=window.open('about:blank','_blank');button.disabled=true;button.textContent='PREPARING PDF…';
   let url='';
   try{
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
     const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
-    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Open the filtered fee action list PDF');document.body.append(link);link.click();link.remove();status('PDF opened',`${rows.length} students · use the PDF viewer menu to save or share it.`);
+    const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;
+    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Fee action list PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} students · use Download PDF or the PDF viewer controls to save/share it.`);}
+    else{const link=document.createElement('a');link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
-  }catch(error){if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
+  }catch(error){if(viewer&&!viewer.closed)viewer.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
   finally{button.textContent='OPEN PDF';button.disabled=!filteredStudents.length;}
 }
 function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
