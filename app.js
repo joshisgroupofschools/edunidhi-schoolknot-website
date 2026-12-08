@@ -361,7 +361,8 @@ function renderRows(){
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
-    if(feeStatus!=='ALL'&&studentTier(student)!==feeStatus)return false;
+    const tier=studentTier(student);
+    if(feeStatus==='NO_BIOMETRIC_CARD'?tier==='ID_CARD':feeStatus!=='ALL'&&tier!==feeStatus)return false;
     const dueStatus=document.getElementById('dueFilter').value;if(dueStatus!=='ALL'&&studentDueStatus(student)!==dueStatus)return false;
     const paidStatus=document.getElementById('paidFilter').value;if(paidStatus!=='ALL'&&!studentPaidInPeriod(student,paidStatus))return false;
     const permissionStatus=document.getElementById('permissionFilter').value;if(permissionStatus==='GIVEN_TODAY'&&!permissionGivenToday(student))return false;if(permissionStatus==='EXPIRING_TOMORROW'&&!permissionExpiresTomorrow(student))return false;
