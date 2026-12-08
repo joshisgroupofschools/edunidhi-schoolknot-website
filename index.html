@@ -393,6 +393,20 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       .summary-actions button{font-size:9px}
     }
   </style>
+  <style id="phone-action-alignment">
+    @media(max-width:1024px){
+      #studentRows>tr>td[data-key="actions"] .actions{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch;gap:8px!important;width:100%}
+      #studentRows>tr>td[data-key="actions"] .actions button,
+      #studentRows>tr>td[data-key="actions"] .actions button.wa-btn{grid-column:auto;width:100%!important;height:48px!important;min-height:48px!important;padding:4px 2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:9px}
+      #studentRows>tr>td[data-key="actions"] .actions button:nth-child(-n+3){grid-row:1;grid-column:span 2}
+      #studentRows>tr>td[data-key="actions"] .actions button:nth-child(4){grid-row:2;grid-column:2/span 2}
+      #studentRows>tr>td[data-key="actions"] .actions button:nth-child(5){grid-row:2;grid-column:4/span 2}
+      #studentRows>tr>td[data-key="actions"] .actions button:last-child.state-action-btn{grid-row:auto;grid-column:1/-1}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:10px;line-height:1.1}
+      #studentRows>tr>td[data-key="actions"] .actions button svg{width:20px;height:20px}
+    }
+    @media(max-width:380px){#studentRows>tr>td[data-key="actions"] .actions{gap:6px!important}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:9px}}
+  </style>
 </head>
 <body>
   <header><div class="top">
