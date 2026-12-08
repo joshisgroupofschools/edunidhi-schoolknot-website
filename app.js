@@ -1,6 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,autoScheduleUpdating=false;
-let actionPdfRows=[],actionPdfTitle='';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
@@ -117,7 +116,6 @@ function lockWebsite(message=''){
   document.getElementById('studentRows').replaceChildren();
   document.getElementById('ledgerList').replaceChildren();document.getElementById('ledgerModal').hidden=true;
   document.getElementById('loginAuditModal').hidden=true;
-  closeActionImage();
   document.getElementById('lastUpdated').textContent='Not available while locked';
   document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;document.getElementById('loginAuditButton').disabled=true;
   loginSubmitting=false;document.getElementById('update').disabled=true;
@@ -298,8 +296,7 @@ function renderStats(){
 function renderMonths(){if(!data)return;replaceOptions(document.getElementById('monthFilter'),[['All Months','All']],'All');}
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
-  document.getElementById('showAll').textContent=`Show All Students (${allStudents().filter(student=>filterMatch(student,{group:false,feeStatus:false,month:false,due:false,paid:false})).length})`;
-  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent=`OPEN LIST PDF (${filteredStudents.length})`;imageButton.disabled=!filteredStudents.length;}
+  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     const outstandingStudents=students.filter(student=>pastDueTotal(student)>0),visible=outstandingStudents.filter(student=>filteredStudents.includes(student));document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${outstandingStudents.length} students with outstanding SchoolKnot dues (Total Dues: ${summaryMoney(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
@@ -369,7 +366,7 @@ function clearFilters(){document.getElementById('search').value='';document.getE
 function loadMoreStudents(){rowLimit+=100;renderRows();}
 function renderRows(){
   if(!data)return;renderStats();if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
-  if(!filtersApplied){document.getElementById('activeFilterSummary').textContent='Choose your filters, then tap Apply filters to view students.';document.getElementById('summaryText').textContent='Choose filters to view student dues.';document.getElementById('showAll').textContent=`Show All Students (${allStudents().length})`;document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;}
+  if(!filtersApplied){document.getElementById('activeFilterSummary').textContent='Choose your filters, then tap Apply filters to view students.';document.getElementById('summaryText').textContent='Choose filters to view student dues.';document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;}
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
@@ -516,55 +513,50 @@ async function openLoginAudit(){
 function closeLoginAudit(){document.getElementById('loginAuditModal').hidden=true;}
 function listAction(student){const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return tier.replace('_',' ');}
 function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
-function wrapImageText(text,maxChars){const words=safe(text).split(/\s+/),lines=[];let line='';words.forEach(word=>{const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
-function buildActionListSvg(){
-  const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
-  const width=1200,headerHeight=116,bodyTop=headerHeight,monthX=34,nameX=452,actionX=1002,actionWidth=164;let height=headerHeight;
-  const layout=rows.map((row,index)=>{const lines=wrapImageText(row.month,37);const rowHeight=Math.max(48,lines.length*20+16);const item={...row,index,lines,y:height,rowHeight};height+=rowHeight;return item;});
-  const date=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(new Date());
-  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,`<rect width="100%" height="100%" fill="#ffffff"/>`,`<rect width="${width}" height="72" fill="#0d2d4d"/>`,`<text x="34" y="45" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#ffffff">FEE ACTION LIST AS ON ${escapeHtml(date)}</text>`,`<text x="${width-34}" y="43" text-anchor="end" font-family="Arial,sans-serif" font-size="16" fill="#d6e5f4">${rows.length} students</text>`,`<rect x="0" y="72" width="${width}" height="44" fill="#eaf1f7"/>`];
-  [['MONTH',monthX],['NAME',nameX],['ACTION',actionX]].forEach(([label,x])=>parts.push(`<text x="${x}" y="101" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#2e4967">${label}</text>`));
-  layout.forEach(item=>{const bg=item.index%2?'#f7fafc':'#ffffff';parts.push(`<rect x="0" y="${item.y}" width="${width}" height="${item.rowHeight}" fill="${bg}"/>`,`<line x1="0" y1="${item.y+item.rowHeight}" x2="${width}" y2="${item.y+item.rowHeight}" stroke="#dbe4ee"/>`);item.lines.forEach((line,index)=>parts.push(`<text x="${monthX}" y="${item.y+27+index*20}" font-family="Arial,sans-serif" font-size="15" fill="#344d68">${escapeHtml(line)}</text>`));parts.push(`<text x="${nameX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="600" fill="#152b43">${escapeHtml(item.name)}</text>`);const actionColor=item.action==='SEND'?'#c73349':item.action==='STOP'?'#00845c':'#176ab1';parts.push(`<text x="${actionX}" y="${item.y+30}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="${actionColor}">${escapeHtml(item.action)}</text>`);});
-  parts.push('</svg>');return parts.join('');
+function pdfAscii(value){return safe(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
+function wrapPdfCell(value,maxChars){const words=safe(value).trim().split(/\s+/).filter(Boolean),lines=[];let line='';words.forEach(word=>{while(word.length>maxChars){if(line){lines.push(line);line='';}lines.push(word.slice(0,maxChars));word=word.slice(maxChars);}const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
+function actionPdfText(ops,x,y,value,size=8,bold=false,color='0.16 0.27 0.39'){ops.push(`${color} rg BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${pdfAscii(value)}) Tj ET`);}
+function buildActionPdf(rows,title){
+  const width=595,height=842,left=36,tableWidth=523,monthX=44,nameX=210,actionX=471;
+  const pages=[];let pageOps=[],cursorY=0;
+  function startPage(){pageOps=['1 1 1 rg 0 0 595 842 re f','0.05 0.18 0.31 rg 36 770 523 42 re f'];actionPdfText(pageOps,45,787,title,13,true,'1 1 1');actionPdfText(pageOps,45,757,`${rows.length} students`,9,true,'0.16 0.27 0.39');pageOps.push('0.90 0.94 0.97 rg 36 724 523 24 re f');actionPdfText(pageOps,monthX,732,'MONTH',8,true);actionPdfText(pageOps,nameX,732,'NAME',8,true);actionPdfText(pageOps,actionX,732,'ACTION',8,true);pageOps.push('0.82 0.87 0.92 RG 0.6 w 36 724 m 559 724 l S');cursorY=716;}
+  startPage();
+  rows.forEach((row,index)=>{
+    const month=wrapPdfCell(row.month,34),name=wrapPdfCell(row.name,52),action=wrapPdfCell(row.action,18),lineCount=Math.max(month.length,name.length,action.length),rowHeight=lineCount*10+9;
+    if(cursorY-rowHeight<45){pages.push(pageOps);startPage();}
+    const bottom=cursorY-rowHeight;
+    if(index%2===1)pageOps.push(`0.97 0.98 0.99 rg ${left} ${bottom} ${tableWidth} ${rowHeight} re f`);
+    pageOps.push(`0.84 0.88 0.92 RG 0.45 w ${left} ${bottom} m ${left+tableWidth} ${bottom} l S`);
+    for(let line=0;line<lineCount;line++){const y=cursorY-13-line*10;if(month[line])actionPdfText(pageOps,monthX,y,month[line],8);if(name[line])actionPdfText(pageOps,nameX,y,name[line],8.3,false,'0.08 0.17 0.27');if(action[line])actionPdfText(pageOps,actionX,y,action[line],8,true,row.action==='STOP'?'0.75 0.12 0.24':row.action==='SEND'?'0.80 0.35 0.02':'0.08 0.36 0.65');}
+    cursorY=bottom;
+  });
+  pages.push(pageOps);
+  const pageIds=pages.map((_,index)=>6+index*2);
+  pages.forEach((ops,index)=>actionPdfText(ops,width/2-25,24,`Page ${index+1} of ${pages.length}`,8,false,'0.35 0.43 0.52'));
+  const objects=[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    `<< /Title (${pdfAscii(title)}) /Creator (Edunidhi ERP) >>`
+  ];
+  pages.forEach((ops,index)=>{const pageId=6+index*2,contentId=pageId+1,stream=ops.join('\n');objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`,`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);});
+  let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=`${index+1} 0 obj\n${object}\nendobj\n`;});const xref=pdf.length;pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;for(let i=1;i<offsets.length;i++)pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([pdf],{type:'application/pdf'});
 }
-async function openActionImage(){
-  if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  const button=document.getElementById('shareImageButton');button.disabled=true;button.textContent='PREPARING PDF…';
-  try{
-    const stamp=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).replace(',','').replaceAll('/','-').replaceAll(':','-').replaceAll(' ','-').toUpperCase();
-    const svg=buildActionListSvg(),svgBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),height=Number(svg.match(/height="(\d+)"/)?.[1]||0);
-    actionImageBlob=svgBlob;actionImageName=`FEE ACTION LIST AS ON ${stamp}.svg`;
-    // For ordinary filtered lists, make a PNG that messaging apps can preview inline.
-    // Very long whole-school lists stay as a crisp SVG instead of exceeding phone canvas limits.
-    if(filteredStudents.length<=300&&height>0&&height<=15000){
-      const tempUrl=URL.createObjectURL(svgBlob),image=new Image();image.src=tempUrl;
-      try{await image.decode();const scale=0.8,canvas=document.createElement('canvas');canvas.width=Math.round(1200*scale);canvas.height=Math.round(height*scale);const context=canvas.getContext('2d');if(context){context.drawImage(image,0,0,canvas.width,canvas.height);const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(png){actionImageBlob=png;actionImageName=`FEE ACTION LIST AS ON ${stamp}.png`;}}}catch(ignored){/* Keep the scalable SVG if this phone cannot rasterize it. */}finally{URL.revokeObjectURL(tempUrl);}
-    }
-    if(actionImageUrl)URL.revokeObjectURL(actionImageUrl);actionImageUrl=URL.createObjectURL(actionImageBlob);
-    document.getElementById('actionImageTitle').textContent=`Fee action list · ${filteredStudents.length} students`;
-    document.getElementById('actionImagePreview').src=actionImageUrl;document.getElementById('actionImageModal').hidden=false;
-  }catch(error){status('Could not prepare image',safe(error.message||'Try again after the list loads.'),true);}
-  finally{button.textContent=`OPEN LIST PDF (${filteredStudents.length})`;button.disabled=!filteredStudents.length;}
-}
-function closeActionImage(){document.getElementById('actionImageModal').hidden=true;}
-function downloadActionImage(){if(!actionImageBlob)return;const anchor=document.createElement('a');anchor.href=actionImageUrl;anchor.download=actionImageName;document.body.append(anchor);anchor.click();anchor.remove();}
-async function shareActionImage(){if(!actionImageBlob)return;const file=new File([actionImageBlob],actionImageName,{type:actionImageBlob.type});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:actionImageName});return;}}catch(error){if(error.name==='AbortError')return;}downloadActionImage();status('Image downloaded','Open your Downloads to share the fee action list.');}
 function openActionImage(){
   if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  actionPdfRows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
-  const stamp=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());
-  const hasMonths=actionPdfRows.some(row=>row.month!=='No monthly due'),headers=hasMonths?['MONTH','NAME','ACTION']:['NAME','ACTION'];
-  document.getElementById('actionImageTitle').textContent=`Fee action list · ${actionPdfRows.length} students`;
-  const title=`FEE ACTION LIST AS ON ${stamp}`;actionPdfTitle=title;
-  const rows=actionPdfRows.map(row=>`<tr>${hasMonths?`<td>${escapeHtml(row.month)}</td>`:''}<td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.action)}</td></tr>`).join('');
-  document.getElementById('actionPdfPreview').innerHTML=`<div class="pdf-heading">${escapeHtml(title)}<small>${actionPdfRows.length} students</small></div><table class="pdf-table"><thead><tr>${headers.map(header=>`<th>${header}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
-  document.getElementById('actionImageModal').hidden=false;
-}
-function printActionPdf(){
-  if(!actionPdfRows.length)return;
-  const preview=document.getElementById('actionPdfPreview').innerHTML,title=actionPdfTitle||'FEE ACTION LIST';
-  const popup=window.open('','_blank');if(!popup){status('PDF preview blocked','Allow pop-ups for this site, then tap VIEW / SAVE PDF again.',true);return;}
-  popup.document.open();popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font:12px Arial,sans-serif;color:#14243c}.pdf-heading{background:#0d2d4d;color:#fff;padding:14px 16px;font-size:17px;font-weight:bold}.pdf-heading small{float:right;font-size:11px;font-weight:normal}.pdf-table{width:100%;border-collapse:collapse;table-layout:fixed}.pdf-table th,.pdf-table td{padding:8px 9px;border-bottom:1px solid #dbe4ee;text-align:left;overflow-wrap:anywhere}.pdf-table th{background:#eaf1f7}.pdf-table tr:nth-child(even){background:#f7fafc}.pdf-table td:last-child{font-weight:bold;color:#176ab1}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.pdf-heading,.pdf-table th{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>${preview}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250));</script></body></html>`);popup.document.close();
+  const button=document.getElementById('shareImageButton'),popup=window.open('about:blank','_blank');button.disabled=true;button.textContent='PREPARING PDF…';
+  let url='';
+  try{
+    const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
+    const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student)}));
+    const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
+    if(popup&&!popup.closed){popup.opener=null;popup.location.replace(url);status('PDF opened',`${rows.length} students · open the browser menu to save or share the PDF.`);}
+    else{const link=document.createElement('a');link.href=url;link.download=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
+    window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+  }catch(error){if(popup&&!popup.closed)popup.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
+  finally{button.textContent='OPEN PDF';button.disabled=!filteredStudents.length;}
 }
 function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
