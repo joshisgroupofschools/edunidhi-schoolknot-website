@@ -44,7 +44,10 @@ function callApi(action,extraParams={},attempt=0){
     script.onerror=()=>{const error=new Error('Private data service did not respond.');error.retryable=true;finish(error);};
     const query=new URLSearchParams({api:action,callback:callbackPath,token:sessionToken,...extraParams,_:String(Date.now())});
     script.src=`${SCRIPT_URL}?${query.toString()}`;
-    const timeoutMs=action==='status'?240000:action==='dashboard'?60000:action==='data'?180000:90000;
+    // A page read must fail promptly and leave the saved copy usable. The
+    // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
+    // extraction status keeps its longer window because a run can take time.
+    const timeoutMs=action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
     const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
