@@ -241,7 +241,7 @@ function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Numb
 function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:Number(entry.amount||0),exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
 function studentPayments(student){return (student.ledger||[]).filter(paymentCountsAsPaid);}
 function currentAcademicYearPayments(student){return studentPayments(student).filter(item=>item.currentAcademicYear!==false);}
-function latestPayment(student){return student.latestPayment||studentPayments(student).slice().sort((a,b)=>(parseDate(b.date)?.getTime()||0)-(parseDate(a.date)?.getTime()||0))[0]||null;}
+function latestPayment(student){return student.latestPayment||currentAcademicYearPayments(student).slice().sort((a,b)=>(parseDate(b.date)?.getTime()||0)-(parseDate(a.date)?.getTime()||0))[0]||null;}
 function totalPaid(student){return Number.isFinite(Number(student.totalPaid))?Number(student.totalPaid):currentAcademicYearPayments(student).reduce((sum,item)=>sum+Number(item.amount||0),0);}
 function paidInCurrentAcademicYear(student){return totalPaid(student);}
 function studentComponents(student){let value=studentComponentsCache.get(student);if(!value){value=(student.components||[]).filter(item=>!isExcludedLateFee(item));studentComponentsCache.set(student,value);}return value;}
