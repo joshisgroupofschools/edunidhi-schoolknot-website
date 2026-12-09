@@ -1,4 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
+const APP_BUILD='2026-12-10-r11';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -604,7 +605,7 @@ function renderPaymentAnalytics(report){
   const lateItems=[['1–30 days late',timing.late1to30],['31–60 days late',timing.late31to60],['61–90 days late',timing.late61to90],['Over 90 days late',timing.lateOver90]].map(([label,receipts])=>({label,receipts:Number(receipts||0)}));renderBars('How late were overdue matched payments?',lateItems,item=>item.label,{denominator:Number(timing.late||0),unit:'late allocations'});
   const coverageItems=[['Matched to due date',matched],['Could not match to one due date',Number(timing.unmatched||0)],['Allocation unavailable',unavailable]].map(([label,receipts])=>({label,receipts:Number(receipts||0)}));renderBars('Receipt allocation coverage',coverageItems,item=>item.label,{denominator:Math.max(Number(report.receiptCount||0),timingTotal+unavailable),unit:'receipts'});
   if(Number(report.undatedReceipts||0)){const undated=document.createElement('p');undated.className='analytics-note';const undatedPercent=(100*Number(report.undatedReceipts)/(allTotal||1)).toLocaleString('en-IN',{maximumFractionDigits:1});undated.textContent=`${Number(report.undatedReceipts).toLocaleString('en-IN')} receipts (${undatedPercent}% of all receipts) do not have a usable payment date. They are included in payment-method shares, but excluded from day, month, and weekday shares.`;body.append(undated);}
-  }catch(error){body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent=`The verified payment report arrived, but a chart could not be drawn: ${safe(error?.message||'display error')}`;body.append(failure);}
+  }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment chart rendering failed`,error);body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent=`Verified payment data is ready, but chart display ${APP_BUILD} failed: ${safe(error?.message||'display error')}`;body.append(failure);}
 }
 function percentOf(value,total){return total?`${(100*Number(value||0)/Number(total)).toLocaleString('en-IN',{maximumFractionDigits:1})}%`:'0%';}
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
