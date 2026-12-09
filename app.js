@@ -103,7 +103,7 @@ function receiveAuthResult(event){
   const accessGroup=safe(result.group||'All Groups');sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||1800,1800));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
-  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;loadData();
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();
 }
 window.addEventListener('message',receiveAuthResult);
 
@@ -119,7 +119,7 @@ function lockWebsite(message=''){
   document.getElementById('ledgerList').replaceChildren();document.getElementById('ledgerModal').hidden=true;
   document.getElementById('loginAuditModal').hidden=true;
   document.getElementById('lastUpdated').textContent='Not available while locked';
-  document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;document.getElementById('loginAuditButton').disabled=true;
+  document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;document.getElementById('loginAuditButton').disabled=true;document.getElementById('paymentAnalyticsButton').disabled=true;
   loginSubmitting=false;document.getElementById('update').disabled=true;
   clearInterval(pollTimer);pollTimer=null;
 }
@@ -221,7 +221,7 @@ function acceptLogin(){
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;scheduleSessionLock(expiresAt);loadData();}
+  if(sessionToken&&expiresAt>Date.now()){document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);loadData();}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
@@ -525,6 +525,32 @@ async function openLoginAudit(){
   finally{button.disabled=!sessionToken;}
 }
 function closeLoginAudit(){document.getElementById('loginAuditModal').hidden=true;}
+async function openPaymentAnalytics(){
+  const modal=document.getElementById('paymentAnalyticsModal'),body=document.getElementById('paymentAnalyticsBody'),button=document.getElementById('paymentAnalyticsButton');
+  if(!sessionToken){status('Sign in required','Enter a passcode to view payment analytics.',true);return;}
+  button.disabled=true;body.replaceChildren();const loading=document.createElement('p');loading.className='audit-loading';loading.textContent='Loading verified receipt totals…';body.append(loading);modal.hidden=false;
+  try{
+    const result=await callApi('paymentAnalytics');if(!result.ok)throw new Error(result.error||'Payment analytics could not be loaded.');
+    renderPaymentAnalytics(result.data||{});
+  }catch(error){const message=safe(error.message||'Payment analytics could not be loaded.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent=message;body.append(failure);}
+  finally{button.disabled=!sessionToken;}
+}
+function renderPaymentAnalytics(report){
+  const body=document.getElementById('paymentAnalyticsBody');body.replaceChildren();
+  const note=document.createElement('p');note.className='analytics-note';note.textContent=`Current academic year only. A “receipt” means one recorded transaction, so a parent with multiple receipts is counted multiple times. This report uses SchoolKnot status-2 receipts and does not include cancelled or pending entries. Data from the latest verified update: ${report.dataAsOf?indiaDateTime(report.dataAsOf):'date unavailable'}.`;body.append(note);
+  const check=document.createElement('p');check.className='analytics-check';check.textContent=`✓ Receipt total reconciles with SchoolKnot Fee Collection Report: ${money(report.reconciliation?.schoolKnotAmount)}.`;body.append(check);
+  const stats=document.createElement('div');stats.className='analytics-stats';
+  [[`Confirmed receipts`,Number(report.receiptCount||0).toLocaleString('en-IN')],[`Collected this academic year`,money(report.totalAmount)],[`Receipts with a payment date`,`${Number(report.datedReceiptCount||0).toLocaleString('en-IN')} / ${Number(report.receiptCount||0).toLocaleString('en-IN')}`]].forEach(([label,value])=>{const card=document.createElement('article');card.className='analytics-stat';const title=document.createElement('span'),amount=document.createElement('strong');title.textContent=label;amount.textContent=value;card.append(title,amount);stats.append(card);});body.append(stats);
+  const section=(title)=>{const el=document.createElement('section');el.className='analytics-section';const heading=document.createElement('h3');heading.textContent=title;el.append(heading);body.append(el);return el;};
+  const days=Array.isArray(report.days)?report.days:[],maxDay=Math.max(1,...days.map(item=>Number(item.receipts||0)));
+  const daySection=section('Which day of the month do payments arrive?');const dayNote=document.createElement('p');dayNote.className='analytics-note';dayNote.textContent='Each number is the count of confirmed receipts on that calendar date (1–31), across the current academic year.';daySection.append(dayNote);
+  const dayGrid=document.createElement('div');dayGrid.className='analytics-day-grid';days.forEach(item=>{const card=document.createElement('div');card.className='analytics-day';const label=document.createElement('span');label.className='analytics-day-label';label.textContent=String(item.day);const meter=document.createElement('span');meter.className='analytics-day-meter';const fill=document.createElement('i');fill.style.width=`${Math.round(Number(item.receipts||0)/maxDay*100)}%`;meter.append(fill);const count=document.createElement('strong');count.textContent=Number(item.receipts||0).toLocaleString('en-IN');count.title=money(item.amount);card.title=`Day ${item.day}: ${item.receipts} receipts, ${money(item.amount)}`;card.append(label,meter,count);dayGrid.append(card);});daySection.append(dayGrid);
+  const monthly=section('Collections by month');const monthTable=document.createElement('table');monthTable.className='analytics-table';const monthHead=document.createElement('thead'),monthRow=document.createElement('tr');['Month','Receipts','Amount'].forEach(text=>{const th=document.createElement('th');th.textContent=text;monthRow.append(th);});monthHead.append(monthRow);monthTable.append(monthHead);const monthBody=document.createElement('tbody');(report.months||[]).forEach(item=>{const row=document.createElement('tr'),date=String(item.month||'').split('-'),monthCell=document.createElement('td'),countCell=document.createElement('td'),amountCell=document.createElement('td');monthCell.textContent=date.length===2?new Date(Number(date[0]),Number(date[1])-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'Asia/Kolkata'}):safe(item.month);countCell.textContent=Number(item.receipts||0).toLocaleString('en-IN');amountCell.textContent=money(item.amount);row.append(monthCell,countCell,amountCell);monthBody.append(row);});if(!monthBody.children.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=3;cell.className='analytics-empty';cell.textContent='No dated payments in this academic year.';row.append(cell);monthBody.append(row);}monthTable.append(monthBody);monthly.append(monthTable);
+  const modeSection=section('Payment methods');const modeTable=document.createElement('table');modeTable.className='analytics-table';const modeHead=document.createElement('thead'),modeHeadRow=document.createElement('tr');['Method','Receipts','Amount'].forEach(text=>{const th=document.createElement('th');th.textContent=text;modeHeadRow.append(th);});modeHead.append(modeHeadRow);modeTable.append(modeHead);const modeBody=document.createElement('tbody');(report.modes||[]).forEach(item=>{const row=document.createElement('tr'),name=document.createElement('td'),count=document.createElement('td'),amount=document.createElement('td');name.textContent=safe(item.mode);count.textContent=Number(item.receipts||0).toLocaleString('en-IN');amount.textContent=money(item.amount);row.append(name,count,amount);modeBody.append(row);});modeTable.append(modeBody);modeSection.append(modeTable);
+  const weekday=section('Collections by weekday');const weekTable=document.createElement('table');weekTable.className='analytics-table';const weekHead=document.createElement('thead'),weekHeadRow=document.createElement('tr');['Day','Receipts','Amount'].forEach(text=>{const th=document.createElement('th');th.textContent=text;weekHeadRow.append(th);});weekHead.append(weekHeadRow);weekTable.append(weekHead);const weekBody=document.createElement('tbody');(report.weekdays||[]).forEach(item=>{const row=document.createElement('tr'),name=document.createElement('td'),count=document.createElement('td'),amount=document.createElement('td');name.textContent=safe(item.day);count.textContent=Number(item.receipts||0).toLocaleString('en-IN');amount.textContent=money(item.amount);row.append(name,count,amount);weekBody.append(row);});weekTable.append(weekBody);weekday.append(weekTable);
+  if(Number(report.undatedReceipts||0)){const undated=document.createElement('p');undated.className='analytics-note';undated.textContent=`${Number(report.undatedReceipts).toLocaleString('en-IN')} confirmed receipts worth ${money(report.undatedAmount)} have no usable payment date. They are included in the reconciled total and payment-method totals, but not assigned to a day or month.`;body.append(undated);}
+}
+function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
 function listAction(student){const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return tier.replace('_',' ');}
 function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
 function pdfAscii(value){return safe(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
