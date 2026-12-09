@@ -53,7 +53,13 @@ function callApi(action,extraParams={},attempt=0){
   });
 }
 
-async function fetchDashboardData(){
+async function fetchDashboardData({force=false}={}){
+  if(!force&&data?.dashboardRevision){
+    const version=await callApi('dashboardVersion');
+    if(version?.ok&&version.data?.revision===data.dashboardRevision){
+      return {ok:true,unchanged:true,revision:version.data.revision,lastSuccess:version.data.lastSuccess||data.lastSuccess||''};
+    }
+  }
   const result=await callApi('dashboard');
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
     if(typeof DecompressionStream==='undefined')return callApi('data');
@@ -142,7 +148,7 @@ function loadData({refresh=false}={}){
   }
   if(savedShown&&!refresh){
     renderData();const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    fetchDashboardData().then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}data=result.data||{};serverLoaded=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
+    fetchDashboardData({force:refresh}).then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}if(result.unchanged){data.dashboardRevision=result.revision;data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;serverLoaded=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');return;}data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';serverLoaded=true;cacheCurrentData();renderData();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
@@ -152,7 +158,7 @@ function loadData({refresh=false}={}){
   fetchDashboardData().then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    serverLoaded=true;data=result.data;cacheCurrentData();renderData();
+    serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';cacheCurrentData();renderData();
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
     status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);showStaleDataWarning();
     document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
