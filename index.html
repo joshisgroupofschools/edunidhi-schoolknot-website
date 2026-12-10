@@ -162,6 +162,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 @media(max-width:700px){.action-image-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.action-image-dialog .dialog-head{padding:9px;gap:6px;align-items:flex-start}.action-image-dialog .dialog-title{font-size:14px}.action-image-dialog .dialog-sub{font-size:10px}.image-actions{flex-wrap:wrap;justify-content:flex-end;gap:4px}.image-actions button{font-size:9px;padding:6px;min-height:32px}.image-actions .close{font-size:17px}.action-image-content{padding:8px}.summary-actions button{width:100%}}
 </style>
   <style>
+    /* Keep analytics labels and supporting counts inside the chart card. */
+    .analytics-bar-row{grid-template-columns:minmax(100px,190px) minmax(36px,1fr) minmax(100px,180px)}
+    .analytics-bar-value{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.3}
+    .analytics-bar-value small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+    @media(max-width:700px){.analytics-bar-row{grid-template-columns:minmax(64px,82px) minmax(28px,1fr) minmax(76px,112px);gap:5px}.analytics-bar-value{text-align:right}}
     /* Phone student cards: make the money and permission fields read as clear, labeled tiles. */
     @media(max-width:1024px){
       #studentRows>tr>td[data-key="className"],#studentRows>tr>td[data-key="totalPaid"],#studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="payableTillDate"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{min-width:0;min-height:62px;padding:9px 10px;background:#f8fafc;border-right:1px solid #e7edf4;border-bottom:1px solid #e7edf4;overflow-wrap:anywhere}
@@ -525,6 +530,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261210-neater-faster-15"></script>
+  <script src="app.js?v=20261210-neater-faster-16"></script>
 </body>
 </html>
