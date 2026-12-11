@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-11-r24';
+const APP_BUILD='2026-12-11-r25';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -33,7 +33,11 @@ function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSu
 function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Device cache unavailable'));return;}const request=indexedDB.open(DATA_CACHE_DB,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(DATA_CACHE_STORE))request.result.createObjectStore(DATA_CACHE_STORE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open device cache'));});}
 function readDeviceCache(key=DATA_CACHE_KEY){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
 function writeDeviceCache(value,key=DATA_CACHE_KEY){openDeviceCache().then(db=>new Promise(resolve=>{const tx=db.transaction(DATA_CACHE_STORE,'readwrite');tx.objectStore(DATA_CACHE_STORE).put(value,key);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=tx.onabort=()=>{db.close();resolve();};})).catch(()=>{});}
-function cacheCurrentData(){if(!data)return;const saved={savedAt:Date.now(),data};writeDeviceCache(saved);try{const value=JSON.stringify(saved);sessionStorage.setItem('edunidhi_saved_data',value);localStorage.setItem('edunidhi_saved_data_v1',value);}catch(e){}}
+function currentAccessGroup(){return safe(sessionStorage.getItem('edunidhi_login_group')||'All Groups');}
+function scopedDashboardCacheKey(){return `${DATA_CACHE_KEY}:${currentAccessGroup()}`;}
+function scopedDashboardStorageKey(){return `edunidhi_saved_data_v2_${currentAccessGroup().replace(/[^A-Za-z0-9_-]/g,'_')}`;}
+function dashboardMatchesAccessGroup(snapshot){const expected=currentAccessGroup();if(expected==='All Groups')return true;if(!snapshot||snapshot.accessGroup!==expected||!Array.isArray(snapshot.groupNames)||snapshot.groupNames.length!==1||snapshot.groupNames[0]!==expected)return false;const names=Object.keys(snapshot.groups||{});return names.length===1&&names[0]===expected;}
+function cacheCurrentData(){if(!data)return;const saved={savedAt:Date.now(),data};writeDeviceCache(saved,scopedDashboardCacheKey());try{const value=JSON.stringify(saved),key=scopedDashboardStorageKey();sessionStorage.setItem(key,value);localStorage.setItem(key,value);}catch(e){}}
 
 function callApi(action,extraParams={},attempt=0){
   return new Promise((resolve,reject)=>{
@@ -66,15 +70,15 @@ async function fetchDashboardData({force=false}={}){
   }
   const result=await callApi('dashboard');
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
-    if(typeof DecompressionStream==='undefined')return callApi('data');
+    if(typeof DecompressionStream==='undefined'){const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode’s school group. Sign in again.'};return plain;}
     const binary=atob(result.payload),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     const text=await new Response(stream).text();
-    return {ok:true,data:JSON.parse(text)};
+    const dashboard=JSON.parse(text);if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');return {ok:true,data:dashboard};
   }
   // Keep older already-open tabs working while the Apps Script deployment rolls out.
-  if(!result?.ok&&String(result?.error||'').includes('Unknown request'))return callApi('data');
+  if(!result?.ok&&String(result?.error||'').includes('Unknown request')){const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode’s school group. Sign in again.'};return plain;}
   return result;
 }
 
@@ -110,7 +114,9 @@ function receiveAuthResult(event){
   authChallenge='';clearTimeout(authTimer);loginSubmitting=false;document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');return;}
   sessionToken=safe(result.token);sessionStorage.setItem('edunidhi_session',sessionToken);
-  const accessGroup=safe(result.group||'All Groups');sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;
+  const accessGroup=safe(result.group||'All Groups'),previousGroup=safe(data?.accessGroup||currentAccessGroup());
+  if(previousGroup!==accessGroup){data=null;filteredStudents=[];filtersApplied=false;monthGroupFilter='ALL';paymentAnalyticsSelectedGroups=accessGroup==='All Groups'?[]:[accessGroup];document.getElementById('studentRows').replaceChildren();}
+  sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||1800,1800));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
   pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();
@@ -145,7 +151,8 @@ function loadData({refresh=false}={}){
   const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data),serverLoaded=false;
   if(!data){
     try{
-      const candidates=['edunidhi_saved_data_v1','edunidhi_saved_data'].map(key=>{try{return JSON.parse((key==='edunidhi_saved_data_v1'?localStorage:sessionStorage).getItem(key)||'null');}catch(e){return null;}}).filter(value=>value&&value.data).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
+      const scopedKey=scopedDashboardStorageKey();
+      const candidates=[localStorage.getItem(scopedKey),sessionStorage.getItem(scopedKey),...(currentAccessGroup()==='All Groups'?[localStorage.getItem('edunidhi_saved_data_v1'),sessionStorage.getItem('edunidhi_saved_data')]:[])].map(value=>{try{return JSON.parse(value||'null');}catch(e){return null;}}).filter(value=>value&&value.data&&dashboardMatchesAccessGroup(value.data)).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
       const cached=candidates[0];
       if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';}
     }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
@@ -156,13 +163,13 @@ function loadData({refresh=false}={}){
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
-    readDeviceCache().then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data)return;data=cached.data;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();}).catch(()=>{});
+    readDeviceCache(scopedDashboardCacheKey()).then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data||!dashboardMatchesAccessGroup(cached.data))return;data=cached.data;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();}).catch(()=>{});
   }
   status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
   fetchDashboardData().then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';cacheCurrentData();renderData({deferCounts:true});
+    if(!dashboardMatchesAccessGroup(result.data))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';cacheCurrentData();renderData({deferCounts:true});
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
     status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);showStaleDataWarning();
     document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
@@ -303,18 +310,20 @@ function sortStudentList(students){const direction=sortState.descending?-1:1,pre
 function renderData({deferCounts=false}={}){
   updateToleranceButton();updateScheduleButton();
   document.getElementById('filterButton').disabled=false;
-  if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}
+  if(currentAccessGroup()!=='All Groups')document.getElementById('groupFilter').value=currentAccessGroup();
+  else if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
   notice.hidden=!unmapped;
-  renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=false;document.getElementById('toleranceButton').disabled=false;
+  renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=currentAccessGroup()!=='All Groups';document.getElementById('toleranceButton').disabled=currentAccessGroup()!=='All Groups';
   startBackgroundRefreshMonitor();
   if(!filtersApplied)openFilters();
 }
 function renderStats(){
-  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{group:false})),options=[[`All Groups (${students.length})`,'All']];
-  SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});replaceOptions(select,options,old);
+  if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{group:false}));
+  if(currentAccessGroup()!=='All Groups'){const group=currentAccessGroup(),count=students.filter(student=>displayGroup(student.group)===group).length;replaceOptions(select,[[`${group} (${count})`,group]],group);return;}
+  const options=[[`All Groups (${students.length})`,'All']];SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});replaceOptions(select,options,old);
 }
 function renderMonths(){
   if(!data)return;
@@ -363,7 +372,7 @@ function toggleBifurcationGroup(group){rowLimit=100;monthGroupFilter=monthGroupF
 function syncFilterOptions(){[['groupFilter','groupFilterVisible'],['feeStatus','feeStatusVisible'],['monthFilter','monthFilterVisible'],['paidFilter','paidFilterVisible'],['permissionFilter','permissionFilterVisible']].forEach(([sourceId,targetId])=>{const source=document.getElementById(sourceId),target=document.getElementById(targetId);if(!source||!target)return;const selected=source.value;target.replaceChildren(...Array.from(source.options,option=>new Option(option.textContent,option.value)));target.value=selected;});}
 function openFilters(){if(!data)return;syncFilterOptions();document.getElementById('filterModal').hidden=false;}
 function closeFilters(force=false){if(!filtersApplied&&!force)return;document.getElementById('filterModal').hidden=true;}
-function resetFilterDraft(){document.getElementById('groupFilterVisible').value='All';document.getElementById('feeStatusVisible').value='ALL';document.getElementById('monthFilterVisible').value='All';document.getElementById('paidFilterVisible').value='ALL';document.getElementById('permissionFilterVisible').value='ALL';}
+function resetFilterDraft(){document.getElementById('groupFilterVisible').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();document.getElementById('feeStatusVisible').value='ALL';document.getElementById('monthFilterVisible').value='All';document.getElementById('paidFilterVisible').value='ALL';document.getElementById('permissionFilterVisible').value='ALL';}
 let filterCountRefreshId=0,pendingFilterApplyButton=null;
 function queueFilterCountRefresh(button){
   if(button)pendingFilterApplyButton=button;
@@ -405,7 +414,7 @@ function startBackgroundRefreshMonitor(){
   },300000);
 }
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily SchoolKnot updates in India time (24-hour clock). Enter up to 49 times separated by commas, for example 00:00, 09:00, 14:25, 17:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);if(times.length>49){status('Schedule not saved','Choose no more than 49 scheduled updates per day.',true);return;}dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
-function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value='All';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
+function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
 function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}={}){
   if(!data)return;if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';refreshCounts=true;}if(refreshCounts){renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();}const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
@@ -569,7 +578,7 @@ async function openPaymentAnalytics(){
   const modal=document.getElementById('paymentAnalyticsModal'),body=document.getElementById('paymentAnalyticsBody'),button=document.getElementById('paymentAnalyticsButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view payment analytics.',true);return;}
   const requestId=++paymentAnalyticsRequest;button.disabled=true;modal.hidden=false;
-  const groupKey=paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v4-${groupKey}`;
+  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v4-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}`;
   let cached=null,serverLoaded=false;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
   if(cached?.report){renderPaymentAnalytics(cached.report);prependAnalyticsStatus(body,'Refreshing the selected groups in the background…');}
@@ -591,13 +600,16 @@ async function openPaymentAnalytics(){
 }
 function prependAnalyticsStatus(body,message,warning=false){const note=document.createElement('p');note.className=`analytics-refresh-status${warning?' is-warning':''}`;note.textContent=message;body.prepend(note);}
 let paymentAnalyticsRefreshTimer=null;
-function changePaymentAnalyticsGroups(){const checks=Array.from(document.querySelectorAll('[data-analytics-group]')),all=document.getElementById('analyticsAllGroups'),selected=checks.filter(input=>input.checked).map(input=>input.value);if(all?.checked||selected.length===5||selected.length===0){paymentAnalyticsSelectedGroups=[];if(!selected.length&&all)all.checked=true;}else paymentAnalyticsSelectedGroups=selected;clearTimeout(paymentAnalyticsRefreshTimer);paymentAnalyticsRefreshTimer=setTimeout(()=>openPaymentAnalytics(),120);}
+function changePaymentAnalyticsGroups(){if(currentAccessGroup()!=='All Groups')return;const checks=Array.from(document.querySelectorAll('[data-analytics-group]')),all=document.getElementById('analyticsAllGroups'),selected=checks.filter(input=>input.checked).map(input=>input.value);if(all?.checked||selected.length===5||selected.length===0){paymentAnalyticsSelectedGroups=[];if(!selected.length&&all)all.checked=true;}else paymentAnalyticsSelectedGroups=selected;clearTimeout(paymentAnalyticsRefreshTimer);paymentAnalyticsRefreshTimer=setTimeout(()=>openPaymentAnalytics(),120);}
 function renderPaymentAnalytics(report){
   const body=document.getElementById('paymentAnalyticsBody');body.replaceChildren();try{report=report&&typeof report==='object'?report:{};const asList=value=>Array.isArray(value)?value:[];
   const groupBox=document.createElement('section');groupBox.className='analytics-group-filter';const groupTitle=document.createElement('strong');groupTitle.textContent='Groups included';groupBox.append(groupTitle);
-  const choices=document.createElement('div');choices.className='analytics-group-choices';const allLabel=document.createElement('label'),allInput=document.createElement('input');allInput.type='checkbox';allInput.id='analyticsAllGroups';allInput.checked=!paymentAnalyticsSelectedGroups.length;allLabel.append(allInput,document.createTextNode('All groups'));choices.append(allLabel);
+  const choices=document.createElement('div');choices.className='analytics-group-choices';const accessGroup=currentAccessGroup(),restricted=accessGroup!=='All Groups';
+  if(restricted){const label=document.createElement('label');label.textContent=accessGroup;choices.append(label);paymentAnalyticsSelectedGroups=[accessGroup];}
+  else{const allLabel=document.createElement('label'),allInput=document.createElement('input');allInput.type='checkbox';allInput.id='analyticsAllGroups';allInput.checked=!paymentAnalyticsSelectedGroups.length;allLabel.append(allInput,document.createTextNode('All groups'));choices.append(allLabel);
   ['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].forEach(group=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=group;input.dataset.analyticsGroup='true';input.checked=!paymentAnalyticsSelectedGroups.length||paymentAnalyticsSelectedGroups.includes(group);label.append(input,document.createTextNode(group));choices.append(label);});
-  allInput.onchange=()=>{document.querySelectorAll('[data-analytics-group]').forEach(input=>input.checked=allInput.checked);changePaymentAnalyticsGroups();};groupBox.append(choices);choices.querySelectorAll('[data-analytics-group]').forEach(input=>input.onchange=()=>{const checked=choices.querySelectorAll('[data-analytics-group]:checked');allInput.checked=checked.length===5;changePaymentAnalyticsGroups();});body.append(groupBox);
+  allInput.onchange=()=>{document.querySelectorAll('[data-analytics-group]').forEach(input=>input.checked=allInput.checked);changePaymentAnalyticsGroups();};choices.querySelectorAll('[data-analytics-group]').forEach(input=>input.onchange=()=>{const checked=choices.querySelectorAll('[data-analytics-group]:checked');allInput.checked=checked.length===5;changePaymentAnalyticsGroups();});}
+  groupBox.append(choices);body.append(groupBox);
   const note=document.createElement('p');note.className='analytics-note';const calculationTime=Number(report.computationMs)>0?` Report prepared in ${(Number(report.computationMs)/1000).toFixed(1)} seconds${report.servedFromCache?' (saved calculation)':''}.`:'';note.textContent=`Current academic year · latest verified update ${report.dataAsOf?indiaDateTime(report.dataAsOf):'date unavailable'}.${calculationTime} The school-group chart counts students with no dues through today or dues within the configured biometric-card tolerance. Receipt charts count eligible transactions; due charts count students. Cancelled and pending receipts are excluded.`;body.append(note);
   const check=document.createElement('p');check.className='analytics-check';check.textContent='✓ Receipt records reconcile with the SchoolKnot Fee Collection Report.';body.append(check);
   const section=(title)=>{const el=document.createElement('section');el.className='analytics-section';const heading=document.createElement('h3');heading.textContent=title;el.append(heading);body.append(el);return el;};
@@ -625,10 +637,7 @@ function renderPaymentAnalytics(report){
   const dueLabels={dueToday:'Due today',upcoming1to30:'Upcoming 1–30 days',upcoming31to60:'Upcoming 31–60 days',upcoming61to90:'Upcoming 61–90 days',upcomingOver90:'Upcoming over 90 days',overdue1to30:'Overdue 1–30 days',overdue31to60:'Overdue 31–60 days',overdue61to90:'Overdue 61–90 days',overdueOver90:'Overdue over 90 days',undated:'Due date not supplied'};
   const dueItems=asList(report.dueDateBuckets).filter(Boolean).map(item=>({...item,label:dueLabels[item.bucket]||item.bucket,receipts:Number(item.students||0)}));renderBars('Unpaid dues by due date',dueItems,item=>item.label,{denominator:dueItems.reduce((sum,item)=>sum+item.receipts,0),unit:'students',formatter:value=>`${value.toLocaleString('en-IN')} students`});
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
-  const dueMonths=asList(report.monthlyDues).filter(Boolean).map(item=>({...item,label:monthLabel(item),available:item.amountAvailable===true&&item.allocationComplete===true&&Number.isFinite(Number(item.collectionPercent))&&Number(item.expectedCents)>0,percent:Number(item.collectionPercent||0)}));
-  const throughToday=report.collectionThroughToday||{},overallRate=Number(throughToday.collectionPercent),overallNote=throughToday.allocationComplete===true&&Number.isFinite(overallRate)?`${overallRate.toLocaleString('en-IN',{maximumFractionDigits:1})}% of fees due through today have been collected.`:'The current-year receipt allocations do not fully match fee due dates, so a verified collection percentage is not available.';
-  renderBars('Monthly fee collection rate · collected versus due through today',dueMonths,item=>item.label,{topNote:overallNote,getValue:item=>item.available?item.percent:0,shareScale:true,unit:'collected',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:(value,item)=>item.available?`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% collected`:item.amountAvailable?'Allocation check needed':'Not due yet',bottomLabel:(value,item)=>item.amountAvailable&&!item.available?'Verified allocation data is incomplete':item.available?`${Number(item.paidStudents||0)} of ${Number(item.students||0)} students paid something`:`${Number(item.students||0)} students · amount not shown before due date`});
-  const selectedGroups=paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups:SCHOOL_GROUPS,groups=selectedGroups.map(group=>{const students=allStudents().filter(student=>displayGroup(student.group)===group);return {group,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};});renderBars('Students with biometric card status by school group',groups,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students within tolerance',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% of students`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)} students have no dues or are within tolerance`});
+  const selectedGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups:SCHOOL_GROUPS,groups=selectedGroups.map(group=>{const students=allStudents().filter(student=>displayGroup(student.group)===group);return {group,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};});renderBars('Students with biometric card status by school group',groups,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students within tolerance',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% of students`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)}`});
   if(Number(report.undatedReceipts||0)){const undated=document.createElement('p');undated.className='analytics-note';const undatedPercent=(100*Number(report.undatedReceipts)/(allTotal||1)).toLocaleString('en-IN',{maximumFractionDigits:1});undated.textContent=`${Number(report.undatedReceipts).toLocaleString('en-IN')} receipts (${undatedPercent}% of all receipts) do not have a usable payment date. They are included in payment-method shares, but excluded from day, month, and weekday shares.`;body.append(undated);}
   }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment analytics rendering failed`,error);body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent='The verified report loaded, but its charts could not be displayed. Close and reopen Payment analytics to try again.';body.append(failure);}
 }
