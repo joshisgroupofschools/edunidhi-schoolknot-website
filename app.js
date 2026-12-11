@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-11-r25';
+const APP_BUILD='2026-12-11-r26';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -471,7 +471,7 @@ function buildActions(student){
   const ledger=actionButton('ledger-btn','Ledger','Open payment ledger','<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>');ledger.onclick=()=>openLedger(student);
   const wa=actionButton('wa-btn','WhatsApp','Prepare WhatsApp fee reminder','<svg viewBox="0 0 24 24"><path d="M20.1 11.6a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4A8.1 8.1 0 1 1 20.1 11.6Z"/><path d="M9.1 8.1c-.3 0-.6.2-.8.5-.3.4-.6 1-.5 1.8.1 1 .8 2.2 1.9 3.3 1.2 1.2 2.6 2 3.9 2.2.8.1 1.5-.2 1.9-.6.3-.3.5-.7.5-1l-2.2-1.1-.9 1c-.2.2-.4.2-.7.1-.8-.3-1.6-.8-2.2-1.5-.5-.5-.9-1.1-1.1-1.7-.1-.2 0-.4.1-.6l.8-.8-.7-1.6Z"/></svg>');
   const sms=actionButton('sms-btn','SMS','Prepare SMS fee reminder','<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>');
-  const father=normalizedIndianMobile(student.fatherMobile),mother=normalizedIndianMobile(student.motherMobile),messagePhone=normalizedIndianMobile(student.phone||student.fatherMobile||student.motherMobile),hasBalance=pastDueTotal(student)>0,permissionExpiry=toIsoDate(student.permissionDate),needsNewPermissionDate=permissionToIssueToday(student)&&(!permissionExpiry||permissionExpiry<=toIsoDate(indiaToday()));
+  const father=normalizedIndianMobile(student.fatherMobile),mother=normalizedIndianMobile(student.motherMobile),messagePhone=normalizedIndianMobile(student.phone||student.fatherMobile||student.motherMobile),hasBalance=pastDueTotal(student)>0,permissionExpiry=toIsoDate(student.permissionDate),todayKey=toIsoDate(indiaToday()),needsNewPermissionDate=permissionToIssueToday(student)&&(!permissionExpiry||permissionExpiry<=todayKey);
   if(!messagePhone||!hasBalance||needsNewPermissionDate){wa.disabled=true;sms.disabled=true;const reason=needsNewPermissionDate?'Set a new Permission Till date before preparing the payment follow-up':!messagePhone?'No parent mobile number is available in SchoolKnot data':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
   else{const message=reminderText(student);wa.onclick=()=>window.open(`https://wa.me/${messagePhone}?text=${encodeURIComponent(message)}`,'_blank','noopener');sms.onclick=()=>window.location.href=`sms:+${messagePhone}?body=${encodeURIComponent(message)}`;}
   const callIcon='<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92Z"/></svg>';
@@ -487,7 +487,7 @@ function buildActions(student){
     const next=tier==='STOP'?'SEND':'STOP',move=actionButton('state-action-btn',next,`Move student to ${next}`,'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>');
     move.onclick=()=>saveManualActionState(student,next,move);wrap.append(move);
   }
-  if(noPermission){const calendar=actionButton('permission-calendar-btn','Permission','Set permission expiry date','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg>');calendar.onclick=()=>{const input=calendar.closest('tr')?.querySelector('td[data-key="permissionDate"] .permission-date-input');if(!input)return;if(typeof input.showPicker==='function')input.showPicker();else input.click();};wrap.append(calendar);}
+  if(noPermission||needsNewPermissionDate){const calendar=actionButton('permission-calendar-btn','Permission','Set or renew the permission expiry date before preparing the payment follow-up','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg>');calendar.onclick=()=>{const input=calendar.closest('tr')?.querySelector('td[data-key="permissionDate"] .permission-date-input');if(!input)return;if(typeof input.showPicker==='function')input.showPicker();else input.click();};wrap.append(calendar);}
   return wrap;
 }
 function openLedger(student){
