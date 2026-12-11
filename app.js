@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-11-r26';
+const APP_BUILD='2026-12-11-r27';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -578,7 +578,7 @@ async function openPaymentAnalytics(){
   const modal=document.getElementById('paymentAnalyticsModal'),body=document.getElementById('paymentAnalyticsBody'),button=document.getElementById('paymentAnalyticsButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view payment analytics.',true);return;}
   const requestId=++paymentAnalyticsRequest;button.disabled=true;modal.hidden=false;
-  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v4-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}`;
+  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v5-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}`;
   let cached=null,serverLoaded=false;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
   if(cached?.report){renderPaymentAnalytics(cached.report);prependAnalyticsStatus(body,'Refreshing the selected groups in the background…');}
@@ -614,6 +614,20 @@ function renderPaymentAnalytics(report){
   const check=document.createElement('p');check.className='analytics-check';check.textContent='✓ Receipt records reconcile with the SchoolKnot Fee Collection Report.';body.append(check);
   const section=(title)=>{const el=document.createElement('section');el.className='analytics-section';const heading=document.createElement('h3');heading.textContent=title;el.append(heading);body.append(el);return el;};
   const datedTotal=Number(report.datedReceiptCount||0),allTotal=Number(report.receiptCount||0);
+  const timing=report.paymentTiming&&typeof report.paymentTiming==='object'?report.paymentTiming:{};
+  const matched=Number(timing.matchedAllocations||0),early=Number(timing.early||0),onTime=Number(timing.onTime||0),late=Number(timing.late||0),share=value=>matched?`${(100*value/matched).toLocaleString('en-IN',{maximumFractionDigits:1})}%`:'Not available';
+  const timingPanel=section('How close to the due date do families pay?');
+  const timingNote=document.createElement('p');timingNote.className='analytics-note';timingNote.textContent=`Based on ${matched.toLocaleString('en-IN')} current-year fee allocations matched to SchoolKnot due dates. Each matched allocation is counted once; a student with multiple partial payments can appear more than once.${report.monthlyAllocationComplete===false?' Some allocations could not be matched, so these figures cover matched allocations only.':''}`;timingPanel.append(timingNote);
+  const timingGrid=document.createElement('div');timingGrid.className='analytics-timing-grid';
+  const timingCards=[
+    ['Average late payment',late?`${(Number(timing.lateDaysTotal||0)/late).toLocaleString('en-IN',{maximumFractionDigits:1})} days after due date`:'Not available',`${late.toLocaleString('en-IN')} late allocations`],
+    ['Paid late',share(late),`${late.toLocaleString('en-IN')} allocations`],
+    ['Paid on the due date',share(onTime),`${onTime.toLocaleString('en-IN')} allocations`],
+    ['Paid early',share(early),`${early.toLocaleString('en-IN')} allocations`],
+    ['Average early payment',early?`${(Number(timing.earlyDaysTotal||0)/early).toLocaleString('en-IN',{maximumFractionDigits:1})} days before due date`:'Not available',`${early.toLocaleString('en-IN')} early allocations`],
+    ['Longest matched delay',Number(timing.maxLateDays)>0?`${Number(timing.maxLateDays).toLocaleString('en-IN')} days after due date`:'Not available','Among matched fee allocations']
+  ];
+  timingCards.forEach(([label,value,detail])=>{const card=document.createElement('article');card.className='analytics-timing-card';const title=document.createElement('span');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;const small=document.createElement('small');small.textContent=detail;card.append(title,strong,small);timingGrid.append(card);});timingPanel.append(timingGrid);
   const renderBars=(title,items,labelFor,options={})=>{
     const panel=section(title);try{if(options.topNote){const summary=document.createElement('p');summary.className='analytics-note';summary.textContent=options.topNote;panel.append(summary);}items=asList(items);if(!items.length){const empty=document.createElement('p');empty.className='analytics-empty';empty.textContent='No verified data available for this selection.';panel.append(empty);return;}
     const getValue=options.getValue||((item)=>Number(item.receipts||0)),denominator=Number(options.denominator??datedTotal),unit=options.unit||'receipts',formatter=options.formatter||((value)=>`${value.toLocaleString('en-IN')} ${unit}`),shareOf=options.shareOf||((value)=>100*value/(denominator||1));
@@ -634,9 +648,9 @@ function renderPaymentAnalytics(report){
   renderBars('Which month receives most payments?',asList(report.months).filter(Boolean).map(item=>{const parts=String(item.month||'').split('-');return {...item,label:parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'Asia/Kolkata'}):safe(item.month)};}),item=>item.label);
   renderBars('Which weekday do payments arrive?',asList(report.weekdays).filter(Boolean),item=>safe(item.day));
   renderBars('Which payment methods are used?',asList(report.modes).filter(Boolean),item=>safe(item.mode),{denominator:allTotal});
-  const dueLabels={dueToday:'Due today',upcoming1to30:'Upcoming 1–30 days',upcoming31to60:'Upcoming 31–60 days',upcoming61to90:'Upcoming 61–90 days',upcomingOver90:'Upcoming over 90 days',overdue1to30:'Overdue 1–30 days',overdue31to60:'Overdue 31–60 days',overdue61to90:'Overdue 61–90 days',overdueOver90:'Overdue over 90 days',undated:'Due date not supplied'};
-  const dueItems=asList(report.dueDateBuckets).filter(Boolean).map(item=>({...item,label:dueLabels[item.bucket]||item.bucket,receipts:Number(item.students||0)}));renderBars('Unpaid dues by due date',dueItems,item=>item.label,{denominator:dueItems.reduce((sum,item)=>sum+item.receipts,0),unit:'students',formatter:value=>`${value.toLocaleString('en-IN')} students`});
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
+  const dueMonths=asList(report.monthlyDues).filter(item=>item&&/^\d{4}-\d{2}$/.test(String(item.month||''))).map(item=>({...item,label:monthLabel(item),students:Number(item.outstandingStudents||0)}));
+  renderBars('Unique students with an outstanding fee by month',dueMonths,item=>item.label,{getValue:item=>item.students,shareScale:true,unit:'students',formatter:value=>`${value.toLocaleString('en-IN')} students`,valueLabel:value=>`${value.toLocaleString('en-IN')} students`});
   const selectedGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups:SCHOOL_GROUPS,groups=selectedGroups.map(group=>{const students=allStudents().filter(student=>displayGroup(student.group)===group);return {group,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};});renderBars('Students with biometric card status by school group',groups,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students within tolerance',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% of students`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)}`});
   if(Number(report.undatedReceipts||0)){const undated=document.createElement('p');undated.className='analytics-note';const undatedPercent=(100*Number(report.undatedReceipts)/(allTotal||1)).toLocaleString('en-IN',{maximumFractionDigits:1});undated.textContent=`${Number(report.undatedReceipts).toLocaleString('en-IN')} receipts (${undatedPercent}% of all receipts) do not have a usable payment date. They are included in payment-method shares, but excluded from day, month, and weekday shares.`;body.append(undated);}
   }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment analytics rendering failed`,error);body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent='The verified report loaded, but its charts could not be displayed. Close and reopen Payment analytics to try again.';body.append(failure);}
