@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-10-r18';
+const APP_BUILD='2026-12-11-r19';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -272,7 +272,7 @@ function indiaDateKey(value){const date=parseDate(value);return date?new Intl.Da
 function permissionGivenToday(student){const today=indiaDateKey(indiaToday());return (student.permissionHistory||[]).some(item=>Boolean(item.permissionDate)&&indiaDateKey(item.changedAt)===today);}
 function permissionExpiresTomorrow(student){const expiry=parseDate(student.permissionDate);if(!expiry)return false;const tomorrow=indiaToday();tomorrow.setDate(tomorrow.getDate()+1);return toIsoDate(expiry)===toIsoDate(tomorrow);}
 function daysSinceEarliestOutstandingDue(student){const today=indiaToday(),todayKey=toIsoDate(today),dates=studentComponents(student).filter(item=>Number(item.dueTillDateAmount||0)>0).map(item=>parseDate(item.dueDate)).filter(date=>date&&toIsoDate(date)<=todayKey).sort((a,b)=>a-b);return dates.length?Math.floor((today-dates[0])/86400000):null;}
-function permissionExpiredYesterdayNoPayment(student){const expiry=parseDate(student.permissionDate);if(!expiry||totalPaid(student)>0||pastDueTotal(student)<=0)return false;const yesterday=indiaToday();yesterday.setDate(yesterday.getDate()-1);return toIsoDate(expiry)===toIsoDate(yesterday)&&daysSinceEarliestOutstandingDue(student)!==null;}
+function permissionExpiredYesterdayNoPayment(student){const expiry=parseDate(student.permissionDate);if(!expiry||totalPaid(student)>0||pastDueTotal(student)<=0)return false;const yesterday=indiaToday();yesterday.setDate(yesterday.getDate()-1);return toIsoDate(expiry)===toIsoDate(yesterday);}
 function paymentDay(student){const paid=parseDate(latestPayment(student)?.date);return paid?new Date(paid.getFullYear(),paid.getMonth(),paid.getDate(),12):null;}
 function paymentPeriod(student){const day=paymentDay(student);if(!day)return '';const today=indiaToday(),days=Math.round((today-day)/86400000);return days===0?'TODAY':days===1?'YESTERDAY':'';}
 function studentPaidInPeriod(student,period){const exact=paymentPeriod(student);if(period==='TODAY'||period==='YESTERDAY')return exact===period;const day=paymentDay(student);if(!day)return false;const today=indiaToday(),days=period==='LAST_7_DAYS'?7:period==='LAST_30_DAYS'?30:0;if(!days)return false;const start=new Date(today);start.setDate(today.getDate()-(days-1));return day>=start&&day<=today;}
@@ -433,7 +433,7 @@ function createCell(key,student){
   return td;
 }
 function reminderText(student){
-  if(permissionExpiredYesterdayNoPayment(student)){const days=daysSinceEarliestOutstandingDue(student),classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');return `Dear Parent, you requested to pay the fees for *${safe(student.name)} (${classLabel})* by yesterday, but we have not received any payment. Your wards fees is pending since *${days} days*, and we have already given you extra time. Kindly clear the outstanding fees immediately to avoid any inconvenience. Thank you.`;}
+  if(permissionExpiredYesterdayNoPayment(student)){const days=daysSinceEarliestOutstandingDue(student),daysText=days===null?'—':String(days),classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');return `Dear Parent, you requested to pay the fees for *${safe(student.name)} (${classLabel})* by yesterday, but we have not received any payment. Your wards fees is pending since *${daysText} days*, and we have already given you extra time. Kindly clear the outstanding fees immediately to avoid any inconvenience. Thank you.`;}
   const dueMonths=pastDueMonthAmounts(student),earliest=MONTH_ORDER.find(month=>Number(dueMonths[month]||0)>0),pendingSince=earliest?earliest[0]+earliest.slice(1).toLowerCase():'the due date';
   const expiry=parseDate(student.permissionDate),dateText=expiry?`${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`:'';
   const classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');
