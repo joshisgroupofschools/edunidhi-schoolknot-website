@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r39';
+const APP_BUILD='2026-12-12-r40';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -542,7 +542,7 @@ function openLedger(student){
     });
   });
   const yearlyDue=(annualAllocationsExact?'':'≈ ')+money(annualDue);
-  const averageDays=lateDaysAmount?lateDaysTimesAmount/lateDaysAmount:null,averageLate=averageDays===null?'Due dates not matched':averageDays>0?`${averageDays.toFixed(1)} days late`:averageDays<0?`${Math.abs(averageDays).toFixed(1)} days early`:'Paid on due date on average';
+  const averageDays=lateDaysAmount?lateDaysTimesAmount/lateDaysAmount:null,averageLate=averageDays===null?'Due dates not matched':averageDays>0?`${Math.round(averageDays)} days late`:averageDays<0?`${Math.round(Math.abs(averageDays))} days early`:'Paid on due date on average';
   const statsItems=[
     ['Due Till Date',money(pastDueTotal(student)),'From SchoolKnot past-due report; late-fee heads excluded.'],
     ['Total Paid This Academic Year',money(currentYearPaid),'Verified, non-cancelled SchoolKnot receipts for the current academic year.'],
@@ -623,12 +623,12 @@ function renderPaymentAnalytics(report){
     const timingGrid=document.createElement('div');timingGrid.className='analytics-timing-grid';
     const timingComparisons=asList(report.comparisonSeries);
     if(timingComparisons.length)timingNote.textContent=timingNote.textContent.replace('The percentages use '+matched.toLocaleString('en-IN')+' matched allocations:','Comparison percentages use each group\'s own matched allocations; the combined selection has '+matched.toLocaleString('en-IN')+' matched allocations:');
-    const comparisonTimingValue=(cohort,key)=>{const pt=cohort.paymentTiming||{},n=Number(pt.matchedAllocations||0),lateCount=Number(pt.late||0);if(key==='lateAverage')return lateCount?(Number(pt.lateDaysTotal||0)/lateCount).toLocaleString('en-IN',{maximumFractionDigits:1})+' days':'No late payments';const count=key==='paidBy'?Number(pt.early||0)+Number(pt.onTime||0):lateCount;return n?Math.round(100*count/n).toLocaleString('en-IN')+'%':'No matched allocations';};
+    const comparisonTimingValue=(cohort,key)=>{const pt=cohort.paymentTiming||{},n=Number(pt.matchedAllocations||0),lateCount=Number(pt.late||0);if(key==='lateAverage')return lateCount?Math.round(Number(pt.lateDaysTotal||0)/lateCount).toLocaleString('en-IN')+' days':'No late payments';const count=key==='paidBy'?Number(pt.early||0)+Number(pt.onTime||0):lateCount;return n?Math.round(100*count/n).toLocaleString('en-IN')+'%':'No matched allocations';};
     const comparableCard=(key,overall)=>timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+comparisonTimingValue(cohort,key)).join(' | '):overall;
     const timingCards=[
       ['Paid by the due date',comparableCard('paidBy',share(early+onTime,matched)),timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+(Number((cohort.paymentTiming||{}).early||0)+Number((cohort.paymentTiming||{}).onTime||0))+' / '+Number((cohort.paymentTiming||{}).matchedAllocations||0)+' allocations').join(' | '):(early+onTime).toLocaleString('en-IN')+' payment events'],
       ['Paid after the due date',comparableCard('paidAfter',share(late,matched)),timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+Number((cohort.paymentTiming||{}).late||0)+' / '+Number((cohort.paymentTiming||{}).matchedAllocations||0)+' allocations').join(' | '):late.toLocaleString('en-IN')+' payment events'],
-      ['Average delay when paid late',comparableCard('lateAverage',late?(Number(timing.lateDaysTotal||0)/late).toLocaleString('en-IN',{maximumFractionDigits:1})+' days':'No late payments in matched data'),timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+Number((cohort.paymentTiming||{}).late||0)+' late allocations').join(' | '):late.toLocaleString('en-IN')+' late payment events']
+      ['Average delay when paid late',comparableCard('lateAverage',late?Math.round(Number(timing.lateDaysTotal||0)/late).toLocaleString('en-IN')+' days':'No late payments in matched data'),timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+Number((cohort.paymentTiming||{}).late||0)+' late allocations').join(' | '):late.toLocaleString('en-IN')+' late payment events']
     ];
     timingCards.forEach(([label,value,detail])=>{const card=document.createElement('article');card.className='analytics-timing-card';const title=document.createElement('span');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;const small=document.createElement('small');small.textContent=detail;card.append(title,strong,small);timingGrid.append(card);});timingPanel.append(timingGrid);
   }else{
