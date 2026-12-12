@@ -619,7 +619,7 @@ function renderPaymentAnalytics(report){
   const timingPanel=section('Payment timing against fee due dates');
   const timingNote=document.createElement('p');timingNote.className='analytics-note';
   if(matched){
-    timingNote.textContent=`Based on ${matched.toLocaleString('en-IN')} verified fee-payment allocations matched to due dates. Partial payments are counted as separate payment events.${report.monthlyAllocationComplete===false?' Some older or unmatched allocations are excluded.':''}`;timingPanel.append(timingNote);
+    timingNote.textContent=`For academic year 2026–27, each SchoolKnot receipt fee-head allocation is matched to its official fee-term due date. The percentages use ${matched.toLocaleString('en-IN')} matched allocations: “paid by” means paid on or before the due date; “paid after” means later. Average delay is total days late divided by late allocations. A receipt can have several fee-head allocations, and partial payments count separately, so these are payment allocations—not unique students or parents.${report.monthlyAllocationComplete===false?' Older or unmatched allocations are excluded.':''}`;timingPanel.append(timingNote);
     const timingGrid=document.createElement('div');timingGrid.className='analytics-timing-grid';
     const timingCards=[
       ['Paid by the due date',share(early+onTime,matched),`${(early+onTime).toLocaleString('en-IN')} payment events`],
