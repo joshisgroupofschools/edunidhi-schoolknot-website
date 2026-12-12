@@ -469,6 +469,34 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       .summary-compact .summary-actions button{width:auto!important;max-width:none!important;min-width:0!important;min-height:30px!important;padding:4px 8px!important;font-size:9px!important;white-space:nowrap!important}
     }
   </style>
+  <style id="compact-student-table-r48">
+    @media (min-width:701px){
+      .table-scroll>table{min-width:1430px}
+      th[data-key="student"]{width:22%;text-align:left}
+      th[data-key="monthlyDues"]{width:31%;text-align:left}
+      th[data-key="lastPaid"]{width:10%;text-align:right}
+      th[data-key="dueTillDate"]{width:10%;text-align:right}
+      th[data-key="permissionDate"]{width:12%;text-align:center}
+      th[data-key="actions"]{width:15%;text-align:center}
+      td[data-key="student"],td[data-key="monthlyDues"]{vertical-align:middle}
+      .monthly-dues-cell .dues-line{margin:0;line-height:1.35;overflow-wrap:anywhere}
+      td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;align-items:stretch;gap:5px;width:100%;white-space:normal}
+      td[data-key="actions"] .actions button{width:100%;min-width:0;height:42px;min-height:42px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+      td[data-key="actions"] .actions button span{font-size:9px;line-height:1.05;white-space:nowrap}
+      td[data-key="actions"] .actions button svg{width:18px;height:18px}
+    }
+    @media (max-width:700px){
+      #studentRows>tr>td[data-key="student"],#studentRows>tr>td[data-key="monthlyDues"],#studentRows>tr>td[data-key="actions"]{grid-column:1/-1}
+      #studentRows>tr>td[data-key="student"]{padding:8px 10px 5px}
+      #studentRows>tr>td[data-key="monthlyDues"]{padding:4px 10px 8px;border-bottom:1px solid #dfe7ef}
+      #studentRows>tr>td[data-key="monthlyDues"]::before{content:"MONTHLY DUES";display:block;margin-bottom:3px;color:#687d96;font-size:9px;font-weight:700;letter-spacing:.02em}
+      #studentRows>tr>td[data-key="monthlyDues"] .dues-line{margin:0;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+      #studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;justify-content:stretch}
+      #studentRows>tr>td[data-key="actions"] .actions button{width:100%;min-width:0;height:38px;min-height:38px;padding:2px 1px;gap:1px}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1;white-space:nowrap}
+      #studentRows>tr>td[data-key="actions"] .actions button svg{width:18px;height:18px}
+    }
+  </style>
   <style>
     .analytics-comparison-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px;color:#304966;font-size:12px;font-weight:700}
     .analytics-comparison-legend span{display:inline-flex;align-items:center;gap:6px}
@@ -556,6 +584,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261212-analytics-filters-r47"></script>
+  <script src="app.js?v=20261212-compact-table-r48"></script>
 </body>
 </html>
