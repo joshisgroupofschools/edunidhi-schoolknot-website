@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r35';
+const APP_BUILD='2026-12-12-r36';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -665,7 +665,18 @@ function renderPaymentAnalytics(report){
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
   const dueMonths=asList(report.monthlyDues).filter(item=>item&&/^\d{4}-\d{2}$/.test(String(item.month||''))).map(item=>({...item,label:monthLabel(item),students:Number(item.outstandingStudents||0)}));
   renderBars('Unique students by earliest month with an unpaid fee',dueMonths,item=>item.label,{getValue:item=>item.students,shareScale:true,unit:'students',formatter:value=>`${value.toLocaleString('en-IN')} students`,valueLabel:value=>`${value.toLocaleString('en-IN')} students`,topNote:'Each student is counted once for the year, under the earliest month where any fee balance remains. Students with no unpaid fees are not counted. Later months include students whose first remaining unpaid month is that month.'});
-  const selectedGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups:SCHOOL_GROUPS,groups=selectedGroups.map(group=>{const students=allStudents().filter(student=>displayGroup(student.group)===group);return {group,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};});renderBars('Students with biometric card status by school group',groups,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students within tolerance',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% of students`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)}`});
+  const chosenGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.slice();
+  if(restricted||chosenGroups.length===1||chosenGroups.length===2){
+    const officialStudents=allStudents().filter(student=>SCHOOL_GROUPS.includes(displayGroup(student.group)));
+    const summarizeGroup=(group,label=group)=>{const students=officialStudents.filter(student=>displayGroup(student.group)===group);return {group:label,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};};
+    let comparisonRows=[];
+    if(restricted)comparisonRows=[summarizeGroup(accessGroup)];
+    else if(chosenGroups.length===1){
+      const selected=chosenGroups[0],otherStudents=officialStudents.filter(student=>displayGroup(student.group)!==selected);
+      comparisonRows=[summarizeGroup(selected),{group:'All other groups',students:otherStudents.length,currentStudents:otherStudents.filter(student=>studentTier(student)==='ID_CARD').length}];
+    }else comparisonRows=chosenGroups.map(group=>summarizeGroup(group));
+    renderBars('Students current on fees within tolerance',comparisonRows,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students current',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}% of students`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)} students`,topNote:restricted?'Current means no fee due through today or within the configured tolerance.':chosenGroups.length===1?`${chosenGroups[0]} is compared with the other four school groups combined.`:`${chosenGroups[0]} is compared with ${chosenGroups[1]}. Current means no fee due through today or within the configured tolerance.`});
+  }
   if(Number(report.undatedReceipts||0)){const undated=document.createElement('p');undated.className='analytics-note';const undatedPercent=(100*Number(report.undatedReceipts)/(allTotal||1)).toLocaleString('en-IN',{maximumFractionDigits:1});undated.textContent=`${Number(report.undatedReceipts).toLocaleString('en-IN')} receipts (${undatedPercent}% of all receipts) do not have a usable payment date. They are included in payment-method shares, but excluded from day, month, and weekday shares.`;body.append(undated);}
   }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment analytics rendering failed`,error);body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent='The verified report loaded, but its charts could not be displayed. Close and reopen Payment analytics to try again.';body.append(failure);}
 }
