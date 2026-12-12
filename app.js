@@ -84,22 +84,22 @@ async function fetchDashboardData({force=false}={}){
 
 function renderPin(){
   const root=document.getElementById('pinDots');root.replaceChildren();
-  for(let i=0;i<4;i++){const dot=document.createElement('span');dot.className='pin-dot'+(i===pinDigits.length?' active':'');dot.textContent=i<pinDigits.length?'â—':'';root.append(dot);}
+  for(let i=0;i<4;i++){const dot=document.createElement('span');dot.className='pin-dot'+(i<pinDigits.length?' filled':'')+(i===pinDigits.length?' active':'');root.append(dot);}
 }
 
 function buildPinKeypad(){
   const root=document.getElementById('pinKeypad');
-  [1,2,3,4,5,6,7,8,9,'Clear',0,'âŒ«'].forEach(value=>{
+  [1,2,3,4,5,6,7,8,9,'Clear',0,'Delete'].forEach(value=>{
     const button=document.createElement('button');button.type='button';button.textContent=String(value);
-    if(value==='Clear'||value==='âŒ«')button.className='subtle';
-    button.onclick=()=>{if(loginSubmitting)return;if(value==='Clear')pinDigits='';else if(value==='âŒ«')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<4)pinDigits+=String(value);renderPin();if(pinDigits.length===4)unlockWebsite();};
+    if(value==='Clear'||value==='Delete')button.className='subtle';
+    button.onclick=()=>{if(loginSubmitting)return;if(value==='Clear')pinDigits='';else if(value==='Delete')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<4)pinDigits+=String(value);renderPin();if(pinDigits.length===4)unlockWebsite();};
     root.append(button);
   });renderPin();
 }
 
 function unlockWebsite(){
   if(pinDigits.length!==4||loginSubmitting)return;loginSubmitting=true;
-  document.getElementById('pinError').textContent='Checking passcode securelyâ€¦';
+  document.getElementById('pinError').textContent='Checking passcode securely...';
   authChallenge=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   document.getElementById('loginPin').value=pinDigits;document.getElementById('loginChallenge').value=authChallenge;document.getElementById('pinForm').submit();
   clearTimeout(authTimer);authTimer=setTimeout(()=>{if(authChallenge){authChallenge='';loginSubmitting=false;document.getElementById('pinError').textContent='Sign-in took too long. Enter the passcode again.';}},60000);
