@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r51';
+const APP_BUILD='2026-12-12-r52';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -340,7 +340,7 @@ function renderMonths(){
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
   document.getElementById('monthBanner').classList.toggle('summary-compact',selected==='All');
-  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.disabled=!filteredStudents.length;}
+  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.title='Open a section-wise fee action PDF with monthly dues, student admission numbers and current actions.';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     const outstandingStudents=students.filter(student=>pastDueTotal(student)>0),visibleSet=new Set(filteredStudents),visible=outstandingStudents.filter(student=>visibleSet.has(student));document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${outstandingStudents.length} students with outstanding SchoolKnot dues (Total Dues: ${summaryMoney(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
@@ -699,34 +699,35 @@ function renderPaymentAnalytics(report){
 }
 function percentOf(value,total){return total?`${Math.round(100*Number(value||0)/Number(total)).toLocaleString('en-IN')}%`:'0%';}
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
-function listAction(student){const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}`;return tier.replace('_',' ');}
-function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>month[0]+month.slice(1).toLowerCase());if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push('Undated');return months.join(', ')||'No monthly due';}
+function listAction(student){if(biometricCardToIssue(student))return 'CARD TO ISSUE';if(permissionToIssueToday(student))return 'PERMISSION TO ISSUE';const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION TILL ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`;return tier.replace('_',' ');}
+function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>`${month.slice(0,3).toUpperCase()} Rs. ${Number(amounts[month]).toLocaleString('en-IN')}`);if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push(`UNDATED Rs. ${Number(amounts[UNSCHEDULED_MONTH]).toLocaleString('en-IN')}`);return months.join('  |  ')||'No monthly due';}
 function pdfAscii(value){return safe(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
 function wrapPdfCell(value,maxChars){const words=safe(value).trim().split(/\s+/).filter(Boolean),lines=[];let line='';words.forEach(word=>{while(word.length>maxChars){if(line){lines.push(line);line='';}lines.push(word.slice(0,maxChars));word=word.slice(maxChars);}const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
 function actionPdfText(ops,x,y,value,size=8,bold=false,color='0.16 0.27 0.39'){ops.push(`${color} rg BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${pdfAscii(value)}) Tj ET`);}
 function buildActionPdf(rows,title){
-  const width=595,height=842,left=36,tableWidth=523,monthX=44,nameX=210,actionX=471;
+  const width=842,height=595,left=28,tableWidth=786,monthX=38,nameX=318,actionX=707,totalDue=rows.reduce((sum,row)=>sum+Number(row.due||0),0);
   const pages=[];let pageOps=[],cursorY=0;
-  function startPage(){pageOps=['1 1 1 rg 0 0 595 842 re f','0.05 0.18 0.31 rg 36 770 523 42 re f'];actionPdfText(pageOps,45,787,title,13,true,'1 1 1');actionPdfText(pageOps,45,757,`${rows.length} students`,9,true,'0.16 0.27 0.39');pageOps.push('0.90 0.94 0.97 rg 36 724 523 24 re f');actionPdfText(pageOps,monthX,732,'MONTH',8,true);actionPdfText(pageOps,nameX,732,'NAME',8,true);actionPdfText(pageOps,actionX,732,'ACTION',8,true);pageOps.push('0.82 0.87 0.92 RG 0.6 w 36 724 m 559 724 l S');cursorY=716;}
+  function startPage(){pageOps=['1 1 1 rg 0 0 842 595 re f','0.05 0.18 0.31 rg 28 527 786 42 re f'];actionPdfText(pageOps,38,544,title,13,true,'1 1 1');actionPdfText(pageOps,650,544,`${rows.length} students`,9,true,'1 1 1');actionPdfText(pageOps,38,511,`Total due in this list: Rs. ${totalDue.toLocaleString('en-IN')}`,9,true,'0.16 0.27 0.39');pageOps.push('0.90 0.94 0.97 rg 28 478 786 23 re f');actionPdfText(pageOps,monthX,486,'MONTHLY DUES',8,true);actionPdfText(pageOps,nameX,486,'STUDENT / ADMISSION NO.',8,true);actionPdfText(pageOps,actionX,486,'ACTION',8,true);pageOps.push('0.82 0.87 0.92 RG 0.6 w 28 478 m 814 478 l S');cursorY=470;}
   startPage();
   let priorSection='';
+  const sectionSummary=section=>{const items=rows.filter(row=>`${row.group||'Other'}  /  ${row.section||'Class not listed'}`===section);return `${items.length} students  |  Rs. ${items.reduce((sum,row)=>sum+Number(row.due||0),0).toLocaleString('en-IN')} due`;};
   rows.forEach((row,index)=>{
     const section=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;
     if(section!==priorSection){
-      if(cursorY-22<45){pages.push(pageOps);startPage();}
-      cursorY-=5;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-17} ${tableWidth} 17 re f`);actionPdfText(pageOps,monthX,cursorY-12,section,8.2,true,'0.05 0.18 0.31');cursorY-=20;priorSection=section;
+      if(cursorY-22<32){pages.push(pageOps);startPage();}
+      cursorY-=4;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-16} ${tableWidth} 16 re f`);actionPdfText(pageOps,monthX,cursorY-11,section,8,true,'0.05 0.18 0.31');actionPdfText(pageOps,690,cursorY-11,sectionSummary(section),7.2,true,'0.16 0.27 0.39');cursorY-=18;priorSection=section;
     }
-    const month=wrapPdfCell(row.month,34),name=wrapPdfCell(row.name,52),action=wrapPdfCell(row.action,18),lineCount=Math.max(month.length,name.length,action.length),rowHeight=lineCount*10+9;
-    if(cursorY-rowHeight<45){pages.push(pageOps);startPage();priorSection='';const sectionTitle=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-17} ${tableWidth} 17 re f`);actionPdfText(pageOps,monthX,cursorY-12,sectionTitle,8.2,true,'0.05 0.18 0.31');cursorY-=20;priorSection=sectionTitle;}
+    const month=wrapPdfCell(row.month,44),name=wrapPdfCell(`${row.name}  (#${row.admission||'N/A'})`,55),action=wrapPdfCell(row.action,20),lineCount=Math.max(month.length,name.length,action.length),rowHeight=lineCount*9+7;
+    if(cursorY-rowHeight<30){pages.push(pageOps);startPage();priorSection='';const sectionTitle=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-16} ${tableWidth} 16 re f`);actionPdfText(pageOps,monthX,cursorY-11,sectionTitle,8,true,'0.05 0.18 0.31');actionPdfText(pageOps,690,cursorY-11,sectionSummary(sectionTitle),7.2,true,'0.16 0.27 0.39');cursorY-=18;priorSection=sectionTitle;}
     const bottom=cursorY-rowHeight;
     if(index%2===1)pageOps.push(`0.97 0.98 0.99 rg ${left} ${bottom} ${tableWidth} ${rowHeight} re f`);
     pageOps.push(`0.84 0.88 0.92 RG 0.45 w ${left} ${bottom} m ${left+tableWidth} ${bottom} l S`);
-    for(let line=0;line<lineCount;line++){const y=cursorY-13-line*10;if(month[line])actionPdfText(pageOps,monthX,y,month[line],8);if(name[line])actionPdfText(pageOps,nameX,y,name[line],8.3,false,'0.08 0.17 0.27');if(action[line])actionPdfText(pageOps,actionX,y,action[line],8,true,row.action==='STOP'?'0.75 0.12 0.24':row.action==='SEND'?'0.80 0.35 0.02':'0.08 0.36 0.65');}
+    for(let line=0;line<lineCount;line++){const y=cursorY-11-line*9;if(month[line])actionPdfText(pageOps,monthX,y,month[line],7.5);if(name[line])actionPdfText(pageOps,nameX,y,name[line],8,false,'0.08 0.17 0.27');if(action[line])actionPdfText(pageOps,actionX,y,action[line],7.5,true,row.action==='STOP'?'0.75 0.12 0.24':row.action==='SEND'?'0.80 0.35 0.02':'0.08 0.36 0.65');}
     cursorY=bottom;
   });
   pages.push(pageOps);
   const pageIds=pages.map((_,index)=>6+index*2);
-  pages.forEach((ops,index)=>actionPdfText(ops,width/2-25,24,`Page ${index+1} of ${pages.length}`,8,false,'0.35 0.43 0.52'));
+  pages.forEach((ops,index)=>actionPdfText(ops,width/2-25,16,`Page ${index+1} of ${pages.length}`,7,false,'0.35 0.43 0.52'));
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
@@ -745,10 +746,13 @@ function openActionImage(){
   try{
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
     const groupOrder=new Map(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].map((name,index)=>[name,index]));
-    const rows=filteredStudents.map(student=>({month:listMonths(student),name:safe(student.name),action:listAction(student),group:displayGroup(student.group),section:safe(student.className)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.section.localeCompare(b.section,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+    const taskFilterActive=['feeStatus','dueFilter','paidFilter','permissionFilter'].some(id=>{const value=document.getElementById(id)?.value;return value&&value!=='ALL';});
+    const pdfStudents=taskFilterActive?filteredStudents:filteredStudents.filter(student=>pastDueTotal(student)>0);
+    const rows=pdfStudents.map(student=>({month:listMonths(student),name:safe(student.name),admission:safe(student.admission),action:listAction(student),due:pastDueTotal(student),group:displayGroup(student.group),section:safe(student.className)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.section.localeCompare(b.section,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+    if(!rows.length){status('No dues in this list','No students with outstanding dues match the current selection.');return;}
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
     const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;
-    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Fee action list PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} students · use Download PDF or the PDF viewer controls to save/share it.`);}
+    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Fee action list PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} students · section-wise monthly dues and amounts, admission numbers, and next action. Download to print or share.`);}
     else{const link=document.createElement('a');link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
   }catch(error){if(viewer&&!viewer.closed)viewer.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
