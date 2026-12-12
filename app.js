@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r31';
+const APP_BUILD='2026-12-12-r32';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -650,7 +650,21 @@ function renderPaymentAnalytics(report){
   renderBars('Which month receives most payments?',asList(report.months).filter(Boolean).map(item=>{const parts=String(item.month||'').split('-');return {...item,label:parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'Asia/Kolkata'}):safe(item.month)};}),item=>item.label);
   renderBars('Which weekday do payments arrive?',asList(report.weekdays).filter(Boolean),item=>safe(item.day));
   renderBars('Which payment methods are used?',asList(report.modes).filter(Boolean),item=>safe(item.mode),{denominator:allTotal});
-  if(matched&&late){const lateBuckets=timing.lateDelayBuckets&&typeof timing.lateDelayBuckets==='object'?timing.lateDelayBuckets:{};const lateRanges=[['1–30 days',Number(lateBuckets.days1to30||0)],['31–60 days',Number(lateBuckets.days31to60||0)],['61–90 days',Number(lateBuckets.days61to90||0)],['Over 90 days',Number(lateBuckets.daysOver90||0)]].map(([label,count])=>({label,count}));renderBars('How long after the due date were late payments made?',lateRanges,item=>item.label,{getValue:item=>item.count,shareScale:true,unit:'payment events',formatter:value=>`${value.toLocaleString('en-IN')} payment events`,valueLabel:value=>`${value.toLocaleString('en-IN')} payment events`,bottomLabel:value=>`${share(value,late)} of late payments`});}
+  if(matched&&late){
+    const histogram=timing.lateDaysHistogram&&typeof timing.lateDaysHistogram==='object'?timing.lateDaysHistogram:{};
+    const delays=Object.entries(histogram).map(([day,count])=>({day:Number(day),count:Number(count)})).filter(item=>Number.isInteger(item.day)&&item.day>0&&item.count>0);
+    const maximumDelay=delays.reduce((max,item)=>Math.max(max,item.day),0),widths=[];
+    for(let width=10;width<maximumDelay;width+=5)widths.push(width);
+    widths.push(Math.max(10,maximumDelay));
+    let lateRanges=[],selectedWidth=widths[0]||10;
+    for(const width of widths){
+      const grouped=new Map();
+      delays.forEach(item=>{const index=Math.floor((item.day-1)/width),start=index*width+1,end=start+width-1;const bucket=grouped.get(index)||{start,end,count:0};bucket.count+=item.count;grouped.set(index,bucket);});
+      const ranges=Array.from(grouped.values()).sort((a,b)=>a.start-b.start);
+      if(ranges.length&&ranges.every(item=>100*item.count/late>=10-1e-9)){lateRanges=ranges.map(item=>({...item,label:`${item.start}–${item.end} days`}));selectedWidth=width;break;}
+    }
+    if(lateRanges.length)renderBars('How long after the due date were late payments made?',lateRanges,item=>item.label,{getValue:item=>100*item.count/late,shareScale:true,unit:'%',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${item.count.toLocaleString('en-IN')} payment allocations`,topNote:`Uniform ${selectedWidth}-day ranges were selected so every displayed range contains at least 10% of late matched allocations. Percentages use ${late.toLocaleString('en-IN')} late allocations.`});
+  }
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
   const dueMonths=asList(report.monthlyDues).filter(item=>item&&/^\d{4}-\d{2}$/.test(String(item.month||''))).map(item=>({...item,label:monthLabel(item),students:Number(item.outstandingStudents||0)}));
   renderBars('Unique students by earliest month with an unpaid fee',dueMonths,item=>item.label,{getValue:item=>item.students,shareScale:true,unit:'students',formatter:value=>`${value.toLocaleString('en-IN')} students`,valueLabel:value=>`${value.toLocaleString('en-IN')} students`,topNote:'Each student is counted once for the year, under the earliest month where any fee balance remains. Students with no unpaid fees are not counted. Later months include students whose first remaining unpaid month is that month.'});
