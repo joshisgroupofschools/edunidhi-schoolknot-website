@@ -360,13 +360,11 @@ function renderSummary(){
   const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.title='Open a compact list of student names and classes for the current filters.';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
-    // The table's filtered list is the source of the visible count. Building
-    // the numerator by intersecting separately filtered object sets caused
-    // valid students to disappear from the banner (for example, 1 of 1 while
-    // the current table selection contained 50 outstanding students).
-    const groupScope=allStudents().filter(student=>filterMatch(student,{feeStatus:false,month:false,due:false,paid:false,permission:false}));
-    const outstandingStudents=groupScope.filter(student=>pastDueTotal(student)>0),visible=filteredStudents.filter(student=>pastDueTotal(student)>0);
-    document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${outstandingStudents.length} students with outstanding SchoolKnot dues (Total Dues: ${summaryMoney(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
+    // Match the first count to the exact student list/load-more total. Report
+    // overdue balances separately because a student may have an outstanding
+    // SchoolKnot balance that is not yet past due.
+    const withDuesTillDate=filteredStudents.filter(student=>pastDueTotal(student)>0),dueTillDate=withDuesTillDate.reduce((sum,student)=>sum+pastDueTotal(student),0);
+    document.getElementById('summaryText').textContent=`Showing ${filteredStudents.length} students in the current list · ${withDuesTillDate.length} with dues till date (Total: ${summaryMoney(dueTillDate)})`;
     document.getElementById('onlyMonthPill').hidden=true;document.getElementById('otherMonthPill').hidden=true;return;
   }
   if(selected===UNSCHEDULED_MONTH){
