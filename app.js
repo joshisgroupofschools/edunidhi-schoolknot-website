@@ -1,12 +1,12 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r52';
+const APP_BUILD='2026-12-12-r53';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
 const TABLE_COLUMNS=[['student','Student Details'],['lastPaid','Last Paid'],['dueTillDate','Due Till Date'],['permissionDate','Permission Till'],['actions','Actions']];
 const COLUMN_KEYS=TABLE_COLUMNS.map(([key])=>key);
-let sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL',rowLimit=100;
+let sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL',rowLimit=100,permissionActionStudent=null;
 const studentComponentsCache=new WeakMap(),monthAmountsCache=new WeakMap(),pastDueMonthAmountsCache=new WeakMap(),studentSearchCache=new WeakMap();
 
 const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value||0));
@@ -340,7 +340,7 @@ function renderMonths(){
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
   document.getElementById('monthBanner').classList.toggle('summary-compact',selected==='All');
-  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.title='Open a section-wise fee action PDF with monthly dues, student admission numbers and current actions.';imageButton.disabled=!filteredStudents.length;}
+  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.title='Open a compact list of student names and classes for the current filters.';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     const outstandingStudents=students.filter(student=>pastDueTotal(student)>0),visibleSet=new Set(filteredStudents),visible=outstandingStudents.filter(student=>visibleSet.has(student));document.getElementById('summaryText').textContent=`Showing ${visible.length} of ${outstandingStudents.length} students with outstanding SchoolKnot dues (Total Dues: ${summaryMoney(visible.reduce((sum,student)=>sum+pastDueTotal(student),0))})`;
@@ -392,8 +392,11 @@ function applyFilters(){
 }
 function toIsoDate(value){const date=parseDate(value);if(!date)return '';return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 function formatPermissionDisplayDate(value){const date=parseDate(value);return date?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(date):'Set date';}
-function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}cacheCurrentData();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
-function saveManualActionState(student,state,button){dataRequestGeneration++;button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;cacheCurrentData();status('Fee action updated',`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
+function openPermissionActions(student){permissionActionStudent=student;document.getElementById('permissionActionTitle').textContent=safe(student.name)+' · '+safe(student.className);const input=document.getElementById('permissionActionDate');input.value=toIsoDate(student.permissionDate);input.disabled=false;const moveButton=document.getElementById('permissionActionMove');const tier=studentTier(student);moveButton.hidden=!(tier==='STOP'||tier==='SEND');moveButton.textContent=tier==='SEND'?'Move to STOP':'Move to SEND';document.getElementById('permissionActionModal').hidden=false;}
+function closePermissionActions(){document.getElementById('permissionActionModal').hidden=true;permissionActionStudent=null;}
+function savePermissionActionDate(){if(!permissionActionStudent)return;savePermissionDate(permissionActionStudent,document.getElementById('permissionActionDate'));}
+function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}cacheCurrentData();closePermissionActions();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
+function saveManualActionState(student,state,button){dataRequestGeneration++;button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;cacheCurrentData();closePermissionActions();status('Fee action updated',`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
 function setIdCardTolerance(){const type=document.getElementById('toleranceType'),value=document.getElementById('toleranceValue');type.value=studentToleranceType();value.value=type.value==='percentage'?String(studentTolerancePercent()):String(studentTolerance());toggleToleranceUnit();document.getElementById('toleranceModal').hidden=false;}
 function toggleToleranceUnit(){const type=document.getElementById('toleranceType').value,input=document.getElementById('toleranceValue'),unit=document.getElementById('toleranceUnit'),hint=document.getElementById('toleranceHint');input.max=type==='percentage'?'100':'1000000';input.step=type==='percentage'?'0.01':'0.01';unit.textContent=type==='percentage'?'%':'₹';hint.textContent=type==='percentage'?'Compared with this student’s fee payable through today.':'Maximum past-due amount allowed.';}
 function closeTolerance(){document.getElementById('toleranceModal').hidden=true;}
@@ -443,7 +446,7 @@ function createCell(key,student){
   if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=`${safe(student.name)} — ${safe(student.className)||'Class not listed'}`;meta.className='student-meta';meta.textContent='Admission No. '+safe(student.admission);dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>month+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta,dues);}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=safe(last.date);td.append(amount,date);td.title='Latest eligible SchoolKnot receipt across the available payment history.';}else{td.textContent='No receipt';td.title='No eligible SchoolKnot receipt was found in the available payment history.';}}
   else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Taken directly from SchoolKnot’s Past Due report, excluding late-fee heads.';}
-  else if(key==='permissionDate'){const iso=toIsoDate(student.permissionDate),today=toIsoDate(indiaToday()),tomorrow=new Date(indiaToday().getTime());tomorrow.setDate(tomorrow.getDate()+1);const nearEnd=toIsoDate(tomorrow);td.className='permission-cell';if(iso){if(iso<today)td.classList.add('permission-expired');else if(iso<=nearEnd)td.classList.add('permission-near-expiry');else{const afterTomorrow=new Date(indiaToday().getTime());afterTomorrow.setDate(afterTomorrow.getDate()+2);if(iso>toIsoDate(afterTomorrow))td.classList.add('permission-valid');}}const value=document.createElement('span');value.className='permission-date-text';value.textContent=iso?formatPermissionDisplayDate(iso):'ACTION';const input=document.createElement('input');input.type='date';input.className='permission-date-input';input.value=iso;input.setAttribute('aria-label',`Permission valid through for ${safe(student.name)}`);input.title=iso?'Tap to change or clear the permission date':'Choose a permission date';input.onchange=()=>savePermissionDate(student,input);td.append(value,input);}
+  else if(key==='permissionDate'){const iso=toIsoDate(student.permissionDate),today=toIsoDate(indiaToday()),tomorrow=new Date(indiaToday().getTime());tomorrow.setDate(tomorrow.getDate()+1);const nearEnd=toIsoDate(tomorrow);td.className='permission-cell permission-cell-button';if(iso){if(iso<today)td.classList.add('permission-expired');else if(iso<=nearEnd)td.classList.add('permission-near-expiry');else{const afterTomorrow=new Date(indiaToday().getTime());afterTomorrow.setDate(afterTomorrow.getDate()+2);if(iso>toIsoDate(afterTomorrow))td.classList.add('permission-valid');}}const value=document.createElement('span');value.className='permission-date-text';value.textContent=iso?formatPermissionDisplayDate(iso):'ACTION';td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',`Change permission date or action for ${safe(student.name)}`);td.title='Click to set the permission date or move this student between STOP and SEND';td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);}
   else if(key==='actions'){td.className='actions-cell';td.append(buildActions(student));}
   return td;
 }
@@ -480,14 +483,6 @@ function buildActions(student){
   if(father)callFather.onclick=()=>window.location.href=`tel:+${father}`;else callFather.title='No father mobile number in SchoolKnot profile';
   if(mother)callMother.onclick=()=>window.location.href=`tel:+${mother}`;else callMother.title='No mother mobile number in SchoolKnot profile';
   wrap.append(ledger,wa,sms,callFather,callMother);
-  const tier=studentTier(student),noPermission=!permissionIsActive(student);
-  // SEND is a deliberate next step from STOP only. Do not show a dead button
-  // on students who are still within tolerance or have an active permission.
-  if(tier==='STOP'||tier==='SEND'){
-    const next=tier==='STOP'?'SEND':'STOP',move=actionButton('state-action-btn',next,`Move student to ${next}`,'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>');
-    move.onclick=()=>saveManualActionState(student,next,move);wrap.append(move);
-  }
-  if(noPermission||needsNewPermissionDate){const calendar=actionButton('permission-calendar-btn','Permission','Set or renew the permission expiry date before preparing the payment follow-up','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg>');calendar.onclick=()=>{const input=calendar.closest('tr')?.querySelector('td[data-key="permissionDate"] .permission-date-input');if(!input)return;if(typeof input.showPicker==='function')input.showPicker();else input.click();};wrap.append(calendar);}
   return wrap;
 }
 function openLedger(student){
@@ -699,35 +694,25 @@ function renderPaymentAnalytics(report){
 }
 function percentOf(value,total){return total?`${Math.round(100*Number(value||0)/Number(total)).toLocaleString('en-IN')}%`:'0%';}
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
-function listAction(student){if(biometricCardToIssue(student))return 'CARD TO ISSUE';if(permissionToIssueToday(student))return 'PERMISSION TO ISSUE';const tier=studentTier(student),expiry=parseDate(student.permissionDate);if(tier==='PERMISSION_SLIP'&&expiry)return `PERMISSION TILL ${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`;return tier.replace('_',' ');}
-function listMonths(student){const amounts=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(amounts[month]||0)>0).map(month=>`${month.slice(0,3).toUpperCase()} Rs. ${Number(amounts[month]).toLocaleString('en-IN')}`);if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)months.push(`UNDATED Rs. ${Number(amounts[UNSCHEDULED_MONTH]).toLocaleString('en-IN')}`);return months.join('  |  ')||'No monthly due';}
 function pdfAscii(value){return safe(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
-function wrapPdfCell(value,maxChars){const words=safe(value).trim().split(/\s+/).filter(Boolean),lines=[];let line='';words.forEach(word=>{while(word.length>maxChars){if(line){lines.push(line);line='';}lines.push(word.slice(0,maxChars));word=word.slice(maxChars);}const next=line?`${line} ${word}`:word;if(next.length>maxChars&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);return lines.length?lines:[''];}
 function actionPdfText(ops,x,y,value,size=8,bold=false,color='0.16 0.27 0.39'){ops.push(`${color} rg BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${pdfAscii(value)}) Tj ET`);}
 function buildActionPdf(rows,title){
-  const width=842,height=595,left=28,tableWidth=786,monthX=38,nameX=318,actionX=707,totalDue=rows.reduce((sum,row)=>sum+Number(row.due||0),0);
-  const pages=[];let pageOps=[],cursorY=0;
-  function startPage(){pageOps=['1 1 1 rg 0 0 842 595 re f','0.05 0.18 0.31 rg 28 527 786 42 re f'];actionPdfText(pageOps,38,544,title,13,true,'1 1 1');actionPdfText(pageOps,650,544,`${rows.length} students`,9,true,'1 1 1');actionPdfText(pageOps,38,511,`Total due in this list: Rs. ${totalDue.toLocaleString('en-IN')}`,9,true,'0.16 0.27 0.39');pageOps.push('0.90 0.94 0.97 rg 28 478 786 23 re f');actionPdfText(pageOps,monthX,486,'MONTHLY DUES',8,true);actionPdfText(pageOps,nameX,486,'STUDENT / ADMISSION NO.',8,true);actionPdfText(pageOps,actionX,486,'ACTION',8,true);pageOps.push('0.82 0.87 0.92 RG 0.6 w 28 478 m 814 478 l S');cursorY=470;}
-  startPage();
-  let priorSection='';
-  const sectionSummary=section=>{const items=rows.filter(row=>`${row.group||'Other'}  /  ${row.section||'Class not listed'}`===section);return `${items.length} students  |  Rs. ${items.reduce((sum,row)=>sum+Number(row.due||0),0).toLocaleString('en-IN')} due`;};
-  rows.forEach((row,index)=>{
-    const section=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;
-    if(section!==priorSection){
-      if(cursorY-22<32){pages.push(pageOps);startPage();}
-      cursorY-=4;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-16} ${tableWidth} 16 re f`);actionPdfText(pageOps,monthX,cursorY-11,section,8,true,'0.05 0.18 0.31');actionPdfText(pageOps,690,cursorY-11,sectionSummary(section),7.2,true,'0.16 0.27 0.39');cursorY-=18;priorSection=section;
+  const width=842,height=595,margin=24,gap=10,blockWidth=(width-margin*2-gap*2)/3,headerTop=520,headerHeight=17,rowHeight=13,rowsPerColumn=33,perPage=rowsPerColumn*3;
+  const pages=[];
+  for(let start=0;start<rows.length;start+=perPage){
+    const pageRows=rows.slice(start,start+perPage),ops=['1 1 1 rg 0 0 842 595 re f','0.05 0.18 0.31 rg 24 542 794 31 re f'];
+    actionPdfText(ops,34,553,title,11,true,'1 1 1');actionPdfText(ops,745,553,`${rows.length} students`,8,true,'1 1 1');
+    for(let col=0;col<3;col++){
+      const x=margin+col*(blockWidth+gap),nameWidth=blockWidth-75,chunk=pageRows.slice(col*rowsPerColumn,(col+1)*rowsPerColumn);
+      ops.push(`0.90 0.94 0.97 rg ${x} ${headerTop} ${blockWidth} ${headerHeight} re f`);
+      actionPdfText(ops,x+5,headerTop+6,'STUDENT NAME',7,true);actionPdfText(ops,x+nameWidth+10,headerTop+6,'CLASS',7,true);
+      chunk.forEach((row,index)=>{const y=headerTop-11-index*rowHeight,bottom=y-4;if(index%2===1)ops.push(`0.97 0.98 0.99 rg ${x} ${bottom} ${blockWidth} ${rowHeight} re f`);ops.push(`0.86 0.89 0.92 RG 0.35 w ${x} ${bottom} m ${x+blockWidth} ${bottom} l S`);const nameSize=row.name.length>40?6:7.2,classSize=row.className.length>24?5.5:6.5;actionPdfText(ops,x+5,y,row.name,nameSize,false,'0.08 0.17 0.27');actionPdfText(ops,x+nameWidth+10,y,row.className,classSize,false,'0.16 0.27 0.39');});
     }
-    const month=wrapPdfCell(row.month,44),name=wrapPdfCell(`${row.name}  (#${row.admission||'N/A'})`,55),action=wrapPdfCell(row.action,20),lineCount=Math.max(month.length,name.length,action.length),rowHeight=lineCount*9+7;
-    if(cursorY-rowHeight<30){pages.push(pageOps);startPage();priorSection='';const sectionTitle=`${row.group||'Other'}  /  ${row.section||'Class not listed'}`;pageOps.push(`0.87 0.92 0.96 rg ${left} ${cursorY-16} ${tableWidth} 16 re f`);actionPdfText(pageOps,monthX,cursorY-11,sectionTitle,8,true,'0.05 0.18 0.31');actionPdfText(pageOps,690,cursorY-11,sectionSummary(sectionTitle),7.2,true,'0.16 0.27 0.39');cursorY-=18;priorSection=sectionTitle;}
-    const bottom=cursorY-rowHeight;
-    if(index%2===1)pageOps.push(`0.97 0.98 0.99 rg ${left} ${bottom} ${tableWidth} ${rowHeight} re f`);
-    pageOps.push(`0.84 0.88 0.92 RG 0.45 w ${left} ${bottom} m ${left+tableWidth} ${bottom} l S`);
-    for(let line=0;line<lineCount;line++){const y=cursorY-11-line*9;if(month[line])actionPdfText(pageOps,monthX,y,month[line],7.5);if(name[line])actionPdfText(pageOps,nameX,y,name[line],8,false,'0.08 0.17 0.27');if(action[line])actionPdfText(pageOps,actionX,y,action[line],7.5,true,row.action==='STOP'?'0.75 0.12 0.24':row.action==='SEND'?'0.80 0.35 0.02':'0.08 0.36 0.65');}
-    cursorY=bottom;
-  });
-  pages.push(pageOps);
+    pages.push(ops);
+  }
+  if(!pages.length)pages.push(['1 1 1 rg 0 0 842 595 re f']);
   const pageIds=pages.map((_,index)=>6+index*2);
-  pages.forEach((ops,index)=>actionPdfText(ops,width/2-25,16,`Page ${index+1} of ${pages.length}`,7,false,'0.35 0.43 0.52'));
+  pages.forEach((ops,index)=>actionPdfText(ops,width/2-24,14,`Page ${index+1} of ${pages.length}`,7,false,'0.35 0.43 0.52'));
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
@@ -746,13 +731,11 @@ function openActionImage(){
   try{
     const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
     const groupOrder=new Map(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].map((name,index)=>[name,index]));
-    const taskFilterActive=['feeStatus','dueFilter','paidFilter','permissionFilter'].some(id=>{const value=document.getElementById(id)?.value;return value&&value!=='ALL';});
-    const pdfStudents=taskFilterActive?filteredStudents:filteredStudents.filter(student=>pastDueTotal(student)>0);
-    const rows=pdfStudents.map(student=>({month:listMonths(student),name:safe(student.name),admission:safe(student.admission),action:listAction(student),due:pastDueTotal(student),group:displayGroup(student.group),section:safe(student.className)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.section.localeCompare(b.section,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
-    if(!rows.length){status('No dues in this list','No students with outstanding dues match the current selection.');return;}
+    const rows=filteredStudents.map(student=>({name:safe(student.name),className:safe(student.className)||'Class not listed',group:displayGroup(student.group)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.className.localeCompare(b.className,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+    if(!rows.length){status('No students in this list','Change the filters to include students first.');return;}
     const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
     const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;
-    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Fee action list PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} students · section-wise monthly dues and amounts, admission numbers, and next action. Download to print or share.`);}
+    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Student name and class PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} filtered students · names and classes only. Download to print or share.`);}
     else{const link=document.createElement('a');link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered student list was saved as a multi-page PDF.');}
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
   }catch(error){if(viewer&&!viewer.closed)viewer.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
