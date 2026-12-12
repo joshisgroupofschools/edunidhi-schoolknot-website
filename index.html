@@ -472,6 +472,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </style>
   <style id="compact-student-table-r49">
     @media (min-width:701px){
+      main{width:calc(100% - 40px);margin:14px auto 0;padding-bottom:20px}
       .table-scroll>table{min-width:1280px}
       th[data-key="student"]{width:38%;text-align:left}
       th[data-key="lastPaid"]{width:10%;text-align:right}
@@ -479,25 +480,33 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       th[data-key="permissionDate"]{width:14%;text-align:center}
       th[data-key="actions"]{width:27%;text-align:center}
       td[data-key="student"]{vertical-align:middle}
-      td[data-key="student"] .student-name{font-size:14px;line-height:1.2}
-      td[data-key="student"] .student-meta{font-size:11px;line-height:1.25}
-      td[data-key="student"] .dues-line{margin-top:2px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
-      #studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(7,46px);justify-content:center;align-items:stretch;gap:4px;width:100%;white-space:normal}
-      #studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:46px;min-width:0;height:40px;min-height:40px;padding:2px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:7px}
-      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:7px;line-height:1;white-space:nowrap}
-      #studentRows>tr>td[data-key="actions"] .actions button svg{width:16px;height:16px}
+      th{padding-top:6px;padding-bottom:6px}
+      td{height:auto;padding-top:4px;padding-bottom:4px}
+      td[data-key="student"] .student-name{font-size:12px;line-height:1.15}
+      td[data-key="student"] .student-meta{font-size:9px;line-height:1.15}
+      td[data-key="student"] .dues-line{margin-top:1px;font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+      td[data-key="lastPaid"] strong{font-size:12px}
+      td[data-key="dueTillDate"]{font-size:13px}
+      td[data-key="permissionDate"] .permission-date-text{font-size:12px}
+      #studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(7,44px);justify-content:center;align-items:center;gap:3px;width:100%;white-space:normal}
+      #studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:44px;min-width:0;height:33px;min-height:33px;padding:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:5px}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:6px;line-height:1;white-space:nowrap}
+      #studentRows>tr>td[data-key="actions"] .actions button svg{width:14px;height:14px}
       #studentRows>tr>td[data-key="actions"]{padding-left:5px;padding-right:5px}
       td,th{padding-top:7px;padding-bottom:7px}
     }
     @media (max-width:700px){
-      #studentRows>tr>td[data-key="student"]{padding:8px 9px}
-      #studentRows>tr>td[data-key="student"] .student-name{font-size:13px;line-height:1.25}
-      #studentRows>tr>td[data-key="student"] .student-meta{font-size:10px;line-height:1.25}
-      #studentRows>tr>td[data-key="student"] .dues-line{margin-top:2px;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+      main{width:calc(100% - 12px);margin:6px auto 0;padding-bottom:12px}
+      .notice{margin:5px 0;padding:6px 8px;font-size:11px}
+      #studentRows>tr>td[data-key="student"]{padding:6px 8px}
+      #studentRows>tr>td[data-key="student"] .student-name{font-size:12px;line-height:1.2}
+      #studentRows>tr>td[data-key="student"] .student-meta{font-size:9px;line-height:1.15}
+      #studentRows>tr>td[data-key="student"] .dues-line{margin-top:1px;font-size:9px;line-height:1.25;overflow-wrap:anywhere}
+      #studentRows>tr>td[data-key="lastPaid"],#studentRows>tr>td[data-key="dueTillDate"],#studentRows>tr>td[data-key="permissionDate"]{min-height:58px!important;padding:5px 4px!important}
       #studentRows>tr>td[data-key="actions"] .actions{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important;width:100%;justify-content:stretch}
-      #studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%!important;min-width:0;height:38px!important;min-height:38px!important;padding:2px 0!important;gap:1px!important}
-      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:clamp(6px,1.8vw,8px)!important;line-height:1;white-space:nowrap}
-      #studentRows>tr>td[data-key="actions"] .actions button svg{width:17px;height:17px}
+      #studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%!important;min-width:0;height:32px!important;min-height:32px!important;padding:1px 0!important;gap:0!important}
+      #studentRows>tr>td[data-key="actions"] .actions button span{font-size:clamp(5px,1.7vw,7px)!important;line-height:1;white-space:nowrap}
+      #studentRows>tr>td[data-key="actions"] .actions button svg{width:15px;height:15px}
       #studentRows>tr>td[data-key="actions"] .actions button.state-action-btn,#studentRows>tr>td[data-key="actions"] .actions button.permission-calendar-btn{grid-row:1!important;grid-column:auto!important}
     }
   </style>
@@ -588,6 +597,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261212-compact-table-r50"></script>
+  <script src="app.js?v=20261212-compact-table-r51"></script>
 </body>
 </html>
