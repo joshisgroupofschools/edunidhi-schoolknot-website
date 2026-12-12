@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r32';
+const APP_BUILD='2026-12-12-r33';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -653,17 +653,21 @@ function renderPaymentAnalytics(report){
   if(matched&&late){
     const histogram=timing.lateDaysHistogram&&typeof timing.lateDaysHistogram==='object'?timing.lateDaysHistogram:{};
     const delays=Object.entries(histogram).map(([day,count])=>({day:Number(day),count:Number(count)})).filter(item=>Number.isInteger(item.day)&&item.day>0&&item.count>0);
-    const maximumDelay=delays.reduce((max,item)=>Math.max(max,item.day),0),widths=[];
-    for(let width=10;width<maximumDelay;width+=5)widths.push(width);
-    widths.push(Math.max(10,maximumDelay));
-    let lateRanges=[],selectedWidth=widths[0]||10;
+    const widths=[];
+    for(let width=10;width<=45;width+=5)widths.push(width);
+    let selectedWidth=45;
     for(const width of widths){
       const grouped=new Map();
-      delays.forEach(item=>{const index=Math.floor((item.day-1)/width),start=index*width+1,end=start+width-1;const bucket=grouped.get(index)||{start,end,count:0};bucket.count+=item.count;grouped.set(index,bucket);});
-      const ranges=Array.from(grouped.values()).sort((a,b)=>a.start-b.start);
-      if(ranges.length&&ranges.every(item=>100*item.count/late>=10-1e-9)){lateRanges=ranges.map(item=>({...item,label:`${item.start}–${item.end} days`}));selectedWidth=width;break;}
+      delays.filter(item=>item.day<=90).forEach(item=>{const index=Math.floor((item.day-1)/width),start=index*width+1,end=start+width-1;const bucket=grouped.get(index)||{start,end,count:0};bucket.count+=item.count;grouped.set(index,bucket);});
+      const populated=Array.from(grouped.values()).sort((a,b)=>a.start-b.start).filter(item=>item.count>0).slice(0,3);
+      if(populated.length&&populated.every(item=>100*item.count/late>=10-1e-9)){selectedWidth=width;break;}
     }
-    if(lateRanges.length)renderBars('How long after the due date were late payments made?',lateRanges,item=>item.label,{getValue:item=>100*item.count/late,shareScale:true,unit:'%',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,bottomLabel:(value,item)=>`${item.count.toLocaleString('en-IN')} payment allocations`,topNote:`Uniform ${selectedWidth}-day ranges were selected so every displayed range contains at least 10% of late matched allocations. Percentages use ${late.toLocaleString('en-IN')} late allocations.`});
+    if(!delays.some(item=>item.day<=90))selectedWidth=10;
+    const grouped=new Map(),over90=delays.filter(item=>item.day>90).reduce((sum,item)=>sum+item.count,0);
+    delays.filter(item=>item.day<=90).forEach(item=>{const index=Math.floor((item.day-1)/selectedWidth),start=index*selectedWidth+1,end=start+selectedWidth-1;const bucket=grouped.get(index)||{start,end,count:0};bucket.count+=item.count;grouped.set(index,bucket);});
+    const lateRanges=Array.from(grouped.values()).sort((a,b)=>a.start-b.start).filter(item=>item.count>0).map(item=>({...item,label:`${item.start}–${item.end} days`}));
+    if(over90)lateRanges.push({label:'Over 90 days',count:over90});
+    if(lateRanges.length)renderBars('How long after the due date were late payments made?',lateRanges,item=>item.label,{getValue:item=>100*item.count/late,shareScale:true,unit:'%',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:(value,item)=>{const pct=100*item.count/late;return pct>=10-1e-9?`${pct.toLocaleString('en-IN',{maximumFractionDigits:1})}%`:'Under 10%';},bottomLabel:(value,item)=>`${item.count.toLocaleString('en-IN')} payment allocations`,topNote:`Uniform ${selectedWidth}-day ranges are used through 90 days. The first three populated ranges determine the width; smaller shares show their count as “Under 10%.” Payments after 90 days are grouped separately. Percentages use ${late.toLocaleString('en-IN')} late matched allocations.`});
   }
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
   const dueMonths=asList(report.monthlyDues).filter(item=>item&&/^\d{4}-\d{2}$/.test(String(item.month||''))).map(item=>({...item,label:monthLabel(item),students:Number(item.outstandingStudents||0)}));
