@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r34';
+const APP_BUILD='2026-12-12-r35';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -656,14 +656,11 @@ function renderPaymentAnalytics(report){
     const countLateBetween=(first,last)=>delays.filter(item=>item.day>=first&&item.day<=last).reduce((sum,item)=>sum+item.count,0);
     const timingRows=[
       {label:'On or before due date',count:early+onTime},
-      {label:'1–10 days late',count:countLateBetween(1,10)},
-      {label:'11–20 days late',count:countLateBetween(11,20)},
-      {label:'21–30 days late',count:countLateBetween(21,30)},
-      {label:'31–60 days late',count:countLateBetween(31,60)},
-      {label:'61–90 days late',count:countLateBetween(61,90)},
-      {label:'Over 90 days late',count:delays.filter(item=>item.day>90).reduce((sum,item)=>sum+item.count,0)}
+      {label:'After due date through 1 month (1–30 days)',count:countLateBetween(1,30)},
+      {label:'Over 1 month through 2 months (31–60 days)',count:countLateBetween(31,60)},
+      {label:'Over 2 months (61+ days)',count:delays.filter(item=>item.day>60).reduce((sum,item)=>sum+item.count,0)}
     ];
-    renderBars('When were payments made relative to fee due dates?',timingRows,item=>item.label,{getValue:item=>100*item.count/matched,shareScale:true,unit:'%',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:(value,item)=>{const pct=100*item.count/matched;return pct>=10-1e-9?`${pct.toLocaleString('en-IN',{maximumFractionDigits:1})}%`:'Under 10%';},bottomLabel:(value,item)=>`${item.count.toLocaleString('en-IN')} payment allocations`,topNote:`“On or before” includes early and due-date payments. Late ranges use days after the official due date; percentages are out of all ${matched.toLocaleString('en-IN')} matched allocations, so the counts reconcile to the matched total. Payments more than 90 days late are shown separately.`});
+    renderBars('When were payments made relative to fee due dates?',timingRows,item=>item.label,{getValue:item=>100*item.count/matched,shareScale:true,unit:'%',formatter:value=>`${value.toLocaleString('en-IN',{maximumFractionDigits:1})}%`,valueLabel:(value,item)=>{const pct=100*item.count/matched;return pct>=10-1e-9?`${pct.toLocaleString('en-IN',{maximumFractionDigits:1})}%`:'Under 10%';},bottomLabel:(value,item)=>`${item.count.toLocaleString('en-IN')} payment allocations`,topNote:`“On or before” includes early and due-date payments. Late ranges are measured from the official due date. Counts and percentages use all ${matched.toLocaleString('en-IN')} matched allocations; the four groups add up to that total.`});
   }
   const monthLabel=item=>{const parts=String(item.month||'').split('-');return parts.length===2?new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):safe(item.month);};
   const dueMonths=asList(report.monthlyDues).filter(item=>item&&/^\d{4}-\d{2}$/.test(String(item.month||''))).map(item=>({...item,label:monthLabel(item),students:Number(item.outstandingStudents||0)}));
