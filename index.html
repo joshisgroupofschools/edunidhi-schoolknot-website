@@ -478,12 +478,20 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .analytics-comparison-track{height:8px;overflow:hidden;border-radius:99px;background:#e3eaf1}
     .analytics-comparison-track i{display:block;height:100%;border-radius:inherit}
     .analytics-comparison-values{display:grid;gap:2px;text-align:right;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .analytics-cohort-summary{margin:0 0 12px;padding:12px;border:1px solid #c9e5d8;border-radius:9px;background:#f2fbf6;color:#173b31}
+    .analytics-cohort-summary>strong{display:block;margin-bottom:8px;font-size:13px}
+    .analytics-cohort-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .analytics-cohort-cards article{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid #d8e7df;border-radius:7px;background:#fff}
+    .analytics-cohort-cards b{font-size:19px;font-variant-numeric:tabular-nums}
+    .analytics-cohort-cards span,.analytics-cohort-breakdown{font-size:11px;color:#526b63}
+    .analytics-cohort-breakdown{margin-top:7px}
+    .analytics-cohort-breakdown p{margin:3px 0}
     .analytics-month-filter .analytics-group-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));width:100%;gap:8px 12px}
     .analytics-month-filter .analytics-group-choices label{white-space:normal}
     .analytics-month-hint{width:100%;margin-top:2px;color:#61758c;font-size:12px;line-height:1.4}
     .analytics-apply-months{margin-left:auto;background:#0a3150;color:#fff;border-color:#0a3150;font-weight:800}
     .analytics-apply-months:disabled{opacity:.55}
-    @media(max-width:700px){.analytics-month-filter .analytics-group-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+    @media(max-width:700px){.analytics-cohort-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.analytics-cohort-cards article{padding:7px 6px}.analytics-cohort-cards b{font-size:16px}.analytics-cohort-cards span{font-size:9px}.analytics-month-filter .analytics-group-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
     @media(max-width:700px){.analytics-comparison-row{grid-template-columns:minmax(64px,82px) minmax(28px,1fr) minmax(88px,112px);gap:5px;padding:7px 6px}.analytics-comparison-track{height:7px}.analytics-comparison-values{font-size:9px}}
   </style>
 </head>
@@ -548,6 +556,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261212-analytics-filters-r45"></script>
+  <script src="app.js?v=20261212-analytics-filters-r46"></script>
 </body>
 </html>
