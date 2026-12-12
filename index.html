@@ -523,6 +523,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .permission-action-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
     .permission-action-buttons button{min-height:38px;padding:7px 12px;border:1px solid #cbd7e5;border-radius:7px;background:#f7fafc;color:var(--ink);font:inherit;font-weight:700}
     .permission-action-buttons #permissionActionIssueCard{background:#eaf8f0;color:#087443;border-color:#a9dfc1}
+    .permission-action-buttons #permissionActionSlipIssued{background:#eaf8f0;color:#087443;border-color:#a9dfc1}
     .permission-action-buttons .permission-move-button{background:#fff7e7;color:#805200;border-color:#ecd79d}
     @media(max-width:700px){#studentRows>tr>td[data-key="actions"] .actions{grid-template-columns:repeat(5,minmax(0,1fr))!important}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:clamp(6px,1.8vw,8px)!important}}
   </style>
@@ -592,7 +593,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>
   </div>
   <div id="permissionActionModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="permissionActionHeading" onclick="if(event.target===this)closePermissionActions()">
-    <section class="dialog permission-action-dialog"><div class="dialog-head"><div><div id="permissionActionHeading" class="dialog-title">Permission / action</div><div id="permissionActionTitle" class="dialog-sub"></div></div><button class="close" type="button" onclick="closePermissionActions()" aria-label="Close permission options">&times;</button></div><div class="ledger-list"><label for="permissionActionDate">Permission valid till</label><input id="permissionActionDate" type="date" class="permission-action-date"><div class="permission-action-buttons"><button type="button" onclick="savePermissionActionDate()">Save date</button><button id="permissionActionIssueCard" type="button" onclick="saveManualActionState(permissionActionStudent,this.dataset.state,this)" hidden>ISSUE CARD</button><button id="permissionActionMove" type="button" class="permission-move-button" onclick="saveManualActionState(permissionActionStudent,this.dataset.state,this)" hidden>STOP</button></div></div></section>
+    <section class="dialog permission-action-dialog"><div class="dialog-head"><div><div id="permissionActionHeading" class="dialog-title">Permission / action</div><div id="permissionActionTitle" class="dialog-sub"></div></div><button class="close" type="button" onclick="closePermissionActions()" aria-label="Close permission options">&times;</button></div><div class="ledger-list"><label for="permissionActionDate">Permission valid till</label><input id="permissionActionDate" type="date" class="permission-action-date"><div class="permission-action-buttons"><button type="button" onclick="savePermissionActionDate()">Save date</button><button id="permissionActionIssueCard" type="button" onclick="saveManualActionState(permissionActionStudent,this.dataset.state,this)" hidden>ISSUE CARD</button><button id="permissionActionSlipIssued" type="button" onclick="savePermissionWorkIssued(permissionActionStudent,this)" hidden>SLIP ISSUED</button><button id="permissionActionCollectCard" type="button" class="permission-move-button" onclick="saveManualActionState(permissionActionStudent,'CARD_COLLECTED',this)" hidden>COLLECT BACK CARD</button><button id="permissionActionMove" type="button" class="permission-move-button" onclick="saveManualActionState(permissionActionStudent,this.dataset.state,this)" hidden>STOP</button></div></div></section>
   </div>
   <div id="loginAuditModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="loginAuditTitle" onclick="if(event.target===this)closeLoginAudit()">
     <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Recent successful sign-ins, newest first.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
@@ -616,6 +617,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261212-card-filter-labels-r60"></script>
+  <script src="app.js?v=20261212-seven-day-work-r61"></script>
 </body>
 </html>
