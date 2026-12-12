@@ -1,6 +1,6 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r41';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
+const APP_BUILD='2026-12-12-r42';
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsFeeStatus='ALL',paymentAnalyticsMonth='ALL';
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
@@ -578,7 +578,7 @@ async function openPaymentAnalytics(){
   const modal=document.getElementById('paymentAnalyticsModal'),body=document.getElementById('paymentAnalyticsBody'),button=document.getElementById('paymentAnalyticsButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view payment analytics.',true);return;}
   const requestId=++paymentAnalyticsRequest;button.disabled=true;modal.hidden=false;
-  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v7-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}`;
+  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v8-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}-${paymentAnalyticsFeeStatus}-${paymentAnalyticsMonth}`;
   let cached=null,serverLoaded=false;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
   if(cached?.report){renderPaymentAnalytics(cached.report);prependAnalyticsStatus(body,'Refreshing the selected groups in the background…');}
@@ -592,7 +592,7 @@ async function openPaymentAnalytics(){
     cached=saved;renderPaymentAnalytics(saved.report);prependAnalyticsStatus(body,`Showing the saved report from ${saved.savedAt?indiaDateTime(saved.savedAt):'this device'} while checking for newer verified receipt data.`);
   }).catch(()=>{});
   try{
-    const result=await callApi('paymentAnalytics',{groups:groupKey});if(!result.ok)throw new Error(result.error||'Payment analytics could not be loaded.');
+    const result=await callApi('paymentAnalytics',{groups:groupKey,feeStatus:paymentAnalyticsFeeStatus,month:paymentAnalyticsMonth});if(!result.ok)throw new Error(result.error||'Payment analytics could not be loaded.');
     if(requestId!==paymentAnalyticsRequest)return;serverLoaded=true;
     const report=result.data||{},saved={savedAt:new Date().toISOString(),report};writeDeviceCache(saved,cacheKey);try{localStorage.setItem(cacheKey,JSON.stringify(saved));}catch(e){}renderPaymentAnalytics(report);
   }catch(error){const message=safe(error.message||'Payment analytics could not be loaded.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}if(requestId!==paymentAnalyticsRequest)return;if(cached?.report){renderPaymentAnalytics(cached.report);prependAnalyticsStatus(body,`Could not refresh the saved report: ${message}`,true);}else{body.replaceChildren();const failure=document.createElement('p');failure.className='analytics-error';failure.textContent=message;body.append(failure);}}
@@ -601,6 +601,7 @@ async function openPaymentAnalytics(){
 function prependAnalyticsStatus(body,message,warning=false){const note=document.createElement('p');note.className=`analytics-refresh-status${warning?' is-warning':''}`;note.textContent=message;body.prepend(note);}
 let paymentAnalyticsRefreshTimer=null;
 function changePaymentAnalyticsGroups(){if(currentAccessGroup()!=='All Groups')return;const checks=Array.from(document.querySelectorAll('[data-analytics-group]')),all=document.getElementById('analyticsAllGroups'),selected=checks.filter(input=>input.checked).map(input=>input.value);if(all?.checked||selected.length===5||selected.length===0){paymentAnalyticsSelectedGroups=[];if(!selected.length&&all)all.checked=true;}else paymentAnalyticsSelectedGroups=selected;clearTimeout(paymentAnalyticsRefreshTimer);paymentAnalyticsRefreshTimer=setTimeout(()=>openPaymentAnalytics(),120);}
+function changePaymentAnalyticsFilter(){const fee=document.getElementById('analyticsFeeStatus'),month=document.getElementById('analyticsMonth');if(fee)paymentAnalyticsFeeStatus=fee.value||'ALL';if(month)paymentAnalyticsMonth=month.value||'ALL';clearTimeout(paymentAnalyticsRefreshTimer);paymentAnalyticsRefreshTimer=setTimeout(()=>openPaymentAnalytics(),120);}
 function renderPaymentAnalytics(report){
   const body=document.getElementById('paymentAnalyticsBody');body.replaceChildren();try{report=report&&typeof report==='object'?report:{};const asList=value=>Array.isArray(value)?value:[];
   const groupBox=document.createElement('section');groupBox.className='analytics-group-filter';const groupTitle=document.createElement('strong');groupTitle.textContent='Groups included';groupBox.append(groupTitle);
@@ -610,6 +611,14 @@ function renderPaymentAnalytics(report){
   ['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].forEach(group=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=group;input.dataset.analyticsGroup='true';input.checked=!paymentAnalyticsSelectedGroups.length||paymentAnalyticsSelectedGroups.includes(group);label.append(input,document.createTextNode(group));choices.append(label);});
   allInput.onchange=()=>{document.querySelectorAll('[data-analytics-group]').forEach(input=>input.checked=allInput.checked);changePaymentAnalyticsGroups();};choices.querySelectorAll('[data-analytics-group]').forEach(input=>input.onchange=()=>{const checked=choices.querySelectorAll('[data-analytics-group]:checked');allInput.checked=checked.length===5;changePaymentAnalyticsGroups();});}
   groupBox.append(choices);body.append(groupBox);
+  const filters=document.createElement('section');filters.className='analytics-filter-row';
+  const feeLabel=document.createElement('label');feeLabel.textContent='Fee status';const feeSelect=document.createElement('select');feeSelect.id='analyticsFeeStatus';
+  [['All fee statuses','ALL'],['Biometric card','ID_CARD'],['Permission slip','PERMISSION_SLIP'],['STOP','STOP'],['SEND','SEND'],['No biometric card','NO_BIOMETRIC_CARD']].forEach(([label,value])=>feeSelect.add(new Option(label,value)));
+  feeSelect.value=paymentAnalyticsFeeStatus;feeSelect.onchange=changePaymentAnalyticsFilter;feeLabel.append(feeSelect);
+  const monthFilterLabel=document.createElement('label');monthFilterLabel.textContent='Month';const monthSelect=document.createElement('select');monthSelect.id='analyticsMonth';monthSelect.add(new Option('All months','ALL'));
+  const availableMonths=new Map();asList(report.monthlyDues).forEach(item=>{const raw=String(item?.month||'');if(/^\d{4}-\d{2}$/.test(raw)){const month=Number(raw.slice(5));const name=['January','February','March','April','May','June','July','August','September','October','November','December'][month-1];if(name)availableMonths.set(name.toUpperCase(),`${name} ${raw.slice(0,4)}`);}});
+  [...availableMonths.entries()].forEach(([value,label])=>monthSelect.add(new Option(label,value)));monthSelect.add(new Option('Undated dues','UNSCHEDULED'));
+  monthSelect.value=paymentAnalyticsMonth;monthSelect.onchange=changePaymentAnalyticsFilter;monthFilterLabel.append(monthSelect);filters.append(feeLabel,monthFilterLabel);body.append(filters);
   const note=document.createElement('p');note.className='analytics-note';const calculationTime=Number(report.computationMs)>0?` Report prepared in ${(Number(report.computationMs)/1000).toFixed(1)} seconds${report.servedFromCache?' (saved calculation)':''}.`:'';note.textContent=`Current academic year · latest verified update ${report.dataAsOf?indiaDateTime(report.dataAsOf):'date unavailable'}.${calculationTime} The school-group chart counts students with no dues through today or dues within the configured biometric-card tolerance. Receipt charts count eligible transactions; due charts count students. Cancelled and pending receipts are excluded.`;body.append(note);
   const check=document.createElement('p');check.className='analytics-check';check.textContent='✓ Receipt records reconcile with the SchoolKnot Fee Collection Report.';body.append(check);
   const section=(title)=>{const el=document.createElement('section');el.className='analytics-section';const heading=document.createElement('h3');heading.textContent=title;el.append(heading);body.append(el);return el;};
