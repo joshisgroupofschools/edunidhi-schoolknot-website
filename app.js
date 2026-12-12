@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-12-r37';
+const APP_BUILD='2026-12-12-r38';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -622,6 +622,7 @@ function renderPaymentAnalytics(report){
     timingNote.textContent=`For academic year 2026–27, each SchoolKnot receipt fee-head allocation is matched to its official fee-term due date. The percentages use ${matched.toLocaleString('en-IN')} matched allocations: “paid by” means paid on or before the due date; “paid after” means later. Average delay is total days late divided by late allocations. A receipt can have several fee-head allocations, and partial payments count separately, so these are payment allocations—not unique students or parents.${report.monthlyAllocationComplete===false?' Older or unmatched allocations are excluded.':''}`;timingPanel.append(timingNote);
     const timingGrid=document.createElement('div');timingGrid.className='analytics-timing-grid';
     const timingComparisons=asList(report.comparisonSeries);
+    if(timingComparisons.length)timingNote.textContent=timingNote.textContent.replace('The percentages use '+matched.toLocaleString('en-IN')+' matched allocations:','Comparison percentages use each group\'s own matched allocations; the combined selection has '+matched.toLocaleString('en-IN')+' matched allocations:');
     const comparisonTimingValue=(cohort,key)=>{const pt=cohort.paymentTiming||{},n=Number(pt.matchedAllocations||0),lateCount=Number(pt.late||0);if(key==='lateAverage')return lateCount?(Number(pt.lateDaysTotal||0)/lateCount).toLocaleString('en-IN',{maximumFractionDigits:1})+' days':'No late payments';const count=key==='paidBy'?Number(pt.early||0)+Number(pt.onTime||0):lateCount;return n?(100*count/n).toLocaleString('en-IN',{maximumFractionDigits:1})+'%':'No matched allocations';};
     const comparableCard=(key,overall)=>timingComparisons.length?timingComparisons.map(cohort=>cohort.label+': '+comparisonTimingValue(cohort,key)).join(' | '):overall;
     const timingCards=[
