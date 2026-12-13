@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-13-r55';
+const APP_BUILD='2026-12-13-r56';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -607,7 +607,7 @@ async function openPaymentAnalytics(){
   const modal=document.getElementById('paymentAnalyticsModal'),body=document.getElementById('paymentAnalyticsBody'),button=document.getElementById('paymentAnalyticsButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view payment analytics.',true);return;}
   const requestId=++paymentAnalyticsRequest;button.disabled=true;modal.hidden=false;
-  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',monthKey=paymentAnalyticsSelectedMonths.length?paymentAnalyticsSelectedMonths.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v13-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}-${monthKey}`;
+  const accessGroup=currentAccessGroup(),groupKey=accessGroup!=='All Groups'?accessGroup:paymentAnalyticsSelectedGroups.length?paymentAnalyticsSelectedGroups.slice().sort().join('|'):'ALL',monthKey=paymentAnalyticsSelectedMonths.length?paymentAnalyticsSelectedMonths.slice().sort().join('|'):'ALL',cacheKey=`edunidhi-payment-analytics-v14-${accessGroup.replace(/[^A-Za-z0-9_-]/g,'_')}-${groupKey}-${monthKey}`;
   let cached=null,serverLoaded=false;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
   if(cached?.report){renderPaymentAnalytics(cached.report);prependAnalyticsStatus(body,'Refreshing the selected groups in the background…');}
@@ -653,15 +653,15 @@ function renderPaymentAnalytics(report){
   if(collection){
     const panel=section('Fees due through today · collected and still outstanding');
     const explanation=document.createElement('p');explanation.className='analytics-note';
-    explanation.textContent='Current academic year, excluding late fees. The SchoolKnot balance is the unpaid amount for fee terms due on or before today. Matched payments are verified receipt allocations for those terms, paid by today. The tracked total adds those two amounts. If some receipt allocations cannot be matched, their paid amounts are excluded and no overall collection percentage is shown.';
+    explanation.textContent='Current academic year, excluding late fees. The unpaid balance is the exact SchoolKnot amount for fee terms due on or before today. Matched payments are verified receipt allocations for those terms, paid by today. A total and collection rate are shown only when all relevant payment allocations match; otherwise, the matched payment subtotal and SchoolKnot balance are shown separately.';
     panel.append(explanation);
     const grid=document.createElement('div');grid.className='analytics-collection-grid';
     const cohorts=asList(report.comparisonSeries);
     const cardSpecs=[
-      {key:'expectedCents',title:'Tracked fees due through today',tone:'green',detail:c=>c.allocationComplete?'Matched payments + SchoolKnot balance':'Matched payments + SchoolKnot balance; unmatched payments may be missing'},
-      {key:'receivedCents',title:'Matched payments received',tone:'blue',detail:c=>c.allocationComplete?`${Math.round(Number(c.collectionPercent||0))}% of tracked fees · ${Number(c.matchedAllocations||0).toLocaleString('en-IN')} matched allocations`:`${Number(c.matchedAllocations||0).toLocaleString('en-IN')} matched allocations · partial total; rate hidden`},
-      {key:'outstandingCents',title:'Still unpaid in SchoolKnot',tone:'amber',detail:c=>c.allocationComplete?`${Math.round(Number(c.outstandingPercent||0))}% of tracked fees · ${Number(c.studentsWithOutstanding||0).toLocaleString('en-IN')} students`:`${Number(c.studentsWithOutstanding||0).toLocaleString('en-IN')} students · exact SchoolKnot balance; rate unavailable`},
-      {key:'uniqueStudents',title:'Unique students with fees due',tone:'violet',detail:c=>`${Number(c.studentsWithOutstanding||0).toLocaleString('en-IN')} still have an outstanding balance`}
+      {key:'expectedCents',title:'Total fees due through today',tone:'green',detail:c=>c.allocationComplete?`${Number(c.uniqueStudents||0).toLocaleString('en-IN')} unique students · collected + outstanding`:'Not verified because some receipt amounts could not be matched'},
+      {key:'receivedCents',title:'Matched fee payments through today',tone:'blue',detail:c=>c.allocationComplete?`${Math.round(Number(c.collectionPercent||0))}% of total fees due`:'Verified matched amount only; some receipt amounts are unmatched'},
+      {key:'outstandingCents',title:'Still unpaid in SchoolKnot',tone:'amber',detail:c=>c.allocationComplete?`${Math.round(Number(c.outstandingPercent||0))}% of total · ${Number(c.studentsWithOutstanding||0).toLocaleString('en-IN')} students`:`Exact SchoolKnot balance · ${Number(c.studentsWithOutstanding||0).toLocaleString('en-IN')} students`},
+      {key:'collectionPercent',title:'Collection rate through today',tone:'violet',detail:c=>c.allocationComplete?`${summaryMoney(Number(c.receivedCents||0)/100)} collected out of ${summaryMoney(Number(c.expectedCents||0)/100)} due`:'Cannot calculate reliably until all receipt allocations are matched'}
     ];
     cardSpecs.forEach(spec=>{
       const card=document.createElement('article');card.className=`analytics-collection-card analytics-collection-${spec.tone}`;
@@ -675,10 +675,10 @@ function renderPaymentAnalytics(report){
         const line=document.createElement('div');line.className='analytics-collection-value';
         const name=document.createElement('small');name.textContent=cohorts.length?cohort.label:'';
         const amount=document.createElement('strong');
-        if(spec.key==='expectedCents')amount.textContent=summaryMoney(Number(metric.expectedCents||0)/100);
+        if(spec.key==='expectedCents')amount.textContent=complete?summaryMoney(Number(metric.expectedCents||0)/100):'Not verified';
         else if(spec.key==='receivedCents')amount.textContent=summaryMoney(Number(metric.receivedCents||0)/100);
         else if(spec.key==='outstandingCents')amount.textContent=summaryMoney(Number(metric.outstandingCents||0)/100);
-        else amount.textContent=Number(metric.uniqueStudents||0).toLocaleString('en-IN');
+        else amount.textContent=complete?`${Math.round(Number(metric.collectionPercent||0))}%`:'Not verified';
         const detail=document.createElement('span');detail.textContent=spec.detail(metric);
         line.append(name,amount,detail);card.append(line);
       });
