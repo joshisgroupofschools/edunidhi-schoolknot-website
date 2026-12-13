@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-13-r61';
+const APP_BUILD='2026-12-13-r62';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -492,7 +492,7 @@ function createCell(key,student){
 }
 function reminderText(student){
   const pendingRange=pendingMonthRange(student);
-  if(permissionExpiredUpTo2NoPayment(student)||permissionExpired3PlusNoPayment(student)){const records=permissionRecords(student),dates=records.map(item=>formatPermissionDisplayDate(item.date)),count=records.length,permissionText=count===1?'1 permission':'permissions';return `Dear Parent, despite ${count} ${permissionText} with payment deadlines on ${dates.join(', ')}, we have not received any payment. Your ward’s fees of ${money(pastDueTotal(student))} have been pending from ${pendingRange}. Kindly clear the outstanding fees immediately to avoid any inconvenience. Thank you.`;}
+  if(permissionExpiredUpTo2NoPayment(student)||permissionExpired3PlusNoPayment(student)){const records=permissionRecords(student).slice().sort((a,b)=>a.date.localeCompare(b.date)),dates=records.map(item=>formatPermissionDisplayDate(item.date)),count=records.length,permissionText=count===1?'1 permission':'permissions';return `Dear Parent, despite ${count} ${permissionText} requested by you to pay fees on ${dates.join(', ')}, we have not received any payment. Your ward's fees of ${money(pastDueTotal(student))} have been pending from ${pendingRange}. Kindly clear the outstanding fees immediately to avoid any inconvenience. Thank you.`;}
   const expiry=parseDate(effectivePermissionDate(student)),dateText=expiry?`${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`:'';
   const classMatch=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),classLabel=classMatch?`Class ${classMatch[1]}`:(safe(student.className).trim()||'class not listed');
   const who=`*${safe(student.name)} (${classLabel})*`,amount=money(pastDueTotal(student));
