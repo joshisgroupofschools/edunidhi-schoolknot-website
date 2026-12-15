@@ -118,7 +118,7 @@ function receiveAuthResult(event){
   const accessGroup=safe(result.group||'All Groups'),previousGroup=safe(data?.accessGroup||currentAccessGroup());
   if(previousGroup!==accessGroup){data=null;filteredStudents=[];filtersApplied=false;monthGroupFilter='ALL';paymentAnalyticsSelectedGroups=accessGroup==='All Groups'?[]:[accessGroup];document.getElementById('studentRows').replaceChildren();}
   sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;applyAccessVisibility();
-  const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||1800,1800));
+  const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||43200,43200));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
   pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();
 }
