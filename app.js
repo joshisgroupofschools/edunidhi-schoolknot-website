@@ -1,6 +1,6 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-16-r65';
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
+const APP_BUILD='2026-12-16-r66';
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
@@ -54,13 +54,26 @@ function callApi(action,extraParams={},attempt=0){
     // A page read must fail promptly and leave the saved copy usable. The
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
     // extraction status keeps its longer window because a run can take time.
-    const timeoutMs=action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
+    const timeoutMs=action==='warm'?8000:action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
     const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
     if(error.retryable&&(action==='data'||action==='status')&&attempt<2)return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApi(action,extraParams,attempt+1));
     throw error;
   });
+}
+
+// Warm Apps Script before a user submits their PIN. Its first request after
+// idle can pay a cold-start delay; this endpoint returns no private data.
+function warmApiConnection(){
+  if(sessionToken||document.hidden||warmConnectionInFlight)return;
+  warmConnectionInFlight=true;
+  callApi('warm').catch(()=>{}).finally(()=>{warmConnectionInFlight=false;});
+}
+function startApiWarmup(){
+  warmApiConnection();
+  clearInterval(warmConnectionTimer);
+  warmConnectionTimer=setInterval(warmApiConnection,4*60*1000);
 }
 
 async function fetchDashboardData({force=false}={}){
@@ -499,7 +512,7 @@ function startBackgroundRefreshMonitor(){
     }).finally(()=>{backgroundRefreshInFlight=false;});
   },4000);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionToken&&!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&revision&&revision!==String(data?.dashboardRevision||''))loadData({refresh:true});else if(result?.ok&&Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&revision&&revision!==String(data?.dashboardRevision||''))loadData({refresh:true});else if(result?.ok&&Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily SchoolKnot updates in India time (24-hour clock). Enter up to 49 times separated by commas, for example 00:00, 09:00, 14:25, 17:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);if(times.length>49){status('Schedule not saved','Choose no more than 49 scheduled updates per day.',true);return;}dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];data.scheduleTriggerReady=Boolean(times.length);data.scheduleTriggerError='';cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
@@ -859,4 +872,4 @@ function openActionImage(){
 }
 function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
-buildPinKeypad();acceptLogin();
+buildPinKeypad();acceptLogin();startApiWarmup();
