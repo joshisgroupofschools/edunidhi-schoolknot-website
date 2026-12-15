@@ -28,6 +28,8 @@ jobs:
         with:
           path: .
           name: github-pages
+      - name: Wait for the Pages artifact to become available
+        run: sleep 5
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
