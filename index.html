@@ -575,7 +575,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </div></header>
   <main>
   <section class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
-  <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Today's Work</option></select></div>
+  <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
     <div class="month-pills"><button type="button" class="month-pill" id="onlyMonthPill" onclick="toggleBifurcationGroup('ONLY')">&#127793; <span id="onlyMonthCount">0 students</span><strong id="onlyMonthTotal"></strong></button><button type="button" class="month-pill other" id="otherMonthPill" onclick="toggleBifurcationGroup('OTHER')">&#128260; <span id="otherMonthCount">0 students</span><strong id="otherMonthTotal"></strong></button></div>
@@ -621,6 +621,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261215-stale-cache-schedule-r73"></script>
+  <script src="app.js?v=20261215-five-work-filters-r74"></script>
 </body>
 </html>
