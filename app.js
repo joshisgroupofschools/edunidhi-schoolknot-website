@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwzt8V5g_oJgalUD0Ol7bvWeBhU_j-1IbsbZvefoyrP56IeL_kIk-nqhJRdjCzn4i8CMg/exec';
-const APP_BUILD='2026-12-15-r63';
+const APP_BUILD='2026-12-15-r64';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -8,6 +8,7 @@ const TABLE_COLUMNS=[['student','Student Details'],['lastPaid','Last Paid'],['du
 const COLUMN_KEYS=TABLE_COLUMNS.map(([key])=>key);
 let sortState={key:'dueTillDate',descending:true},filteredStudents=[],monthGroupFilter='ALL',rowLimit=100,permissionActionStudent=null,filterCountPreview=null,filterDraftOriginal=null;
 const studentComponentsCache=new WeakMap(),monthAmountsCache=new WeakMap(),pastDueMonthAmountsCache=new WeakMap(),studentSearchCache=new WeakMap();
+const pastDueTotalCache=new WeakMap(),automaticPermissionDateCache=new WeakMap(),studentTierCache=new WeakMap(),studentDueStatusCache=new WeakMap(),permissionRecordsCache=new WeakMap();
 
 const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value||0));
 const summaryMoney=value=>{const amount=Number(value||0),absolute=Math.abs(amount);if(absolute>=10000000)return `₹${(amount/10000000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')} Cr`;if(absolute>=100000)return `₹${(amount/100000).toFixed(1).replace(/\.0$/,'')} L`;return money(amount);};
@@ -38,7 +39,7 @@ function applyAccessVisibility(){const unrestricted=Boolean(sessionStorage.getIt
 function scopedDashboardCacheKey(){return `${DATA_CACHE_KEY}:${currentAccessGroup()}`;}
 function scopedDashboardStorageKey(){return `edunidhi_saved_data_v2_${currentAccessGroup().replace(/[^A-Za-z0-9_-]/g,'_')}`;}
 function dashboardMatchesAccessGroup(snapshot){const expected=currentAccessGroup();if(expected==='All Groups')return true;if(!snapshot||snapshot.accessGroup!==expected||!Array.isArray(snapshot.groupNames)||snapshot.groupNames.length!==1||snapshot.groupNames[0]!==expected)return false;const names=Object.keys(snapshot.groups||{});return names.length===1&&names[0]===expected;}
-function cacheCurrentData(){if(!data)return;const saved={savedAt:Date.now(),data};writeDeviceCache(saved,scopedDashboardCacheKey());try{const value=JSON.stringify(saved),key=scopedDashboardStorageKey();sessionStorage.setItem(key,value);localStorage.setItem(key,value);}catch(e){}}
+function cacheCurrentData(){if(!data)return;writeDeviceCache({savedAt:Date.now(),data},scopedDashboardCacheKey());}
 
 function callApi(action,extraParams={},attempt=0){
   return new Promise((resolve,reject)=>{
@@ -101,6 +102,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
     student.permissionDate=date;
     if(previousDate!==date){student.permissionHistory=Array.isArray(student.permissionHistory)?student.permissionHistory:[];if(!student.permissionHistory.some(item=>String(item.changedAt||'')===String(change.updatedAt||'')&&String(item.permissionDate||'')===date))student.permissionHistory.push({changedAt:change.updatedAt||'',previousDate,permissionDate:date});}
     delete student.permissionWorkNoPaymentKey;
+    invalidateStudentMetrics(student);
   });
 }
 
@@ -170,38 +172,39 @@ function scheduleSessionLock(expiresAt){
   sessionTimer=setTimeout(()=>lockWebsite('Your session expired. Enter the passcode again.'),remaining);
 }
 
-function loadData({refresh=false}={}){
-  const generation=++dataRequestGeneration,loadStartedAt=performance.now();let savedShown=Boolean(data),serverLoaded=false;
-  if(!data){
-    try{
-      const scopedKey=scopedDashboardStorageKey();
-      const candidates=[localStorage.getItem(scopedKey),sessionStorage.getItem(scopedKey),...(currentAccessGroup()==='All Groups'?[localStorage.getItem('edunidhi_saved_data_v1'),sessionStorage.getItem('edunidhi_saved_data')]:[])].map(value=>{try{return JSON.parse(value||'null');}catch(e){return null;}}).filter(value=>value&&value.data&&dashboardMatchesAccessGroup(value.data)).sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0));
-      const cached=candidates[0];
-      if(cached&&cached.data){data=cached.data;savedShown=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';}
-    }catch(e){sessionStorage.removeItem('edunidhi_saved_data');}
-  }
-  if(savedShown&&!refresh){
-    renderData({deferCounts:true});const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    fetchDashboardData({force:refresh}).then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}if(result.unchanged){data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');return;}data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
-  }
-  if(!savedShown&&!refresh){
-    status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
-    readDeviceCache(scopedDashboardCacheKey()).then(cached=>{if(generation!==dataRequestGeneration||serverLoaded||data||!cached?.data||!dashboardMatchesAccessGroup(cached.data))return;data=cached.data;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();}).catch(()=>{});
-  }
-  status(savedShown?'Showing saved data':'Loading saved balances',savedShown?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');
-  fetchDashboardData().then(result=>{
+function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
+  fetchDashboardData({force}).then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    if(!dashboardMatchesAccessGroup(result.data))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);cacheCurrentData();renderData({deferCounts:true});
-    const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
-    status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);showStaleDataWarning();
-    document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
-    document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Last update ${indiaDateTime(data.lastSuccess)}`:`Loaded in ${elapsed}s · Not synced yet`;
-    document.getElementById('update').disabled=false;
-  }).catch(error=>{
-    if(generation!==dataRequestGeneration)return;
-    recoverSavedData(error);
-  });
+    if(result.unchanged&&data){
+      data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;
+      cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');showStaleDataWarning();return;
+    }
+    if(!dashboardMatchesAccessGroup(result.data))throw new Error("The saved dashboard does not match this passcode's school group. Sign in again.");
+    data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);cacheCurrentData();renderData({deferCounts:true});
+    const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1),updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';
+    status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
+    document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Last update ${indiaDateTime(data.lastSuccess)}`:`Loaded in ${elapsed}s · Not synced yet`;document.getElementById('update').disabled=false;
+  }).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});
+}
+function loadData({refresh=false}={}){
+  const generation=++dataRequestGeneration,loadStartedAt=performance.now();
+  if(data&&!refresh){
+    renderData({deferCounts:true});const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;finishDashboardLoad(generation,loadStartedAt);return;
+  }
+  if(!data&&!refresh){
+    status('Loading saved balances','Checking this device for a saved copy while connecting to Google Sheets.');
+    const cacheRead=readDeviceCache(scopedDashboardCacheKey()).catch(()=>null),cacheWait=new Promise(resolve=>setTimeout(()=>resolve(null),120));
+    Promise.race([cacheRead,cacheWait]).then(cached=>{
+      if(generation!==dataRequestGeneration)return;
+      if(cached?.data&&dashboardMatchesAccessGroup(cached.data)){
+        data=cached.data;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';document.getElementById('update').disabled=false;
+        const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();
+      }else status('Loading saved balances','Reading the latest saved balances from Google Sheets.');
+      finishDashboardLoad(generation,loadStartedAt);
+    });return;
+  }
+  status(data?'Showing saved data':'Loading saved balances',data?'Saved balances are visible; checking Google Sheets in the background.':'Reading the latest saved balances from Google Sheets.');finishDashboardLoad(generation,loadStartedAt,{force:refresh});
 }
 
 function recoverSavedData(error){const message=safe(error&&error.message||error||'');if(message.toLowerCase().includes('session expired')){lockWebsite('Your session expired. Enter the passcode again.');return;}if(data){data.dashboardStale=true;data.dashboardWarning='The latest saved figures could not be loaded from Google Sheets. Showing this device’s last verified copy.';cacheCurrentData();renderData();document.getElementById('update').disabled=false;showStaleDataWarning();return;}status('Saved data unavailable','Could not load the verified saved figures. Please retry or press UPDATE NOW.',true);document.getElementById('update').disabled=false;}
@@ -288,7 +291,7 @@ function paidInCurrentAcademicYear(student){return totalPaid(student);}
 function studentComponents(student){let value=studentComponentsCache.get(student);if(!value){value=(student.components||[]).filter(item=>!isExcludedLateFee(item));studentComponentsCache.set(student,value);}return value;}
 function studentSearchText(student){let value=studentSearchCache.get(student);if(value===undefined){value=`${student.name||''} ${student.admission||''} ${student.rollNo||''} ${student.className||''} ${displayGroup(student.group)} ${student.phone||''}`.trim().toLocaleLowerCase();studentSearchCache.set(student,value);}return value;}
 function outstandingTotal(student){return studentComponents(student).reduce((sum,item)=>sum+Number(item.amount||0),0);}
-function pastDueTotal(student){return studentComponents(student).reduce((sum,item)=>sum+Number(item.dueTillDateAmount||0),0);}
+function pastDueTotal(student){let value=pastDueTotalCache.get(student);if(value===undefined){value=studentComponents(student).reduce((sum,item)=>sum+Number(item.dueTillDateAmount||0),0);pastDueTotalCache.set(student,value);}return value;}
 function studentTolerance(){return Number(data?.idCardToleranceCents||0)/100;}
 function studentToleranceType(){return data?.idCardToleranceType==='percentage'?'percentage':'amount';}
 function studentTolerancePercent(){return Number(data?.idCardTolerancePercent||0);}
@@ -297,12 +300,13 @@ function studentToleranceFor(student){return studentToleranceType()==='percentag
 // due date supplies a default 10-day permission window.
 // This is derived from read-only fee data and is never written back to SchoolKnot.
 function automaticPermissionDueDate(student){
+  const cached=automaticPermissionDateCache.get(student);if(cached!==undefined)return cached;
   const today=toIsoDate(indiaToday()),dueDates=studentComponents(student)
     .filter(item=>Number(item.dueTillDateAmount||0)>0)
     .map(item=>parseDate(item.dueDate))
     .filter(date=>date&&toIsoDate(date)<=today)
     .sort((a,b)=>b-a);
-  return dueDates.length?toIsoDate(dueDates[0]):'';
+  const value=dueDates.length?toIsoDate(dueDates[0]):'';automaticPermissionDateCache.set(student,value);return value;
 }
 function effectivePermissionDate(student){
   const saved=toIsoDate(student.permissionDate);if(saved)return saved;
@@ -314,13 +318,14 @@ function permissionIsActive(student){const expiry=effectivePermissionDate(studen
 // ID Card tolerance applies to the amount due through today. Later scheduled
 // installments remain visible but do not make a student overdue today.
 function cardAlreadyIssued(student){return student.cardStatus==='ISSUED'||student.manualActionState==='CARD_ISSUED';}
-function studentTier(student){const expiry=effectivePermissionDate(student),isExpired=Boolean(expiry)&&expiry<toIsoDate(indiaToday()),sendAfterExpiry=student.manualActionState==='SEND'&&(!isExpired||(expiry&&indiaDateKey(student.manualActionUpdatedAt)>expiry));if(pastDueTotal(student)<=studentToleranceFor(student))return cardAlreadyIssued(student)?'CARD_ISSUED':'ID_CARD';if(isExpired&&!sendAfterExpiry)return 'STOP';if(permissionIsActive(student))return 'PERMISSION_SLIP';return sendAfterExpiry?'SEND':'STOP';}
-function studentDueStatus(student){const dueCents=Math.round(pastDueTotal(student)*100),toleranceCents=Math.round(studentToleranceFor(student)*100);return dueCents===0?'NO_DUE':dueCents<=toleranceCents?'WITHIN_TOLERANCE':'DUE';}
+function studentTier(student){let value=studentTierCache.get(student);if(value!==undefined)return value;const expiry=effectivePermissionDate(student),isExpired=Boolean(expiry)&&expiry<toIsoDate(indiaToday()),sendAfterExpiry=student.manualActionState==='SEND'&&(!isExpired||(expiry&&indiaDateKey(student.manualActionUpdatedAt)>expiry));if(pastDueTotal(student)<=studentToleranceFor(student))value=cardAlreadyIssued(student)?'CARD_ISSUED':'ID_CARD';else if(isExpired&&!sendAfterExpiry)value='STOP';else if(permissionIsActive(student))value='PERMISSION_SLIP';else value=sendAfterExpiry?'SEND':'STOP';studentTierCache.set(student,value);return value;}
+function studentDueStatus(student){let value=studentDueStatusCache.get(student);if(value!==undefined)return value;const dueCents=Math.round(pastDueTotal(student)*100),toleranceCents=Math.round(studentToleranceFor(student)*100);value=dueCents===0?'NO_DUE':dueCents<=toleranceCents?'WITHIN_TOLERANCE':'DUE';studentDueStatusCache.set(student,value);return value;}
+function invalidateStudentMetrics(student){if(!student)return;pastDueTotalCache.delete(student);automaticPermissionDateCache.delete(student);studentTierCache.delete(student);studentDueStatusCache.delete(student);permissionRecordsCache.delete(student);}
 function indiaToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=type=>Number(parts.find(part=>part.type===type)?.value||0);return new Date(get('year'),get('month')-1,get('day'),12);}
 function indiaDateKey(value){const date=parseDate(value);return date?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(date):'';}
 function permissionGivenToday(student){if(pastDueTotal(student)<=studentToleranceFor(student))return false;const today=indiaDateKey(indiaToday());return (student.permissionHistory||[]).some(item=>Boolean(item.permissionDate)&&indiaDateKey(item.changedAt)===today);}
 function permissionExpiresTomorrow(student){if(pastDueTotal(student)<=studentToleranceFor(student))return false;const expiry=effectivePermissionDate(student);if(!expiry)return false;const tomorrow=indiaToday();tomorrow.setDate(tomorrow.getDate()+1);return expiry===toIsoDate(tomorrow);}
-function permissionRecords(student){const history=(student.permissionHistory||[]).slice().sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)),seen=new Set(),records=[];history.forEach(item=>{const date=toIsoDate(item.permissionDate);if(date&&!seen.has(date)){seen.add(date);records.push({date,changedAt:item.changedAt||''});}});const saved=toIsoDate(student.permissionDate);if(saved&&!seen.has(saved)){seen.add(saved);records.push({date:saved,changedAt:''});}if(!records.length){const initialDeadline=saved||effectivePermissionDate(student);if(initialDeadline)records.push({date:initialDeadline,changedAt:''});}return records;}
+function permissionRecords(student){let cached=permissionRecordsCache.get(student);if(cached)return cached;const history=(student.permissionHistory||[]).slice().sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)),seen=new Set(),records=[];history.forEach(item=>{const date=toIsoDate(item.permissionDate);if(date&&!seen.has(date)){seen.add(date);records.push({date,changedAt:item.changedAt||''});}});const saved=toIsoDate(student.permissionDate);if(saved&&!seen.has(saved)){seen.add(saved);records.push({date:saved,changedAt:''});}if(!records.length){const initialDeadline=saved||effectivePermissionDate(student);if(initialDeadline)records.push({date:initialDeadline,changedAt:''});}permissionRecordsCache.set(student,records);return records;}
 function expiredPermissionRecords(student){const today=toIsoDate(indiaToday());return permissionRecords(student).filter(item=>item.date<today);}
 function permissionExpiredYesterday(student){if(pastDueTotal(student)<=studentToleranceFor(student)||!noPaymentSincePermission(student))return false;const yesterday=indiaToday();yesterday.setDate(yesterday.getDate()-1);return effectivePermissionDate(student)===toIsoDate(yesterday);}
 function paymentReceivedInWorkWindow(student){return Number(student.work7DayPaymentCount||0)>0;}
@@ -459,13 +464,13 @@ function formatPermissionShortDate(value){const date=parseDate(value);return dat
 function openPermissionActions(student){permissionActionStudent=student;document.getElementById('permissionActionTitle').textContent=safe(student.name)+' - '+safe(student.className);const input=document.getElementById('permissionActionDate');input.value=effectivePermissionDate(student);input.disabled=false;const moveButton=document.getElementById('permissionActionMove'),issueCardButton=document.getElementById('permissionActionIssueCard'),slipIssuedButton=document.getElementById('permissionActionSlipIssued'),collectCardButton=document.getElementById('permissionActionCollectCard'),tier=studentTier(student);moveButton.textContent=tier==='STOP'?'SEND':'STOP';moveButton.dataset.state=tier==='STOP'?'SEND':'STOP';moveButton.hidden=pastDueTotal(student)<=studentToleranceFor(student);issueCardButton.hidden=!(pastDueTotal(student)<=studentToleranceFor(student)&&!cardAlreadyIssued(student));issueCardButton.dataset.state='CARD_ISSUED';issueCardButton.disabled=false;slipIssuedButton.hidden=!(permissionToIssueToday(student)||permissionNoPaymentToIssue(student));slipIssuedButton.disabled=false;collectCardButton.hidden=!cardToCollectBack(student);collectCardButton.disabled=false;document.getElementById('permissionActionModal').hidden=false;}
 function closePermissionActions(){document.getElementById('permissionActionModal').hidden=true;permissionActionStudent=null;}
 function savePermissionActionDate(){if(!permissionActionStudent)return;savePermissionDate(permissionActionStudent,document.getElementById('permissionActionDate'));}
-function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}if(result.revision)data.dashboardRevision=result.revision;if(result.workflowRevision!==undefined)data.workflowRevision=Number(result.workflowRevision);delete student.permissionWorkNoPaymentKey;cacheCurrentData();closePermissionActions();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
-function saveManualActionState(student,state,button){dataRequestGeneration++;button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');if(state==='CARD_ISSUED'||state==='CARD_COLLECTED')student.cardStatus=result.data.cardStatus;else{student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;}if(result.revision)data.dashboardRevision=result.revision;cacheCurrentData();closePermissionActions();status('Fee action updated',state==='CARD_ISSUED'?`${safe(student.name)} marked as card issued.`:state==='CARD_COLLECTED'?`${safe(student.name)} marked as card collected.`:`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
+function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}if(result.revision)data.dashboardRevision=result.revision;if(result.workflowRevision!==undefined)data.workflowRevision=Number(result.workflowRevision);delete student.permissionWorkNoPaymentKey;invalidateStudentMetrics(student);cacheCurrentData();closePermissionActions();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
+function saveManualActionState(student,state,button){dataRequestGeneration++;button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');if(state==='CARD_ISSUED'||state==='CARD_COLLECTED')student.cardStatus=result.data.cardStatus;else{student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;}if(result.revision)data.dashboardRevision=result.revision;invalidateStudentMetrics(student);cacheCurrentData();closePermissionActions();status('Fee action updated',state==='CARD_ISSUED'?`${safe(student.name)} marked as card issued.`:state==='CARD_COLLECTED'?`${safe(student.name)} marked as card collected.`:`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
 function savePermissionWorkIssued(student,button){if(!student)return;button.disabled=true;callApi('saveWorkIssue',{admission:safe(student.admission),workType:'PERMISSION'}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not mark the permission slip issued.');student.permissionWorkIssuedPaymentKey=result.data.paymentKey;if(result.revision)data.dashboardRevision=result.revision;cacheCurrentData();closePermissionActions();status('Permission slip marked issued',`${safe(student.name)} was removed from the permission-slip work list.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
 function setIdCardTolerance(){const type=document.getElementById('toleranceType'),value=document.getElementById('toleranceValue');type.value=studentToleranceType();value.value=type.value==='percentage'?String(studentTolerancePercent()):String(studentTolerance());toggleToleranceUnit();document.getElementById('toleranceModal').hidden=false;}
 function toggleToleranceUnit(){const type=document.getElementById('toleranceType').value,input=document.getElementById('toleranceValue'),unit=document.getElementById('toleranceUnit'),hint=document.getElementById('toleranceHint');input.max=type==='percentage'?'100':'1000000';input.step=type==='percentage'?'0.01':'0.01';unit.textContent=type==='percentage'?'%':'₹';hint.textContent=type==='percentage'?'Compared with this student’s fee payable through today.':'Maximum past-due amount allowed.';}
 function closeTolerance(){document.getElementById('toleranceModal').hidden=true;}
-function saveIdCardTolerance(event){event.preventDefault();const type=document.getElementById('toleranceType').value,value=Number(document.getElementById('toleranceValue').value);if(!Number.isFinite(value)||value<0||(type==='percentage'&&value>100)||(type==='amount'&&value>1000000)){window.alert(type==='percentage'?'Enter a percentage from 0 to 100.':'Enter an amount from ₹0 to ₹10,00,000.');return;}const button=document.getElementById('saveTolerance');dataRequestGeneration++;button.disabled=true;callApi('saveTolerance',{type,value:String(value)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');const saved=result.data||{};data.idCardToleranceType=saved.type||type;if(type==='percentage')data.idCardTolerancePercent=Number(saved.percent??value);else data.idCardToleranceCents=Number(saved.idCardToleranceCents??Math.round(value*100));cacheCurrentData();closeTolerance();renderRows();updateToleranceButton();status('Tolerance saved',type==='percentage'?`Students with past-due amounts up to ${value}% of payable through today are within tolerance.`:`Students with past-due amounts up to ${money(value)} are within tolerance.`);}).catch(handleApiError).finally(()=>{button.disabled=false;});}
+function saveIdCardTolerance(event){event.preventDefault();const type=document.getElementById('toleranceType').value,value=Number(document.getElementById('toleranceValue').value);if(!Number.isFinite(value)||value<0||(type==='percentage'&&value>100)||(type==='amount'&&value>1000000)){window.alert(type==='percentage'?'Enter a percentage from 0 to 100.':'Enter an amount from ₹0 to ₹10,00,000.');return;}const button=document.getElementById('saveTolerance');dataRequestGeneration++;button.disabled=true;callApi('saveTolerance',{type,value:String(value)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');const saved=result.data||{};data.idCardToleranceType=saved.type||type;if(type==='percentage')data.idCardTolerancePercent=Number(saved.percent??value);else data.idCardToleranceCents=Number(saved.idCardToleranceCents??Math.round(value*100));allStudents().forEach(invalidateStudentMetrics);cacheCurrentData();closeTolerance();renderRows();updateToleranceButton();status('Tolerance saved',type==='percentage'?`Students with past-due amounts up to ${value}% of payable through today are within tolerance.`:`Students with past-due amounts up to ${money(value)} are within tolerance.`);}).catch(handleApiError).finally(()=>{button.disabled=false;});}
 function updateToleranceButton(){const button=document.getElementById('toleranceButton');if(button){button.textContent=studentToleranceType()==='percentage'?`Tolerance ${studentTolerancePercent()}%`:`Tolerance ${money(studentTolerance())}`;button.disabled=!data;}}
 function updateScheduleButton(){const button=document.getElementById('scheduleButton');if(!button)return;const times=data?.updateScheduleTimes||[],runnerMissing=times.length>0&&data?.scheduleTriggerReady===false;button.textContent=times.length?`SCHEDULE (${times.length})${runnerMissing?' · CHECK':''}`:'SCHEDULES OFF';button.title=runnerMissing?(data.scheduleTriggerError||'The automatic update timer is not installed. Open Schedule and save the times again.'):times.length?`Daily India times: ${times.join(', ')}`:'Set daily update times';button.classList.toggle('schedule-error',runnerMissing);}
 function startBackgroundRefreshMonitor(){
