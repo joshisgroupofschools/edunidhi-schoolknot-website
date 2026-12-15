@@ -622,8 +622,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026 only</option><option value="JULY">July 2026 only</option><option value="AUGUST">August 2026 only</option><option value="SEPTEMBER">September 2026 only</option><option value="OCTOBER">October 2026 only</option><option value="NOVEMBER">November 2026 only</option><option value="DECEMBER" selected>December 2026 only</option><option value="JANUARY">January 2027 only</option><option value="FEBRUARY">February 2027 only</option><option value="MARCH">March 2027 only</option><option value="APRIL">April 2027 only</option><option value="MAY">May 2027 only</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
         <div class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31"></div>
-        <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students whose current outstanding fees are only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Preview the count before saving.</p>
-        <label class="bulk-permission-checkbox" for="bulkPermissionIncludeToday"><input id="bulkPermissionIncludeToday" type="checkbox"><span>Also count these bulk dates in “Permissions given today”</span></label>
+        <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students with outstanding fee components only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Bulk dates update the deadline only and never count as individually issued permissions.</p>
         <p id="bulkPermissionPreview" class="bulk-permission-preview">Previewing the verified student list…</p>
         <div class="bulk-permission-actions"><button type="button" onclick="previewBulkPermission()">Refresh preview</button><button id="applyBulkPermissionButton" type="button" class="primary-button" onclick="applyBulkPermission()">Save permissions</button></div>
       </div>
@@ -651,6 +650,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261216-fast-verified-bulk-r82"></script>
+  <script src="app.js?v=20261216-bulk-deadline-only-r83"></script>
 </body>
 </html>
