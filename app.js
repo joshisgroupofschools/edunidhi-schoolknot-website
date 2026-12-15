@@ -66,7 +66,16 @@ async function fetchDashboardData({force=false}={}){
   if(!force&&data?.dashboardRevision){
     const version=await callApi('dashboardVersion');
     if(version?.ok&&version.data?.revision===data.dashboardRevision){
-      return {ok:true,unchanged:true,revision:version.data.revision,lastSuccess:version.data.lastSuccess||data.lastSuccess||''};
+      const targetWorkflowRevision=Number(version.data.workflowRevision||0),localWorkflowRevision=Number(data.workflowRevision||0);
+      if(targetWorkflowRevision>localWorkflowRevision){
+        const delta=await callApi('workflowChanges',{since:String(localWorkflowRevision)});
+        if(delta?.ok&&delta.data){
+          if(delta.data.reset)return fetchDashboardData({force:true});
+          applyWorkflowChangesToDashboard(data,delta.data.changes||[]);
+          data.workflowRevision=Number(delta.data.to??targetWorkflowRevision);
+        }
+      }
+      return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||''};
     }
   }
   const result=await callApi('dashboard');
@@ -76,11 +85,23 @@ async function fetchDashboardData({force=false}={}){
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     const text=await new Response(stream).text();
-    const dashboard=JSON.parse(text);if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');return {ok:true,data:dashboard};
+    const dashboard=JSON.parse(text);if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision:Number(result.workflowRevision??dashboard.workflowRevision??0)};
   }
   // Keep older already-open tabs working while the Apps Script deployment rolls out.
   if(!result?.ok&&String(result?.error||'').includes('Unknown request')){const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode’s school group. Sign in again.'};return plain;}
   return result;
+}
+
+function applyWorkflowChangesToDashboard(dashboard,changes){
+  const byAdmission=new Map();Object.values(dashboard?.groups||{}).flat().forEach(student=>byAdmission.set(String(student.admission||'').trim(),student));
+  (Array.isArray(changes)?changes:[]).forEach(change=>{
+    if(change?.type!=='permission')return;
+    const student=byAdmission.get(String(change.admission||'').trim());if(!student)return;
+    const date=String(change.permissionDate||''),previousDate=String(change.previousDate||'');
+    student.permissionDate=date;
+    if(previousDate!==date){student.permissionHistory=Array.isArray(student.permissionHistory)?student.permissionHistory:[];if(!student.permissionHistory.some(item=>String(item.changedAt||'')===String(change.updatedAt||'')&&String(item.permissionDate||'')===date))student.permissionHistory.push({changedAt:change.updatedAt||'',previousDate,permissionDate:date});}
+    delete student.permissionWorkNoPaymentKey;
+  });
 }
 
 function renderPin(){
@@ -161,7 +182,7 @@ function loadData({refresh=false}={}){
   }
   if(savedShown&&!refresh){
     renderData({deferCounts:true});const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;
-    fetchDashboardData({force:refresh}).then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}if(result.unchanged){data.dashboardRevision=result.revision;data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');return;}data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
+    fetchDashboardData({force:refresh}).then(result=>{if(generation!==dataRequestGeneration)return;if(!result.ok){recoverSavedData(result.error);return;}if(result.unchanged){data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');return;}data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);serverLoaded=true;cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';const updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();}).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});return;
   }
   if(!savedShown&&!refresh){
     status('Loading saved balances','Checking this phone for the last saved copy while connecting to Google Sheets.');
@@ -171,7 +192,7 @@ function loadData({refresh=false}={}){
   fetchDashboardData().then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    if(!dashboardMatchesAccessGroup(result.data))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';cacheCurrentData();renderData({deferCounts:true});
+    if(!dashboardMatchesAccessGroup(result.data))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');serverLoaded=true;data=result.data;data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);cacheCurrentData();renderData({deferCounts:true});
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1);
     status('Connected to Google Sheets',`Latest data loaded in ${elapsed} seconds.`);showStaleDataWarning();
     document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
@@ -438,7 +459,7 @@ function formatPermissionShortDate(value){const date=parseDate(value);return dat
 function openPermissionActions(student){permissionActionStudent=student;document.getElementById('permissionActionTitle').textContent=safe(student.name)+' - '+safe(student.className);const input=document.getElementById('permissionActionDate');input.value=effectivePermissionDate(student);input.disabled=false;const moveButton=document.getElementById('permissionActionMove'),issueCardButton=document.getElementById('permissionActionIssueCard'),slipIssuedButton=document.getElementById('permissionActionSlipIssued'),collectCardButton=document.getElementById('permissionActionCollectCard'),tier=studentTier(student);moveButton.textContent=tier==='STOP'?'SEND':'STOP';moveButton.dataset.state=tier==='STOP'?'SEND':'STOP';moveButton.hidden=pastDueTotal(student)<=studentToleranceFor(student);issueCardButton.hidden=!(pastDueTotal(student)<=studentToleranceFor(student)&&!cardAlreadyIssued(student));issueCardButton.dataset.state='CARD_ISSUED';issueCardButton.disabled=false;slipIssuedButton.hidden=!(permissionToIssueToday(student)||permissionNoPaymentToIssue(student));slipIssuedButton.disabled=false;collectCardButton.hidden=!cardToCollectBack(student);collectCardButton.disabled=false;document.getElementById('permissionActionModal').hidden=false;}
 function closePermissionActions(){document.getElementById('permissionActionModal').hidden=true;permissionActionStudent=null;}
 function savePermissionActionDate(){if(!permissionActionStudent)return;savePermissionDate(permissionActionStudent,document.getElementById('permissionActionDate'));}
-function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}if(result.revision)data.dashboardRevision=result.revision;delete student.permissionWorkNoPaymentKey;cacheCurrentData();closePermissionActions();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
+function savePermissionDate(student,input){const date=input.value,previousDate=String(student.permissionDate||'');dataRequestGeneration++;input.disabled=true;status('Saving permission date',safe(student.name));callApi('savePermission',{admission:safe(student.admission),date}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the permission date.');student.permissionDate=result.data.permissionDate;if(previousDate!==student.permissionDate){student.permissionHistory=student.permissionHistory||[];student.permissionHistory.push({changedAt:result.data.updatedAt,previousDate,permissionDate:student.permissionDate});}if(result.revision)data.dashboardRevision=result.revision;if(result.workflowRevision!==undefined)data.workflowRevision=Number(result.workflowRevision);delete student.permissionWorkNoPaymentKey;cacheCurrentData();closePermissionActions();status('Permission date saved',date?`Valid through ${date}.`:'Permission date cleared.');renderFeeTiers();renderRows();}).catch(error=>{input.disabled=false;handleApiError(error);});}
 function saveManualActionState(student,state,button){dataRequestGeneration++;button.disabled=true;callApi('saveActionState',{admission:safe(student.admission),state}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the student action.');if(state==='CARD_ISSUED'||state==='CARD_COLLECTED')student.cardStatus=result.data.cardStatus;else{student.manualActionState=result.data.state;student.manualActionUpdatedAt=result.data.updatedAt;}if(result.revision)data.dashboardRevision=result.revision;cacheCurrentData();closePermissionActions();status('Fee action updated',state==='CARD_ISSUED'?`${safe(student.name)} marked as card issued.`:state==='CARD_COLLECTED'?`${safe(student.name)} marked as card collected.`:`${safe(student.name)} moved to ${state}.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
 function savePermissionWorkIssued(student,button){if(!student)return;button.disabled=true;callApi('saveWorkIssue',{admission:safe(student.admission),workType:'PERMISSION'}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not mark the permission slip issued.');student.permissionWorkIssuedPaymentKey=result.data.paymentKey;if(result.revision)data.dashboardRevision=result.revision;cacheCurrentData();closePermissionActions();status('Permission slip marked issued',`${safe(student.name)} was removed from the permission-slip work list.`);renderRows();}).catch(error=>{button.disabled=false;handleApiError(error);});}
 function setIdCardTolerance(){const type=document.getElementById('toleranceType'),value=document.getElementById('toleranceValue');type.value=studentToleranceType();value.value=type.value==='percentage'?String(studentTolerancePercent()):String(studentTolerance());toggleToleranceUnit();document.getElementById('toleranceModal').hidden=false;}
@@ -457,10 +478,11 @@ function startBackgroundRefreshMonitor(){
       if(!sessionToken||!result?.ok)return;
       const revision=String(result.data?.revision||'');
       if(revision&&revision!==String(data?.dashboardRevision||''))loadData({refresh:true});
+      else if(Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();
     }).finally(()=>{backgroundRefreshInFlight=false;});
   },15000);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionToken&&!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&revision&&revision!==String(data?.dashboardRevision||''))loadData({refresh:true});}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionToken&&!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&revision&&revision!==String(data?.dashboardRevision||''))loadData({refresh:true});else if(result?.ok&&Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily SchoolKnot updates in India time (24-hour clock). Enter up to 49 times separated by commas, for example 00:00, 09:00, 14:25, 17:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);if(times.length>49){status('Schedule not saved','Choose no more than 49 scheduled updates per day.',true);return;}dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];data.scheduleTriggerReady=Boolean(times.length);data.scheduleTriggerError='';cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
