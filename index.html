@@ -606,10 +606,13 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #inchargeSimpleNotice:not(:empty){display:block}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
     .incharge-update-overlay[hidden]{display:none!important}
-    .incharge-update-card{width:min(440px,100%);padding:22px;border-radius:16px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:center}
-    .incharge-update-card h2{margin:0 0 8px;font-size:20px}.incharge-update-card p{margin:6px 0;color:#607894}
+    .incharge-update-card{width:min(560px,100%);padding:24px 28px;border-radius:20px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:left}
+    .incharge-update-card h2,.incharge-update-card>.incharge-update-message{text-align:center}.incharge-update-card h2{margin:0 0 6px;font-size:21px}.incharge-update-card p{margin:7px 0;color:#607894}.incharge-update-card>.incharge-update-message{font-size:15px}
     .incharge-update-spinner{width:34px;height:34px;margin:0 auto 12px;border:4px solid #dcebe4;border-top-color:#009b68;border-radius:50%;animation:incharge-spin .8s linear infinite}
+    .incharge-update-stats-title{margin:18px 0 9px;color:#607894;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.incharge-update-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.incharge-update-stat{min-width:0;min-height:80px;padding:12px 14px;border-radius:14px;background:#f5f8fb}.incharge-update-stat small{display:block;margin-bottom:8px;color:#607894;font-size:12px}.incharge-update-stat strong{display:block;color:#172a43;font-size:20px;line-height:1.15;overflow-wrap:anywhere}.incharge-update-stat.stat-2{background:#eafaf2}.incharge-update-stat.stat-2 strong{color:#00875f}.incharge-update-stat.stat-3{background:#fff1f3}.incharge-update-stat.stat-3 strong{color:#b20d3c}.incharge-update-stat.stat-4{background:#eef7ff}.incharge-update-stat.stat-4 strong{color:#075d91}.incharge-update-stats-note{margin:10px 0 12px!important;font-size:11px;line-height:1.4}.incharge-update-progress{height:8px;overflow:hidden;border-radius:99px;background:#edf1f6}.incharge-update-progress i{display:block;width:34%;height:100%;border-radius:inherit;background:#00a36b;animation:incharge-progress 1.8s ease-in-out infinite alternate}.incharge-update-timer{margin-top:10px;text-align:center;color:#607894;font-size:13px;font-weight:700}
     @keyframes incharge-spin{to{transform:rotate(360deg)}}
+    @keyframes incharge-progress{from{transform:translateX(-45%)}to{transform:translateX(245%)}}
+    @media(max-width:540px){.incharge-update-card{padding:18px 16px;border-radius:17px}.incharge-update-card h2{font-size:19px}.incharge-update-stats{gap:8px}.incharge-update-stat{min-height:72px;padding:10px}.incharge-update-stat small{font-size:10px;margin-bottom:6px}.incharge-update-stat strong{font-size:17px}.incharge-update-stats-note{font-size:10px!important}}
     body.incharge-mode .brand,body.incharge-mode .title,body.incharge-mode .year,body.incharge-mode #statusPill,body.incharge-mode #headerMenuToggle{display:none!important}
     body.incharge-mode #headerMenu{display:none!important}
     body.incharge-mode header .top{justify-content:flex-end;gap:7px}
@@ -677,7 +680,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
-  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Updating your group</h2><p id="inchargeUpdateMessage">Please wait while the latest figures are checked.</p><p id="inchargeMotivation"></p></section></div>
+  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Refreshing fee figures</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Checking SchoolKnot. Saved figures stay visible until the new figures are verified.</p><p class="incharge-update-stats-title">Saved financial snapshot</p><div id="inchargeUpdateStats" class="incharge-update-stats" hidden></div><p id="inchargeUpdateStatsNote" class="incharge-update-stats-note">Loading your saved verified figures…</p><p id="inchargeMotivation"></p><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Updating · 00:00</div></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
@@ -724,6 +727,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-work-copy-reminder-r110"></script>
+  <script src="app.js?v=20261217-login-refresh-snapshot-r111"></script>
 </body>
 </html>
