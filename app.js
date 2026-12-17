@@ -434,7 +434,7 @@ function renderMonths(){
 function renderSummary(){
   const selected=document.getElementById('monthFilter').value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
   document.getElementById('monthBanner').classList.toggle('summary-compact',selected==='All');
-  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN PDF';imageButton.title='Open a compact Name | Class | Due since list for the current filters.';imageButton.disabled=!filteredStudents.length;}
+  const imageButton=document.getElementById('shareImageButton');if(imageButton){imageButton.textContent='OPEN IMAGE';imageButton.title='Open a compact image grouped by action and oldest due month.';imageButton.disabled=!filteredStudents.length;}
   if(selected==='All'){
     document.getElementById('monthBadge').textContent='OUTSTANDING DUES';
     // Match the first count to the exact student list/load-more total. Report
@@ -844,46 +844,31 @@ function renderPaymentAnalytics(report){
 }
 function percentOf(value,total){return total?`${Math.round(100*Number(value||0)/Number(total)).toLocaleString('en-IN')}%`:'0%';}
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
-function pdfAscii(value){return safe(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
-function actionPdfText(ops,x,y,value,size=8,bold=false,color='0.16 0.27 0.39'){ops.push(`${color} rg BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${pdfAscii(value)}) Tj ET`);}
-function buildActionPdf(rows,title){
-  const width=595,height=842,margin=26,tableWidth=width-margin*2,colWidths=[272,151,120],headerTop=766,headerHeight=22,rowHeight=15,rowsPerPage=46;
-  const pages=[];
-  for(let start=0;start<rows.length;start+=rowsPerPage){
-    const pageRows=rows.slice(start,start+rowsPerPage),ops=['1 1 1 rg 0 0 595 842 re f','0.05 0.18 0.31 rg 26 793 543 31 re f'];
-    actionPdfText(ops,36,804,title,10,true,'1 1 1');actionPdfText(ops,510,804,`${rows.length}`,8,true,'1 1 1');
-    ops.push(`0.90 0.94 0.97 rg ${margin} ${headerTop} ${tableWidth} ${headerHeight} re f`);
-    actionPdfText(ops,margin+7,headerTop+7,'STUDENT NAME',8.5,true);
-    actionPdfText(ops,margin+colWidths[0]+7,headerTop+7,'CLASS',8.5,true);
-    actionPdfText(ops,margin+colWidths[0]+colWidths[1]+7,headerTop+7,'DUE SINCE',8.5,true);
-    pageRows.forEach((row,index)=>{const y=headerTop-12-index*rowHeight,bottom=y-5;if(index%2===1)ops.push(`0.97 0.98 0.99 rg ${margin} ${bottom} ${tableWidth} ${rowHeight} re f`);ops.push(`0.86 0.89 0.92 RG 0.35 w ${margin} ${bottom} m ${margin+tableWidth} ${bottom} l S`);const nameSize=row.name.length>37?7.3:8.6,classSize=row.className.length>24?6.7:7.8;actionPdfText(ops,margin+7,y,row.name,nameSize,false,'0.08 0.17 0.27');actionPdfText(ops,margin+colWidths[0]+7,y,row.className,classSize,false,'0.16 0.27 0.39');actionPdfText(ops,margin+colWidths[0]+colWidths[1]+7,y,row.dueSince,7.8,false,'0.16 0.27 0.39');});
-    pages.push(ops);
-  }
-  if(!pages.length)pages.push(['1 1 1 rg 0 0 595 842 re f']);
-  const pageIds=pages.map((_,index)=>6+index*2);
-  pages.forEach((ops,index)=>actionPdfText(ops,width/2-24,14,`Page ${index+1} of ${pages.length}`,7,false,'0.35 0.43 0.52'));
-  const objects=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',`<< /Title (${pdfAscii(title)}) /Creator (Edunidhi ERP) >>`];
-  pages.forEach((ops,index)=>{const pageId=6+index*2,contentId=pageId+1,stream=ops.join('\n');objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`,`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);});
-  let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=`${index+1} 0 obj\n${object}\nendobj\n`;});const xref=pdf.length;pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;for(let i=1;i<offsets.length;i++)pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return new Blob([pdf],{type:'application/pdf'});
+function actionImageBlob(rows,title){
+  const width=1200,scale=2,margin=42,contentWidth=width-margin*2,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
+  const actionOrder=['SEND','STOP','PERMISSION SLIPS','CARDS TO ISSUE','CARDS ISSUED'],grouped=new Map(actionOrder.map(action=>[action,new Map()]));
+  rows.forEach(row=>{const action=grouped.has(row.action)?row.action:'STOP',months=grouped.get(action),month=row.dueSince||'Undated';if(!months.has(month))months.set(month,[]);months.get(month).push(row.name);});
+  const monthRank=month=>{const key=MONTH_ORDER.findIndex(item=>item.toLowerCase()===month.toLowerCase());return key<0?MONTH_ORDER.length:key;},blocks=[];
+  measure.font='17px Arial';
+  for(const action of actionOrder){const months=grouped.get(action);if(!months.size)continue;blocks.push({type:'section',text:`${action} - ${[...months.values()].reduce((sum,names)=>sum+names.length,0)}`});for(const [month,names] of [...months.entries()].sort((a,b)=>monthRank(a[0])-monthRank(b[0]))){names.sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));let line=`${month}: `,lines=[];for(const name of names){const candidate=line.endsWith(': ')?line+name:`${line}, ${name}`;if(measure.measureText(candidate).width<=contentWidth){line=candidate;}else{if(!line.endsWith(': '))lines.push(line+',');line=`   ${name}`;}}if(line.trim())lines.push(line);blocks.push({type:'names',lines});}}
+  const headerHeight=100;let height=headerHeight+24;blocks.forEach(block=>{height+=block.type==='section'?42:block.lines.length*25+10;});height=Math.max(height,headerHeight+90);
+  canvas.width=width*scale;canvas.height=height*scale;const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.fillStyle='#0d2d4d';ctx.fillRect(0,0,width,headerHeight);ctx.fillStyle='#fff';ctx.font='bold 25px Arial';ctx.textBaseline='middle';ctx.fillText(title,margin,38);ctx.font='17px Arial';ctx.fillText(`${rows.length} students`,margin,72);
+  let y=headerHeight+15;for(const block of blocks){if(block.type==='section'){ctx.fillStyle='#e8f0f7';ctx.fillRect(margin,y,contentWidth,32);ctx.fillStyle='#0d2d4d';ctx.font='bold 19px Arial';ctx.fillText(block.text,margin+10,y+17);y+=42;}else{ctx.fillStyle='#182b42';ctx.font='17px Arial';for(const line of block.lines){ctx.fillText(line,margin+8,y+12);y+=25;}y+=10;}}
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not create the action-list image.')),'image/png'));
 }
-function openActionImage(){
+async function openActionImage(){
   if(!data||!filteredStudents.length){status('No students to show','Change the filters to include students first.',true);return;}
-  const button=document.getElementById('shareImageButton'),viewer=window.open('about:blank','_blank');button.disabled=true;button.textContent='PREPARING PDF…';
-  let url='';
+  const button=document.getElementById('shareImageButton'),viewer=window.open('about:blank','_blank');button.disabled=true;button.textContent='PREPARING IMAGE...';let url='';
   try{
-    const title=`FEE ACTION LIST AS ON ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
-    const groupOrder=new Map(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS'].map((name,index)=>[name,index]));
-    const rows=filteredStudents.map(student=>({name:safe(student.name),className:safe(student.className)||'Class not listed',dueSince:oldestDueMonth(student),group:displayGroup(student.group)})).sort((a,b)=>(groupOrder.get(a.group)??99)-(groupOrder.get(b.group)??99)||a.className.localeCompare(b.className,'en',{numeric:true,sensitivity:'base'})||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+    const title=`FEE ACTION LIST - ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date()).toUpperCase()}`;
+    const rows=filteredStudents.map(student=>{const tier=studentTier(student),action=tier==='SEND'?'SEND':tier==='STOP'?'STOP':tier==='PERMISSION_SLIP'?'PERMISSION SLIPS':tier==='CARD_ISSUED'?'CARDS ISSUED':'CARDS TO ISSUE';return {name:safe(student.name).trim(),dueSince:oldestDueMonth(student),action};}).filter(row=>row.name);
     if(!rows.length){status('No students in this list','Change the filters to include students first.');return;}
-    const blob=buildActionPdf(rows,title);url=URL.createObjectURL(blob);
-    const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.pdf`;
-    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:7px 10px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header class="bar"><strong>${escapeHtml(title)} · ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">Download PDF</a></header><iframe title="Student name, class and due since PDF" src="${url}" type="application/pdf"></iframe></body></html>`);viewer.document.close();viewer.opener=null;status('PDF opened',`${rows.length} filtered students · Name, Class and Due since. Download to print or share.`);}
-    else{const link=document.createElement('a');link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();status('PDF downloaded','The filtered Name | Class | Due since list was saved as a multi-page PDF.');}
+    const blob=await actionImageBlob(rows,title);url=URL.createObjectURL(blob);const fileName=`${title.replace(/[\\/:*?"<>|]/g,'-')}.png`;
+    if(viewer&&!viewer.closed){viewer.document.open();viewer.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:14px Arial,sans-serif;color:#14243c;background:#eaf0f6}.bar{position:sticky;top:0;z-index:1;min-height:48px;padding:7px 10px;background:#0d2d4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.bar strong{font-size:12px;line-height:1.2}.bar a{padding:8px 11px;border-radius:6px;background:#fff;color:#0d2d4d;text-decoration:none;font-weight:bold;font-size:12px;white-space:nowrap}.preview{padding:12px;overflow:auto}img{display:block;width:100%;height:auto;max-width:1200px;margin:0 auto;background:#fff;box-shadow:0 2px 10px #102b4720}</style></head><body><header class="bar"><strong>${escapeHtml(title)} - ${rows.length} students</strong><a href="${url}" download="${escapeHtml(fileName)}">SAVE IMAGE</a></header><main class="preview"><img src="${url}" alt="Compact fee action list grouped by status and oldest due month"></main></body></html>`);viewer.document.close();viewer.opener=null;status('Image opened',`${rows.length} filtered students - grouped by action and due month.`);}
+    else{const link=document.createElement('a');link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();status('Image downloaded','The compact action list was saved as a PNG image.');}
     window.setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
-  }catch(error){if(viewer&&!viewer.closed)viewer.close();if(url)URL.revokeObjectURL(url);status('Could not open PDF',safe(error.message||'Try again after the list loads.'),true);}
-  finally{button.textContent='OPEN PDF';button.disabled=!filteredStudents.length;}
-}
-function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+  }catch(error){if(viewer&&!viewer.closed)viewer.close();if(url)URL.revokeObjectURL(url);status('Could not open image',safe(error.message||'Try again after the list loads.'),true);}
+  finally{button.textContent='OPEN IMAGE';button.disabled=!filteredStudents.length;}
+}function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
 buildPinKeypad();acceptLogin();startApiWarmup();
