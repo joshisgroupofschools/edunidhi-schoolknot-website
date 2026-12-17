@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r81-stop-send-list';
+const APP_BUILD='2026-12-17-r82-preserve-group-filter';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -422,7 +422,7 @@ function renderData({deferCounts=false}={}){
   updateToleranceButton();updateScheduleButton();
   document.getElementById('filterButton').disabled=false;
   if(currentAccessGroup()!=='All Groups')document.getElementById('groupFilter').value=currentAccessGroup();
-  else if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}
+  else{const select=document.getElementById('groupFilter'),allowed=['All',...SCHOOL_GROUPS],saved=sessionStorage.getItem('edunidhi_selected_group_filter')||'';if(allowed.includes(saved)){if(!Array.from(select.options).some(option=>option.value===saved))select.add(new Option(saved,saved));select.value=saved;pendingLoginGroup='';}else if(pendingLoginGroup){document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';}}
   applyAccessVisibility();
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
@@ -436,7 +436,7 @@ function renderData({deferCounts=false}={}){
 function renderStats(){
   if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{group:false}));
   if(currentAccessGroup()!=='All Groups'){const group=currentAccessGroup(),count=students.filter(student=>displayGroup(student.group)===group).length;replaceOptions(select,[[`${group} (${count})`,group]],group);return;}
-  const options=[[`All Groups (${students.length})`,'All']];SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});replaceOptions(select,options,old);
+  const options=[[`All Groups (${students.length})`,'All']];SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});const saved=sessionStorage.getItem('edunidhi_selected_group_filter')||'';replaceOptions(select,options,filterCountPreview?old:(options.some(([,value])=>value===saved)?saved:old));
 }
 function renderMonths(){
   if(!data)return;
@@ -507,6 +507,7 @@ function queueFilterCountRefresh(button){
 function filterSummaryLabel(id,fallback){const text=document.getElementById(id).selectedOptions[0]?.textContent||fallback;return text.replace(/\s*\([\d,]+\)\s*$/,'');}
 function applyFilters(){
   if(currentAccessGroup()==='All Groups')document.getElementById('groupFilter').value=document.getElementById('groupFilterVisible').value;else document.getElementById('groupFilter').value=currentAccessGroup();
+  pendingLoginGroup='';if(currentAccessGroup()==='All Groups')sessionStorage.setItem('edunidhi_selected_group_filter',document.getElementById('groupFilter').value);
   [['feeStatusVisible','feeStatus'],['monthFilterVisible','monthFilter'],['paidFilterVisible','paidFilter'],['permissionFilterVisible','permissionFilter']].forEach(([from,to])=>{document.getElementById(to).value=document.getElementById(from).value;});
   filtersApplied=true;filterCountPreview=null;filterDraftOriginal=null;closeFilters(true);rowLimit=100;monthGroupFilter='ALL';
   document.getElementById('activeFilterSummary').textContent=[filterSummaryLabel('groupFilter','All Groups'),filterSummaryLabel('feeStatus','All Fee Statuses'),filterSummaryLabel('monthFilter','All Months'),filterSummaryLabel('paidFilter','All Paid Activity'),filterSummaryLabel('permissionFilter','All Students')].join(' · ');
@@ -564,7 +565,7 @@ function startBackgroundRefreshMonitor(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&((revision&&revision!==String(data?.dashboardRevision||''))||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0)))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
 function editUpdateSchedule(){const current=(data?.updateScheduleTimes||[]).join(', '),answer=window.prompt('Daily SchoolKnot updates in India time (24-hour clock). Enter up to 49 times separated by commas, for example 00:00, 09:00, 14:25, 17:00. Leave blank to turn schedules off.',current);if(answer===null)return;const times=answer.split(',').map(value=>value.trim()).filter(Boolean);if(times.length>49){status('Schedule not saved','Choose no more than 49 scheduled updates per day.',true);return;}dataRequestGeneration++;callApi('saveSchedule',{times:JSON.stringify(times)}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the schedule.');const saved=result.data||{};if(!saved.ok)throw new Error(saved.message||'Could not save the schedule.');data.updateScheduleTimes=saved.times||[];data.scheduleTriggerReady=Boolean(times.length);data.scheduleTriggerError='';cacheCurrentData();updateScheduleButton();status('Schedule saved',saved.message||'The update schedule was saved.');}).catch(handleApiError);}
-function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
+function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();if(currentAccessGroup()==='All Groups')sessionStorage.setItem('edunidhi_selected_group_filter','All');document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
 function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}={}){
   if(!data)return;if(pendingLoginGroup){const allowed=['All',...SCHOOL_GROUPS];document.getElementById('groupFilter').value=allowed.includes(pendingLoginGroup)?pendingLoginGroup:'All';pendingLoginGroup='';refreshCounts=true;}if(refreshCounts){renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();}const body=document.getElementById('studentRows');body.replaceChildren();renderHeaders();
