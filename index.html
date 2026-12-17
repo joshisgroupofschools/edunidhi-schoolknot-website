@@ -342,6 +342,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     /* Keep the top controls together in one compact, predictable menu. */
     .top{position:relative;min-width:0}
     .header-menu-toggle{flex:none;min-width:102px;background:#078d62;color:#fff;border-color:#078d62;font-weight:800;white-space:nowrap}
+    .header-logout{flex:none;min-width:72px;min-height:38px;padding:6px 10px;border:1px solid #e4b7c0;border-radius:8px;background:#fff5f6;color:#a51635;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+    .header-logout[hidden]{display:none!important}
     .header-menu-toggle[hidden],#groupFilterField[hidden]{display:none!important}
     .header-menu[hidden]{display:none}
     .header-menu{position:absolute;z-index:12;right:12px;top:calc(100% + 7px);width:min(360px,calc(100vw - 20px));padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#fff;border:1px solid #d5dfeb;border-radius:12px;box-shadow:0 12px 32px #14243c2b}
@@ -369,7 +371,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .summary-actions button{min-width:0}
     @media(max-width:1024px){
       header{height:auto;min-height:0}
-      .top{height:auto;min-height:0;display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"brand title menu" "status status status";align-items:center;gap:7px;padding:8px}
+      .top{height:auto;min-height:0;display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;grid-template-areas:"brand title menu logout" "status status status status";align-items:center;gap:7px;padding:8px}
       .brand{grid-area:brand;width:36px;height:36px}
       .title{grid-area:title;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis}
       .year,.spacer{display:none}
@@ -377,6 +379,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       .status-pill:before{left:10px}
       .status-pill strong{font-size:11px}.status-pill small{font-size:10px;line-height:1.25}
       .header-menu-toggle{grid-area:menu;min-width:76px;min-height:38px;padding:6px 9px;font-size:11px}
+      .header-logout{grid-area:logout;min-width:54px;min-height:38px;padding:6px 7px;font-size:10px}
       .header-menu{right:0;top:calc(100% + 5px)}
       #update{position:static;left:auto;min-width:0;width:100%;height:auto}
       main{width:calc(100% - 16px);margin:9px auto 0;padding-bottom:22px}
@@ -403,7 +406,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       #studentRows>tr>td[data-key="actions"] .actions svg{width:19px;height:19px}
     }
     @media(max-width:380px){
-      .top{grid-template-columns:34px minmax(0,1fr) auto;padding:7px}
+      .top{grid-template-columns:34px minmax(0,1fr) auto auto;grid-template-areas:"brand title menu logout" "status status status status";padding:7px}
       .brand{width:33px;height:33px}
       .title{font-size:13px}
       .header-menu-toggle{min-width:70px;font-size:10px}
@@ -598,6 +601,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
     <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
+    <button id="adminLogoutButton" class="header-logout" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <div id="headerMenu" class="header-menu" hidden role="menu" aria-label="Edunidhi controls">
       <button id="filterButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openFilters()" disabled>FILTERS</button>
       <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
@@ -683,6 +687,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-incharge-work-r96"></script>
+  <script src="app.js?v=20261217-admin-logout-r97"></script>
 </body>
 </html>
