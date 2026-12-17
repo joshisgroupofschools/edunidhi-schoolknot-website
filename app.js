@@ -413,7 +413,13 @@ function renderPermissionActions(){
   replaceOptions(select,[[`All Students (${students.length})`,'ALL'],[`View Action List (${actionCount})`,'TODAY_ACTION_LIST'],[`Cards to issue · ${cardPending}/${cardTotal} pending`,'BIOMETRIC_TO_ISSUE'],[`Permission slips to issue · ${slipPending}/${slipTotal} pending`,'PERMISSION_TO_ISSUE_PAID'],[`Permission expired yesterday (${counts.EXPIRED_YESTERDAY})`,'EXPIRED_YESTERDAY'],[`Permission given today (${givenPending}/${givenTotal} pending)`,'PERMISSION_GIVEN_TODAY'],[`Permission expiring tomorrow (${expiringPending}/${expiringTotal} pending)`,'EXPIRING_TOMORROW']],old);
   const labels={inchargeCardsCount:`${cardPending}/${cardTotal} pending`,inchargeSlipsCount:`${slipPending}/${slipTotal} pending`,inchargeGivenCount:`${givenPending}/${givenTotal} slips pending`,inchargeExpiringCount:`${expiringPending}/${expiringTotal} messages pending`,inchargeActionCount:`${actionCount} STOP/SEND students`};
   Object.entries(labels).forEach(([id,value])=>{const target=document.getElementById(id);if(target)target.textContent=value;});
-  document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.toggle('active',button.dataset.workCard===select.value));
+  document.querySelectorAll('[data-work-card]').forEach(button=>{
+    button.classList.toggle('active',button.dataset.workCard===select.value);
+    if(button.dataset.workCard==='BIOMETRIC_TO_ISSUE'){
+      button.classList.toggle('is-pending',cardPending>0);
+      button.classList.toggle('is-complete',cardPending===0);
+    }
+  });
 }function refreshFilterCounts(){renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();}
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch,sortFiltered:true});}
@@ -430,7 +436,7 @@ function renderData({deferCounts=false}={}){
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in the five school groups.':unmapped?`${unmapped} SchoolKnot records could not be matched to one of the five school groups. They remain in All Groups and are not counted inside a school group.`:'';
   notice.hidden=!unmapped;
-  if(isInChargeLogin()&&!filtersApplied){document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='TODAY_ACTION_LIST';filtersApplied=true;rowLimit=100;}
+  if(isInChargeLogin()&&!filtersApplied){document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='BIOMETRIC_TO_ISSUE';filtersApplied=true;rowLimit=100;}
   renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('scheduleButton').disabled=currentAccessGroup()!=='All Groups';document.getElementById('toleranceButton').disabled=currentAccessGroup()!=='All Groups';
   startBackgroundRefreshMonitor();
   if(!filtersApplied&&!isInChargeLogin())openFilters();
