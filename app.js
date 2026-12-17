@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r111-login-refresh-snapshot';
+const APP_BUILD='2026-12-17-r112-force-login-refresh-popup';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -169,7 +169,7 @@ function receiveAuthResult(event){
   sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;if(accessGroup!=='All Groups'){filtersApplied=false;rowLimit=100;}applyAccessVisibility();
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||43200,43200));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
-  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();startUpdate({automatic:true});
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;beginLoginRefreshPopup();loadData();startUpdate({automatic:true});
 }
 window.addEventListener('message',receiveAuthResult);
 
@@ -189,6 +189,7 @@ function lockWebsite(message=''){
   document.getElementById('pinOverlay').hidden=false;document.getElementById('pinError').textContent=message;document.getElementById('loginAuditButton').disabled=true;document.getElementById('paymentAnalyticsButton').disabled=true;
   loginSubmitting=false;document.getElementById('update').disabled=true;
   clearInterval(pollTimer);pollTimer=null;
+  loginRefreshInProgress=false;loginRefreshVerified=false;hideInchargeUpdateOverlay(true);
 }
 
 function scheduleSessionLock(expiresAt){
@@ -242,14 +243,15 @@ function recoverSavedData(error){if(loginRefreshVerified)finishLoginRefreshIfVer
 
 function renderUpdateMotivationStats(){if(!isInChargeLogin())return;const grid=document.getElementById('inchargeUpdateStats');if(!grid)return;if(!data){grid.hidden=true;return;}const group=currentAccessGroup(),students=Array.isArray(data.groups?.[group])?data.groups[group]:[],balance=students.reduce((sum,student)=>sum+Number(student.dueTillDate||0),0),tolerance=Number(data.idCardToleranceCents||0)/100,dueStudents=students.filter(student=>Number(student.dueTillDate||0)>tolerance).length,metrics=[['Fees to collect',summaryMoney(balance)],['Students still due',`${dueStudents.toLocaleString('en-IN')} / ${students.length.toLocaleString('en-IN')}`],['30-day collection goal',`${summaryMoney(Math.ceil(balance/30))} per day`],['Daily student goal',`${Math.ceil(dueStudents/30)} students per day`]];grid.replaceChildren(...metrics.map(([label,value],index)=>{const card=document.createElement('div');card.className=`incharge-update-stat stat-${index+1}`;const title=document.createElement('small');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;card.append(title,strong);return card;}));grid.hidden=false;const note=document.getElementById('inchargeUpdateStatsNote');if(note)note.textContent=`30-day goals = saved balance ÷ 30 and students still due ÷ 30. Based on saved figures from ${data.lastSuccess?indiaDateTime(data.lastSuccess):'the last verified update'}; refreshed figures replace these when ready.`;}
 function updateLoginRefreshTimer(){const timer=document.getElementById('inchargeUpdateTimer');if(!timer||!loginRefreshStartedAt)return;const seconds=Math.max(0,Math.floor((Date.now()-loginRefreshStartedAt)/1000)),elapsed=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;timer.textContent=`Updating · ${elapsed}`;if(seconds>=45){document.getElementById('inchargeUpdateTitle').textContent='Update is taking longer';document.getElementById('inchargeUpdateMessage').textContent='School data is still being checked. These saved figures remain available until the refresh finishes.';}}
-function showInchargeUpdateOverlay(message='Please wait while the latest figures are checked.'){if(!isInChargeLogin())return;const overlay=document.getElementById('inchargeUpdateOverlay');document.getElementById('inchargeUpdateTitle').textContent='Refreshing fee figures';document.getElementById('inchargeUpdateMessage').textContent=message;overlay.hidden=false;renderUpdateMotivationStats();showInchargeMotivation();updateLoginRefreshTimer();}
+function beginLoginRefreshPopup(){loginRefreshInProgress=true;loginRefreshVerified=false;loginRefreshStartedAt=Date.now();clearInterval(loginRefreshTimer);loginRefreshTimer=setInterval(updateLoginRefreshTimer,1000);if(isInChargeLogin()){showInchargeUpdateOverlay('Checking SchoolKnot. Saved figures stay visible until the new figures are verified.');loadInchargeGroupProgress();}}
+function showInchargeUpdateOverlay(message='Please wait while the latest figures are checked.'){if(!isInChargeLogin())return;const overlay=document.getElementById('inchargeUpdateOverlay');document.getElementById('inchargeUpdateTitle').textContent='Refreshing fee figures';document.getElementById('inchargeUpdateMessage').textContent=message;overlay.hidden=false;overlay.style.display='grid';renderUpdateMotivationStats();showInchargeMotivation();updateLoginRefreshTimer();}
 function hideInchargeUpdateOverlay(force=false){if(loginRefreshInProgress&&!force)return;clearInterval(loginRefreshTimer);loginRefreshTimer=null;const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay)overlay.hidden=true;}
 function loadInchargeGroupProgress(){if(!isInChargeLogin()||inchargeGroupProgress)return;callApi('groupProgress').then(result=>{if(result.ok&&Array.isArray(result.data)){inchargeGroupProgress=result.data;showInchargeMotivation();}}).catch(()=>{});}
 function showInchargeMotivation(){if(!isInChargeLogin()||!inchargeGroupProgress)return;const own=inchargeGroupProgress.find(item=>item.group===currentAccessGroup()),leader=inchargeGroupProgress.slice().sort((a,b)=>b.percentage-a.percentage)[0],el=document.getElementById('inchargeMotivation'),inline=document.getElementById('inchargeMotivationInline');if(!own||!leader)return;const ownRemaining=Math.max(0,own.students-own.current),leaderText=`${leader.group}: ${leader.percentage}% cleared (${leader.current}/${leader.students})`;const text=`${own.group}: ${own.percentage}% cleared fees (${own.current}/${own.students}); ${ownRemaining} students still need follow-up. ${leaderText}. Keep improving.`;if(el)el.textContent=text;if(inline)inline.textContent=text;renderUpdateMotivationStats();}
 function startUpdate({automatic=false}={}){
   if(!sessionToken){lockWebsite();return;}
-  loginRefreshInProgress=true;loginRefreshVerified=false;loginRefreshStartedAt=Date.now();clearInterval(loginRefreshTimer);loginRefreshTimer=setInterval(updateLoginRefreshTimer,1000);if(isInChargeLogin())showInchargeUpdateOverlay('Checking SchoolKnot. Saved figures stay visible until the new figures are verified.');
-  if(automatic){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='Checking the latest fee figures. Please wait.';if(isInChargeLogin())loadInchargeGroupProgress();else status('Refreshing SchoolKnot','Saved figures stay visible while the latest figures are checked.');}
+  if(!loginRefreshInProgress)beginLoginRefreshPopup();else if(isInChargeLogin())showInchargeUpdateOverlay('Checking SchoolKnot. Saved figures stay visible until the new figures are verified.');
+  if(automatic){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='Checking the latest fee figures. Please wait.';if(!isInChargeLogin())status('Refreshing SchoolKnot','Saved figures stay visible while the latest figures are checked.');}
   else if(!isInChargeLogin())status('Starting update','SchoolKnot will be read once and checked before saving.');
   document.getElementById('update').disabled=true;if(!automatic)status('Starting update','SchoolKnot will be read once and checked before saving.');
   callApi('update').then(result=>{
@@ -303,7 +305,7 @@ function acceptLogin(){
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);loadData();startUpdate({automatic:true});}
+  if(sessionToken&&expiresAt>Date.now()){applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);beginLoginRefreshPopup();loadData();startUpdate({automatic:true});}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
