@@ -146,7 +146,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   .summary-meta{grid-column:1/-1;margin:0;font-size:10px}.table-card{overflow:visible;border:0;background:transparent}.table-scroll{overflow:visible}
   .table-scroll>table{width:100%;min-width:0;table-layout:auto;border-collapse:separate;border-spacing:0}
   #tableHeaders{display:none}#studentRows{display:grid;gap:8px}
-  #studentRows>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#fff;border:1px solid #dbe4ee;border-radius:9px;overflow:hidden;box-shadow:0 1px 3px #183b6208}
+  #studentRows>tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid #dbe4ee;border-radius:9px;overflow:hidden;box-shadow:0 1px 3px #183b6208}
   #studentRows>tr>td{display:block;width:auto;height:auto;min-width:0;padding:8px 9px;border:0;border-bottom:1px solid #edf1f6;vertical-align:top;font-size:12px;white-space:normal}
   #studentRows>tr>td.empty{grid-column:1/-1}
   #studentRows>tr>td[data-key='student'],#studentRows>tr>td[data-key='actions']{grid-column:1/-1}
@@ -575,6 +575,22 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(max-width:700px){.analytics-cohort-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.analytics-cohort-cards article{padding:7px 6px}.analytics-cohort-cards b{font-size:16px}.analytics-cohort-cards span,.analytics-cohort-cards small{font-size:9px}.analytics-cohort-note{font-size:10px}.analytics-month-filter .analytics-group-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
     @media(max-width:700px){.analytics-comparison-row{grid-template-columns:minmax(64px,82px) minmax(28px,1fr) minmax(88px,112px);gap:5px;padding:7px 6px}.analytics-comparison-track{height:7px}.analytics-comparison-values{font-size:9px}}
   </style>
+  <style id="incharge-today-work">
+    .header-menu>button[hidden]{display:none!important}
+    .incharge-work[hidden]{display:none!important}
+    .incharge-work{margin:0 0 10px;padding:12px;background:#fff;border:1px solid #d6e2ed;border-radius:12px}
+    .incharge-work h2{margin:0 0 9px;font-size:16px;color:#172a43}
+    .incharge-work-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+    .incharge-work-grid button{min-width:0;min-height:86px;padding:10px 9px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;background:#f5f8fb;border:1px solid #d5e1ed;border-radius:10px;color:#18314d}
+    .incharge-work-grid button strong{font-size:11px;line-height:1.2}
+    .incharge-work-grid button span{font-size:15px;font-weight:800;line-height:1.2;color:#07875f}
+    .incharge-work-grid button small{font-size:10px;color:#607894}
+    .incharge-work-grid button.active{border-color:#05986d;box-shadow:inset 0 0 0 1px #05986d;background:#effaf5}
+    body.incharge-mode #monthBanner,body.incharge-mode #notice{display:none!important}
+    body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}
+    body.incharge-mode #toolbar #activeFilterSummary,body.incharge-mode #toolbar>button{display:none!important}
+    @media(max-width:760px){.incharge-work{padding:9px}.incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.incharge-work-grid button{min-height:72px;padding:8px}.incharge-work-grid button:last-child{grid-column:1/-1}.incharge-work-grid button strong{font-size:10px}.incharge-work-grid button span{font-size:14px}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -591,10 +607,22 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
       <button id="scheduleButton" class="schedule-button" type="button" onclick="closeHeaderMenu();editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
       <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
+      <button id="myGroupDataButton" type="button" onclick="closeHeaderMenu();showMyGroupData()" hidden>MY GROUP DATA</button>
+      <button id="logoutButton" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     </div>
   </div></header>
   <main>
-  <section class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
+  <section id="inchargeWork" class="incharge-work" hidden aria-label="Today's Work">
+    <h2 id="inchargeWorkHeading">Today's Work</h2>
+    <div class="incharge-work-grid">
+      <button type="button" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small>Open list</small></button>
+      <button type="button" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small>Open list</small></button>
+      <button type="button" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small>Open list</small></button>
+      <button type="button" data-work-card="EXPIRING_TOMORROW" onclick="selectTodayWork('EXPIRING_TOMORROW')"><strong>PERMISSIONS EXPIRING TOMORROW</strong><span id="inchargeExpiringCount">Loading...</span><small>Open list</small></button>
+      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small>Open today's student cards</small></button>
+    </div>
+  </section>
+  <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
   <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
@@ -655,6 +683,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-stop-send-filter-r95"></script>
+  <script src="app.js?v=20261217-incharge-work-r96"></script>
 </body>
 </html>
