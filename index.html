@@ -623,9 +623,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}
     body.incharge-mode #toolbar #activeFilterSummary,body.incharge-mode #toolbar>button{display:none!important}
     body.incharge-mode header .top{display:grid;grid-template-columns:minmax(0,1fr) 82px;grid-template-areas:"update logout";align-items:center;justify-content:initial;gap:7px;padding:7px 10px;min-height:0}
-    body.incharge-mode #update{grid-area:update;order:0;position:static;left:auto;width:100%;min-width:0;height:38px;min-height:38px;margin:0;padding:0 10px;font-size:12px;white-space:nowrap}
+    body.incharge-mode #update{grid-area:update;order:0;position:static;justify-self:end;width:148px;min-width:148px;height:40px;min-height:40px;margin:0;padding:0 14px;font-size:13px;white-space:nowrap;border-radius:9px;box-shadow:0 2px 5px #087b5930}
     body.incharge-mode #logoutButton{grid-area:logout;order:0;display:flex!important;align-items:center;justify-content:center;width:82px;min-width:82px;height:38px;min-height:38px;padding:0 6px;font-size:11px;white-space:nowrap}
-    @media(max-width:760px){.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
+    @media(max-width:760px){body.incharge-mode #update{width:132px;min-width:132px;height:38px;min-height:38px;font-size:12px}.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
   </style>
 </head>
 <body>
@@ -724,6 +724,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-login-refresh-month-cohort-r109"></script>
+  <script src="app.js?v=20261217-work-copy-reminder-r110"></script>
 </body>
 </html>
