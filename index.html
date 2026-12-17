@@ -584,25 +584,44 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work{margin:0 0 10px;padding:12px;background:#fff;border:1px solid #d6e2ed;border-radius:12px}
     .incharge-work h2{margin:0 0 9px;font-size:16px;color:#172a43}
     .incharge-work-note{margin:7px 2px 0;color:#607894;font-size:10px;line-height:1.3}
-    .incharge-work-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-    .incharge-work-grid button{min-width:0;min-height:86px;padding:10px 9px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;background:#f5f8fb;border:1px solid #d5e1ed;border-radius:10px;color:#18314d}
-    .incharge-work-grid button strong{font-size:11px;line-height:1.2}
-    .incharge-work-grid button span{font-size:15px;font-weight:800;line-height:1.2;color:#07875f}
-    .incharge-work-grid button small{font-size:10px;color:#607894}
-    .incharge-work-grid button.active{border-color:#05986d;box-shadow:inset 0 0 0 1px #05986d;background:#effaf5}
-    .incharge-work-grid button.is-pending,.incharge-work-grid button.is-pending.active{border-color:#efc5ca;background:#fff2f3;box-shadow:none}
-    .incharge-work-grid button.is-pending span{color:#b4233a}
-    .incharge-work-grid button.is-complete,.incharge-work-grid button.is-complete.active{border-color:#9bd9bd;background:#eaf8f0;box-shadow:none}
-    .incharge-work-grid button.is-complete span{color:#07875f}
+    .incharge-work-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .incharge-work-card{position:relative;min-width:0;min-height:72px;padding:9px 32px 9px 10px;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:#f5f8fb;border:1px solid #d5e1ed;border-radius:9px;color:#18314d;cursor:pointer}
+    .incharge-work-card strong{font-size:10px;line-height:1.2}
+    .incharge-work-card span{font-size:14px;font-weight:800;line-height:1.2;color:#07875f}
+    .incharge-work-card small{font-size:10px;color:#607894}
+    .incharge-work-card.active{border-color:#05986d;box-shadow:inset 0 0 0 1px #05986d;background:#effaf5}
+    .incharge-work-card.is-pending{border-color:#efc5ca;background:#fff2f3}
+    .incharge-work-card.is-pending span{color:#b4233a}
+    .incharge-work-card.is-complete{border-color:#9bd9bd;background:#eaf8f0}
+    .incharge-work-card.is-complete span{color:#07875f}
+    .incharge-work-card .work-share{position:absolute;right:6px;top:6px;width:24px;height:24px;min-height:24px;border:1px solid #cbd9e8;border-radius:6px;background:#fff;color:#087b59;font-size:14px;padding:0;display:grid;place-items:center}
+    .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+    .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
+    .incharge-month input{width:100%;accent-color:#009b68}
+    .incharge-month-labels{grid-column:1/-1;display:flex;justify-content:space-between;color:#607894;font-size:9px}
+    #inchargeSelectedBalance{display:none}
+    body.incharge-mode #inchargeSelectedBalance{display:block;padding:5px 9px;border:1px solid #cce5d9;border-radius:7px;background:#effaf5;color:#087b59;font-weight:700;font-size:11px;white-space:nowrap}
+    #inchargeSimpleNotice{display:none;margin:4px 12px;padding:7px 10px;color:#8b5400;background:#fff8e7;border:1px solid #f2d88c;border-radius:7px;font-size:12px}
+    body.incharge-mode #inchargeSimpleNotice:not(:empty){display:block}
+    .incharge-update-overlay{position:fixed;inset:0;z-index:20;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
+    .incharge-update-overlay[hidden]{display:none!important}
+    .incharge-update-card{width:min(440px,100%);padding:22px;border-radius:16px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:center}
+    .incharge-update-card h2{margin:0 0 8px;font-size:20px}.incharge-update-card p{margin:6px 0;color:#607894}
+    .incharge-update-spinner{width:34px;height:34px;margin:0 auto 12px;border:4px solid #dcebe4;border-top-color:#009b68;border-radius:50%;animation:incharge-spin .8s linear infinite}
+    @keyframes incharge-spin{to{transform:rotate(360deg)}}
+    body.incharge-mode .brand,body.incharge-mode .title,body.incharge-mode .year,body.incharge-mode #statusPill,body.incharge-mode #headerMenuToggle{display:none!important}
+    body.incharge-mode #headerMenu{display:none!important}
+    body.incharge-mode header .top{justify-content:flex-end;gap:7px}
+    body.incharge-mode #update,body.incharge-mode #logoutButton{display:inline-flex!important}
+    body.incharge-mode #update{margin-left:auto}
     body.incharge-mode #studentRows>tr.work-pending>td{background-color:#fff2f3!important}
     body.incharge-mode #studentRows>tr.work-issued>td{background-color:#eaf8f0!important}
     body.incharge-mode #studentRows>tr.work-stop>td{background-color:#fff7f2!important}
     body.incharge-mode #studentRows>tr.work-send>td{background-color:#fff0f2!important}
-    .incharge-work-grid button[data-work-card="TODAY_ACTION_LIST"] span{font-size:13px}
     body.incharge-mode #monthBanner,body.incharge-mode #notice{display:none!important}
     body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}
     body.incharge-mode #toolbar #activeFilterSummary,body.incharge-mode #toolbar>button{display:none!important}
-    @media(max-width:760px){.incharge-work{padding:9px}.incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.incharge-work-grid button{min-height:72px;padding:8px}.incharge-work-grid button:last-child{grid-column:1/-1}.incharge-work-grid button strong{font-size:10px}.incharge-work-grid button span{font-size:14px}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
+    @media(max-width:760px){.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
   </style>
 </head>
 <body>
@@ -611,6 +630,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
     <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
+    <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
+    <button id="logoutButton" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <button id="adminLogoutButton" class="header-logout" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <div id="headerMenu" class="header-menu" hidden role="menu" aria-label="Edunidhi controls">
       <button id="filterButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openFilters()" disabled>FILTERS</button>
@@ -620,24 +641,25 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
       <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
       <button id="scheduleButton" class="schedule-button" type="button" onclick="closeHeaderMenu();editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
-      <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
       <button id="myGroupDataButton" type="button" onclick="closeHeaderMenu();showMyGroupData()" hidden>MY GROUP DATA</button>
-      <button id="logoutButton" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     </div>
   </div></header>
   <main>
   <section id="inchargeWork" class="incharge-work" hidden aria-label="Today's Work">
     <h2 id="inchargeWorkHeading">Today's Work</h2>
     <div class="incharge-work-grid">
-      <button type="button" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small></button>
-      <button type="button" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small id="inchargeSlipsShare">—</small></button>
-      <button type="button" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">—</small></button>
-      <button type="button" data-work-card="EXPIRING_TOMORROW" onclick="selectTodayWork('EXPIRING_TOMORROW')"><strong>PERMISSIONS EXPIRING TOMORROW</strong><span id="inchargeExpiringCount">Loading...</span><small id="inchargeExpiringShare">—</small></button>
-      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">—</small></button>
+      <div class="incharge-work-card" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')" role="button" tabindex="0"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('BIOMETRIC_TO_ISSUE')" aria-label="Share card list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')" role="button" tabindex="0"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small id="inchargeSlipsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('PERMISSION_TO_ISSUE_PAID')" aria-label="Share slip list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')" role="button" tabindex="0"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('TODAY_ACTION_LIST')" aria-label="Share action list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="COLLECT_BACK_CARD" onclick="selectTodayWork('COLLECT_BACK_CARD')" role="button" tabindex="0"><strong>CARDS TO COLLECT BACK</strong><span id="inchargeCollectCardsCount">Loading...</span><small>Previously issued cards now outside tolerance</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_CARD')" aria-label="Share card collection list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="COLLECT_BACK_SLIP" onclick="selectTodayWork('COLLECT_BACK_SLIP')" role="button" tabindex="0"><strong>SLIPS TO COLLECT BACK</strong><span id="inchargeCollectSlipsCount">Loading...</span><small>Expired permission slips</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_SLIP')" aria-label="Share expired slip list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')" role="button" tabindex="0"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">Messages to send</small></div>
     </div>
-    <p id="inchargeWorkNote" class="incharge-work-note">Card, Permission Slip, and STOP/SEND student statuses add up to 100%. Message tasks are listed separately.</p>
+    <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
+    <p id="inchargeWorkNote" class="incharge-work-note"></p>
   </section>
-  <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
+  <div id="inchargeSimpleNotice" aria-live="polite"></div>
+  <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><div id="inchargeSelectedBalance"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
   <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
@@ -652,6 +674,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
+  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Updating your group</h2><p id="inchargeUpdateMessage">Please wait while the latest figures are checked.</p><p id="inchargeMotivation"></p></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
@@ -698,6 +721,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-group-roster-guard-r103"></script>
+  <script src="app.js?v=20261217-todays-work-partition-r104"></script>
 </body>
 </html>
