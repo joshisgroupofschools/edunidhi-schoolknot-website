@@ -216,6 +216,9 @@ function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
 }
 function loadData({refresh=false}={}){
   const generation=++dataRequestGeneration,loadStartedAt=performance.now();
+  // In-charge staff must be able to trigger a fresh sync even if the first
+  // saved-dashboard request is stalled or the device has no local snapshot.
+  if(isInChargeLogin())document.getElementById('update').disabled=false;
   if(data&&!refresh){
     renderData({deferCounts:true});const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Saved balances ready',`Saved figures from ${stamp}. Checking for newer figures.`);showStaleDataWarning();document.getElementById('update').disabled=false;finishDashboardLoad(generation,loadStartedAt);return;
   }
