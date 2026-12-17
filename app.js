@@ -374,9 +374,10 @@ function monthYear(key,students=allStudents()){if(key===UNSCHEDULED_MONTH)return
 function hasEarlierDue(student,key){const index=MONTH_ORDER.indexOf(key),amounts=monthAmounts(student);if(MONTH_ORDER.slice(0,index).some(month=>Number(amounts[month]||0)>0))return true;return studentComponents(student).some(item=>Number(item.amount)>0&&dueMonth(item)===UNSCHEDULED_MONTH);}
 function monthExclusive(student,key){return Number(monthAmounts(student)[key]||0)>0&&!hasEarlierDue(student,key);}
 function filterValue(name,id){return filterCountPreview?.[name]??document.getElementById(id).value;}
+function studentMatchesFeeStatus(student,selected){if(selected==='ALL')return true;const tier=studentTier(student);return selected==='STOP_SEND'?tier==='STOP'||tier==='SEND':tier===selected;}
 function filterMatch(student,{group=true,feeStatus=true,month=true,due=true,paid=true,permission=true}={}){
   if(group){const selected=filterValue('group','groupFilter');if(selected!=='All'&&displayGroup(student.group)!==selected)return false;}
-  if(feeStatus){const selected=filterValue('feeStatus','feeStatus'),tier=studentTier(student);if(selected==='STOP_SEND'){if(tier!=='STOP'&&tier!=='SEND')return false;}else if(selected!=='ALL'&&tier!==selected)return false;}
+  if(feeStatus&&!studentMatchesFeeStatus(student,filterValue('feeStatus','feeStatus')))return false;
   if(month){const selected=filterValue('month','monthFilter');if(selected!=='All'&&!Number(monthAmounts(student)[selected]||0))return false;}
   if(due){const selected=filterValue('due','dueFilter');if(selected!=='ALL'&&studentDueStatus(student)!==selected)return false;}
   if(paid){const selected=filterValue('paid','paidFilter');if(selected!=='ALL'&&!studentPaidInPeriod(student,selected))return false;}
@@ -537,8 +538,7 @@ function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}=
   const query=document.getElementById('search').value.trim().toLocaleLowerCase(),group=document.getElementById('groupFilter').value,feeStatus=document.getElementById('feeStatus').value,month=document.getElementById('monthFilter').value;
   if(!reuseFiltered)filteredStudents=allStudents().filter(student=>{
     if(group!=='All'&&displayGroup(student.group)!==group)return false;
-    const tier=studentTier(student);
-    if(feeStatus!=='ALL'&&tier!==feeStatus)return false;
+    if(!studentMatchesFeeStatus(student,feeStatus))return false;
     const dueStatus=document.getElementById('dueFilter').value;if(dueStatus!=='ALL'&&studentDueStatus(student)!==dueStatus)return false;
     const paidStatus=document.getElementById('paidFilter').value;if(paidStatus!=='ALL'&&!studentPaidInPeriod(student,paidStatus))return false;
      if(!matchesTodayWork(student,document.getElementById('permissionFilter').value))return false;
