@@ -583,6 +583,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work[hidden]{display:none!important}
     .incharge-work{margin:0 0 10px;padding:12px;background:#fff;border:1px solid #d6e2ed;border-radius:12px}
     .incharge-work h2{margin:0 0 9px;font-size:16px;color:#172a43}
+    .incharge-work-note{margin:7px 2px 0;color:#607894;font-size:10px;line-height:1.3}
     .incharge-work-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
     .incharge-work-grid button{min-width:0;min-height:86px;padding:10px 9px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;background:#f5f8fb;border:1px solid #d5e1ed;border-radius:10px;color:#18314d}
     .incharge-work-grid button strong{font-size:11px;line-height:1.2}
@@ -634,6 +635,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button type="button" data-work-card="EXPIRING_TOMORROW" onclick="selectTodayWork('EXPIRING_TOMORROW')"><strong>PERMISSIONS EXPIRING TOMORROW</strong><span id="inchargeExpiringCount">Loading...</span><small id="inchargeExpiringShare">—</small></button>
       <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">—</small></button>
     </div>
+    <p id="inchargeWorkNote" class="incharge-work-note">Card, Permission Slip, and STOP/SEND student statuses add up to 100%. Message tasks are listed separately.</p>
   </section>
   <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
   <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
