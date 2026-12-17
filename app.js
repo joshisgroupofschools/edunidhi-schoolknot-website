@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r117-fast-login-cache';
+const APP_BUILD='2026-12-17-r118-login-stats-preview';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -169,7 +169,7 @@ function receiveAuthResult(event){
   sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;if(accessGroup!=='All Groups'){filtersApplied=false;rowLimit=100;}applyAccessVisibility();
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||43200,43200));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
-  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;showLoginStatsPreview();loadData();
 }
 window.addEventListener('message',receiveAuthResult);
 
