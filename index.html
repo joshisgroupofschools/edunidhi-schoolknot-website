@@ -598,9 +598,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
     .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
     .incharge-month input{width:100%;accent-color:#009b68}
-    .incharge-month-labels{grid-column:1/-1;display:flex;justify-content:space-between;color:#607894;font-size:9px}
+    .incharge-month-labels{grid-column:2;display:flex;justify-content:space-between;color:#607894;font-size:9px}
     #inchargeSelectedBalance{display:none}
     body.incharge-mode #inchargeSelectedBalance{display:block;padding:5px 9px;border:1px solid #cce5d9;border-radius:7px;background:#effaf5;color:#087b59;font-weight:700;font-size:11px;white-space:nowrap}
+    @media(max-width:760px){body.incharge-mode #inchargeSelectedBalance{white-space:normal;overflow-wrap:anywhere;line-height:1.35}}
     #inchargeSimpleNotice{display:none;margin:4px 12px;padding:7px 10px;color:#8b5400;background:#fff8e7;border:1px solid #f2d88c;border-radius:7px;font-size:12px}
     body.incharge-mode #inchargeSimpleNotice:not(:empty){display:block}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
@@ -659,7 +660,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="incharge-work-card" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')" role="button" tabindex="0"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">Messages to send</small></div>
     </div>
     <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
-    <p id="inchargeWorkNote" class="incharge-work-note"></p>
+    <p id="inchargeMotivationInline" class="incharge-work-note"></p><p id="inchargeWorkNote" class="incharge-work-note"></p>
   </section>
   <div id="inchargeSimpleNotice" aria-live="polite"></div>
   <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><div id="inchargeSelectedBalance"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
@@ -724,6 +725,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-incharge-header-r107"></script>
+  <script src="app.js?v=20261217-login-refresh-and-month-balance-r108"></script>
 </body>
 </html>
