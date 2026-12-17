@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r123-dashboard-unblocked';
+const APP_BUILD='2026-12-17-r124-dashboard-fallback';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsStartedAt=0,loginStatsTimer=null,loginPaymentDeltaInFlight=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -58,7 +58,7 @@ function callApi(action,extraParams={},attempt=0){
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
     // extraction status keeps its longer window because a run can take time.
     const timeoutMs=action==='warm'?8000:action==='dashboardVersion'?8000:action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
-    const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
+    const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.retryable=action==='data'||action==='status';finish(error);},timeoutMs);
     document.head.append(script);
   }).catch(error=>{
     if(error.retryable&&(action==='data'||action==='status')&&attempt<2)return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApi(action,extraParams,attempt+1));
@@ -100,18 +100,24 @@ async function fetchDashboardData({force=false}={}){
       if(!snapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||''};
     }
   }
-  const result=await callApi('dashboard');
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};return plain;};
+  let result;
+  try{result=await callApi('dashboard');}catch(error){try{return await loadPlainDashboard();}catch(ignored){throw error;}}
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
-    if(typeof DecompressionStream==='undefined'){const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode’s school group. Sign in again.'};return plain;}
-    const binary=atob(result.payload),bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const text=await new Response(stream).text();
-    const dashboard=JSON.parse(text);if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode’s school group. Sign in again.');return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision:Number(result.workflowRevision??dashboard.workflowRevision??0)};
+    try{
+      if(typeof DecompressionStream==='undefined')return await loadPlainDashboard();
+      const binary=atob(result.payload),bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const text=await new Response(stream).text();
+      const dashboard=JSON.parse(text);
+      if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
+      return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision:Number(result.workflowRevision??dashboard.workflowRevision??0)};
+    }catch(error){if(String(error?.message||'').includes('does not match this passcode'))throw error;return await loadPlainDashboard();}
   }
-  // Keep older already-open tabs working while the Apps Script deployment rolls out.
-  if(!result?.ok&&String(result?.error||'').includes('Unknown request')){const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode’s school group. Sign in again.'};return plain;}
-  return result;
+  // A failed compressed response should not force staff to run a full update.
+  if(!result?.ok){const message=String(result?.error||'').toLowerCase();if(message.includes('session expired')||message.includes('does not match this passcode'))return result;return await loadPlainDashboard();}
+  return {ok:false,error:'The saved dashboard response was incomplete.'};
 }
 
 function applyWorkflowChangesToDashboard(dashboard,changes){
@@ -208,7 +214,7 @@ function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
       data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;
       cacheCurrentData();renderData({deferCounts:true});renderUpdateMotivationStats();finishLoginRefreshIfVerified();hideInchargeUpdateOverlay();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');showStaleDataWarning();return;
     }
-    if(!dashboardMatchesAccessGroup(result.data))throw new Error("The saved dashboard does not match this passcode's school group. Sign in again.");
+    if(!dashboardMatchesAccessGroup(result.data))throw new Error("The saved dashboard does not match this passcode\'s school group. Sign in again.");
     data=result.data||{};data.dashboardRevision=result.revision||data.dashboardRevision||'';data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);cacheCurrentData();renderData({deferCounts:true});renderUpdateMotivationStats();finishLoginRefreshIfVerified();
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1),updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';
     status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();hideInchargeUpdateOverlay();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
