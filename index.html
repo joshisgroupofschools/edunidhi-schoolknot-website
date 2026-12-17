@@ -593,6 +593,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-grid button.is-pending span{color:#b4233a}
     .incharge-work-grid button.is-complete,.incharge-work-grid button.is-complete.active{border-color:#9bd9bd;background:#eaf8f0;box-shadow:none}
     .incharge-work-grid button.is-complete span{color:#07875f}
+    body.incharge-mode #studentRows>tr.work-pending>td{background-color:#fff2f3!important}
+    body.incharge-mode #studentRows>tr.work-issued>td{background-color:#eaf8f0!important}
+    body.incharge-mode #studentRows>tr.work-stop>td{background-color:#fff7f2!important}
+    body.incharge-mode #studentRows>tr.work-send>td{background-color:#fff0f2!important}
+    .incharge-work-grid button[data-work-card="TODAY_ACTION_LIST"] span{font-size:13px}
     body.incharge-mode #monthBanner,body.incharge-mode #notice{display:none!important}
     body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}
     body.incharge-mode #toolbar #activeFilterSummary,body.incharge-mode #toolbar>button{display:none!important}
@@ -625,9 +630,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="incharge-work-grid">
       <button type="button" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small>Open list</small></button>
       <button type="button" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small>Open list</small></button>
-      <button type="button" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small>Open list</small></button>
+      <button type="button" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small>Messages pending</small></button>
       <button type="button" data-work-card="EXPIRING_TOMORROW" onclick="selectTodayWork('EXPIRING_TOMORROW')"><strong>PERMISSIONS EXPIRING TOMORROW</strong><span id="inchargeExpiringCount">Loading...</span><small>Open list</small></button>
-      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small>STOP and SEND students</small></button>
+      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small>Separate STOP and SEND counts</small></button>
     </div>
   </section>
   <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
