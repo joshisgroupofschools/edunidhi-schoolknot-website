@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r124-dashboard-fallback';
+const APP_BUILD='2026-12-17-r125-single-fallback';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsStartedAt=0,loginStatsTimer=null,loginPaymentDeltaInFlight=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -58,7 +58,7 @@ function callApi(action,extraParams={},attempt=0){
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
     // extraction status keeps its longer window because a run can take time.
     const timeoutMs=action==='warm'?8000:action==='dashboardVersion'?8000:action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
-    const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.retryable=action==='data'||action==='status';finish(error);},timeoutMs);
+    const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
     if(error.retryable&&(action==='data'||action==='status')&&attempt<2)return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApi(action,extraParams,attempt+1));
