@@ -623,7 +623,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button type="button" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small>Open list</small></button>
       <button type="button" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small>Open list</small></button>
       <button type="button" data-work-card="EXPIRING_TOMORROW" onclick="selectTodayWork('EXPIRING_TOMORROW')"><strong>PERMISSIONS EXPIRING TOMORROW</strong><span id="inchargeExpiringCount">Loading...</span><small>Open list</small></button>
-      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small>Open today's student cards</small></button>
+      <button type="button" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small>STOP and SEND students</small></button>
     </div>
   </section>
   <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Search student, roll no, phone" oninput="filterChanged()" aria-label="Search students"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
@@ -687,6 +687,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-admin-logout-r97"></script>
+  <script src="app.js?v=20261217-action-list-stop-send-r98"></script>
 </body>
 </html>

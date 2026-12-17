@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r80-admin-logout';
+const APP_BUILD='2026-12-17-r81-stop-send-list';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -363,7 +363,7 @@ function permissionGivenTodayToIssue(student){const key=permissionGivenTodayWork
 function permissionExpiringTomorrowWorkKey(student){return permissionExpiresTomorrow(student)?effectivePermissionDate(student):'';}
 function permissionExpiringTomorrowToMessage(student){const key=permissionExpiringTomorrowWorkKey(student);return Boolean(key)&&String(student.expiringTomorrowMessageKey||'')!==key;}
 function todayActionType(student){if(biometricCardToIssue(student))return 'CARD';if(permissionToIssueToday(student))return 'PERMISSION';if(permissionGivenTodayToIssue(student))return 'PERMISSION_GIVEN';if(permissionExpiringTomorrowToMessage(student))return 'MESSAGE';return '';}
-function inchargeActionNeeded(student){return Boolean(todayActionType(student));}
+function inchargeActionNeeded(student){const tier=studentTier(student);return tier==='STOP'||tier==='SEND';}
 function permissionNoPaymentToIssue(student){return false;}
 function todayWorkCategory(student){if(biometricCardWorkEligible(student))return 'BIOMETRIC_TO_ISSUE';if(paidPermissionWorkEligible(student))return 'PERMISSION_TO_ISSUE_PAID';if(permissionExpiredYesterday(student))return 'EXPIRED_YESTERDAY';if(expiredPermissions(student))return 'EXPIRED_PERMISSIONS';if(permissionGivenToday(student))return 'GIVEN_TODAY';if(permissionExpiresTomorrow(student))return 'EXPIRING_TOMORROW';return '';}
 function cardToCollectBack(student){return cardAlreadyIssued(student)&&pastDueTotal(student)>studentToleranceFor(student);}
@@ -409,7 +409,7 @@ function renderPermissionActions(){
   }
   const actionCount=students.filter(inchargeActionNeeded).length;
   replaceOptions(select,[[`All Students (${students.length})`,'ALL'],[`View Action List (${actionCount})`,'TODAY_ACTION_LIST'],[`Cards to issue · ${cardPending}/${cardTotal} pending`,'BIOMETRIC_TO_ISSUE'],[`Permission slips to issue · ${slipPending}/${slipTotal} pending`,'PERMISSION_TO_ISSUE_PAID'],[`Permission expired yesterday (${counts.EXPIRED_YESTERDAY})`,'EXPIRED_YESTERDAY'],[`Permission given today (${givenPending}/${givenTotal} pending)`,'PERMISSION_GIVEN_TODAY'],[`Permission expiring tomorrow (${expiringPending}/${expiringTotal} pending)`,'EXPIRING_TOMORROW']],old);
-  const labels={inchargeCardsCount:`${cardPending}/${cardTotal} pending`,inchargeSlipsCount:`${slipPending}/${slipTotal} pending`,inchargeGivenCount:`${givenPending}/${givenTotal} slips pending`,inchargeExpiringCount:`${expiringPending}/${expiringTotal} messages pending`,inchargeActionCount:`${actionCount} students`};
+  const labels={inchargeCardsCount:`${cardPending}/${cardTotal} pending`,inchargeSlipsCount:`${slipPending}/${slipTotal} pending`,inchargeGivenCount:`${givenPending}/${givenTotal} slips pending`,inchargeExpiringCount:`${expiringPending}/${expiringTotal} messages pending`,inchargeActionCount:`${actionCount} STOP/SEND students`};
   Object.entries(labels).forEach(([id,value])=>{const target=document.getElementById(id);if(target)target.textContent=value;});
   document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.toggle('active',button.dataset.workCard===select.value));
 }function refreshFilterCounts(){renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();}
@@ -487,7 +487,7 @@ function renderSummary(){
   document.getElementById('onlyMonthPill').classList.toggle('selected',monthGroupFilter==='ONLY');document.getElementById('otherMonthPill').classList.toggle('selected',monthGroupFilter==='OTHER');
   document.getElementById('onlyMonthPill').hidden=false;document.getElementById('otherMonthPill').hidden=false;
 }
-function selectTodayWork(category){if(!isInChargeLogin())return;document.getElementById('permissionFilter').value=category;filtersApplied=true;rowLimit=100;monthGroupFilter='ALL';document.getElementById('search').value='';document.getElementById('activeFilterSummary').textContent=category==='TODAY_ACTION_LIST'?'Today’s action list':document.querySelector(`[data-work-card="${category}"] strong`)?.textContent||'Today’s work';renderRows({refreshCounts:false});document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.toggle('active',button.dataset.workCard===category));}
+function selectTodayWork(category){if(!isInChargeLogin())return;document.getElementById('permissionFilter').value=category;filtersApplied=true;rowLimit=100;monthGroupFilter='ALL';document.getElementById('search').value='';document.getElementById('activeFilterSummary').textContent=category==='TODAY_ACTION_LIST'?'STOP and SEND action list':document.querySelector(`[data-work-card="${category}"] strong`)?.textContent||'Today’s work';renderRows({refreshCounts:false});document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.toggle('active',button.dataset.workCard===category));}
 function showMyGroupData(){if(!isInChargeLogin())return;document.getElementById('permissionFilter').value='ALL';document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;document.getElementById('activeFilterSummary').textContent=`${currentAccessGroup()} · My group data`;document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.remove('active'));renderRows({refreshCounts:false});}
 function filterChanged(){rowLimit=100;monthGroupFilter='ALL';clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(()=>{searchRenderTimer=null;renderRows({refreshCounts:false});},120);}
 function monthChanged(){rowLimit=100;monthGroupFilter='ALL';renderRows();}
@@ -635,7 +635,7 @@ function normalizedIndianMobile(value){
   return '';
 }
 function actionButton(className,label,title,icon){const button=document.createElement('button');button.type='button';button.className=className;button.setAttribute('aria-label',title);button.title=title;button.innerHTML=`${icon}<span>${label}</span>`;return button;}
-function selectedStudentWorkType(student){const selected=document.getElementById('permissionFilter').value;if(selected==='BIOMETRIC_TO_ISSUE')return 'CARD';if(selected==='PERMISSION_TO_ISSUE_PAID')return 'PERMISSION';if(selected==='PERMISSION_GIVEN_TODAY')return 'PERMISSION_GIVEN';if(selected==='EXPIRING_TOMORROW')return 'MESSAGE';if(selected==='TODAY_ACTION_LIST')return todayActionType(student);return '';}
+function selectedStudentWorkType(student){const selected=document.getElementById('permissionFilter').value;if(selected==='BIOMETRIC_TO_ISSUE')return 'CARD';if(selected==='PERMISSION_TO_ISSUE_PAID')return 'PERMISSION';if(selected==='PERMISSION_GIVEN_TODAY')return 'PERMISSION_GIVEN';if(selected==='EXPIRING_TOMORROW')return 'MESSAGE';return '';}
 function workTaskKey(student,type){if(type==='CARD')return String(student.work7DayPaymentKey||'');if(type==='MESSAGE')return permissionExpiringTomorrowWorkKey(student);if(type==='PERMISSION_GIVEN')return permissionGivenTodayWorkKey(student);if(type==='PERMISSION')return permissionNoPaymentWorkKey(student)||String(student.work7DayPaymentKey||'');return '';}
 function workTaskSavedKey(student,type){return String((type==='CARD'?student.cardWorkIssuedPaymentKey:type==='MESSAGE'?student.expiringTomorrowMessageKey:student.permissionWorkIssuedPaymentKey)||'');}
 function buildActions(student){
