@@ -606,6 +606,16 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #inchargeSimpleNotice:not(:empty){display:block}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20000;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
     .incharge-update-overlay[hidden]{display:none!important}
+    .incharge-update-overlay.login-stats-preview{background:#10223820;backdrop-filter:blur(1px);pointer-events:none;padding:12px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-card{pointer-events:none;width:min(440px,100%);padding:16px;border-radius:15px;box-shadow:0 10px 32px #10223830}
+    .incharge-update-overlay.login-stats-preview .incharge-update-card h2{font-size:17px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-card>.incharge-update-message{font-size:12px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-stats-title{margin:10px 0 6px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-stat{min-height:58px;padding:8px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-stat strong{font-size:15px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-stat em{font-size:9px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-progress{height:5px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-timer{font-size:11px}
     .incharge-update-card{width:min(560px,100%);padding:24px 28px;border-radius:20px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:left}
     .incharge-update-card h2,.incharge-update-card>.incharge-update-message{text-align:center}.incharge-update-card h2{margin:0 0 6px;font-size:21px}.incharge-update-card p{margin:7px 0;color:#607894}.incharge-update-card>.incharge-update-message{font-size:15px}
     .incharge-update-spinner{width:34px;height:34px;margin:0 auto 12px;border:4px solid #dcebe4;border-top-color:#009b68;border-radius:50%;animation:incharge-spin .8s linear infinite}
@@ -727,6 +737,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-login-keypad-restored-r121"></script>
+  <script src="app.js?v=20261217-login-stats-toast-r122"></script>
 </body>
 </html>
