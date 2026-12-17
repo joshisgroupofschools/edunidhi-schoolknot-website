@@ -200,7 +200,8 @@ function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
   fetchDashboardData({force}).then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
-    if(result.unchanged&&data){
+      if(result.unchanged&&data&&!dashboardMatchesAccessGroup(data))return fetchDashboardData({force:true});
+      if(result.unchanged&&data){
       data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;
       cacheCurrentData();renderData({deferCounts:true});document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';status('Connected to Google Sheets','Saved figures are current; no full download was needed.');showStaleDataWarning();return;
     }
@@ -302,7 +303,7 @@ function monthFromDate(value){const date=parseDate(value);return date?['JANUARY'
 function dueMonth(item){const scheduled=monthFromDate(item.dueDate||item.due_date||item.dueMonth||item.due_month);if(scheduled)return scheduled;const text=safe(item.label||item.installment).toUpperCase(),matches=text.match(/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g);return matches?.length?componentMonth(matches[matches.length-1]):componentMonth(text)||UNSCHEDULED_MONTH;}
 function displayGroup(value){const name=safe(value).replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE 1-10':name;}
 const SCHOOL_GROUPS=['SSC KG','SSC 1-5','SSC 6-10','EUROKIDS','CBSE 1-10'];
-function allStudents(){return (data.groupNames||[]).flatMap(name=>data.groups[name]||[]);}
+function allStudents(){const students=(data.groupNames||[]).flatMap(name=>data.groups[name]||[]);if(!isInChargeLogin())return students;const group=currentAccessGroup();return students.filter(student=>displayGroup(student.group)===group);}
 function isExcludedLateFee(item){const head=safe(item.feeHead||item.fee_head).toLowerCase().replace(/[^a-z0-9]/g,'');return head.includes('schoolfeessclatefee')||head.includes('schoolfeelatefee');}
 function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Number(entry.amount)>0;}
 function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:Number(entry.amount||0),exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
