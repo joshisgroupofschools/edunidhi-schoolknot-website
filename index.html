@@ -594,14 +594,26 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-card.is-pending span{color:#b4233a}
     .incharge-work-card.is-complete{border-color:#9bd9bd;background:#eaf8f0}
     .incharge-work-card.is-complete span{color:#07875f}
+    .work-header-title{display:none;min-width:0;color:#14243c;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap}
+    .management-header-actions{display:none;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+    .management-header-actions>button{position:static!important;left:auto!important;top:auto!important;min-width:0;min-height:34px;padding:6px 8px;font-size:10px;font-weight:800;white-space:nowrap}
+    .management-header-actions #bulkPermissionButton{order:1!important}
+    .management-header-actions #toleranceButton{order:2!important}
+    .management-header-actions #paymentAnalyticsButton{order:3!important}
+    .management-header-actions #loginAuditButton{order:4!important}
+    body.management-mode .management-header-actions{display:flex}
+    body.management-mode header{height:auto;min-height:64px}
+    body.management-mode header .top{height:auto;min-height:60px;flex-wrap:wrap;padding:7px 12px}
+    body.management-mode #workHeaderTitle,body.incharge-mode #workHeaderTitle{display:block}
+    body.management-mode #workHeaderTitle{font-size:13px}
     .incharge-work-card .work-share{position:absolute;right:6px;top:6px;width:24px;height:24px;min-height:24px;border:1px solid #cbd9e8;border-radius:6px;background:#fff;color:#087b59;font-size:14px;padding:0;display:grid;place-items:center}
     .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center}
     .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
     .incharge-month input{grid-column:1;width:100%;margin:0;accent-color:#009b68}
     .incharge-month-labels{grid-column:1;display:flex;justify-content:space-between;padding:0 1.2%;color:#607894;font-size:9px}
     #inchargeSelectedBalance{display:none}
-    body.incharge-mode #inchargeSelectedBalance{display:block;padding:5px 9px;border:1px solid #cce5d9;border-radius:7px;background:#effaf5;color:#087b59;font-weight:700;font-size:11px;white-space:nowrap}
-    @media(max-width:760px){body.incharge-mode #inchargeSelectedBalance{white-space:normal;overflow-wrap:anywhere;line-height:1.35}}
+    body.incharge-mode #inchargeSelectedBalance,body.management-mode #inchargeSelectedBalance{display:block;padding:5px 9px;border:1px solid #cce5d9;border-radius:7px;background:#effaf5;color:#087b59;font-weight:700;font-size:11px;white-space:nowrap}
+    @media(max-width:760px){body.incharge-mode #inchargeSelectedBalance,body.management-mode #inchargeSelectedBalance{white-space:normal;overflow-wrap:anywhere;line-height:1.35}}
     #inchargeSimpleNotice{display:none;margin:4px 12px;padding:7px 10px;color:#8b5400;background:#fff8e7;border:1px solid #f2d88c;border-radius:7px;font-size:12px}
     body.incharge-mode #inchargeSimpleNotice:not(:empty){display:block}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20000;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
@@ -635,27 +647,31 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #monthBanner,body.incharge-mode #notice{display:none!important}
     body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}
     body.incharge-mode #toolbar #activeFilterSummary,body.incharge-mode #toolbar>button{display:none!important}
-    body.incharge-mode header .top{display:grid;grid-template-columns:minmax(0,1fr) 82px;grid-template-areas:"update logout";align-items:center;justify-content:initial;gap:7px;padding:7px 10px;min-height:0}
+    body.incharge-mode header .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"worktitle update logout";align-items:center;justify-content:initial;gap:7px;padding:7px 10px;min-height:0}
+    body.incharge-mode #workHeaderTitle{grid-area:worktitle;overflow:hidden;text-overflow:ellipsis;font-size:11px}
     body.incharge-mode #update{grid-area:update;order:0;position:static;justify-self:end;width:148px;min-width:148px;height:40px;min-height:40px;margin:0;padding:0 14px;font-size:13px;white-space:nowrap;border-radius:9px;box-shadow:0 2px 5px #087b5930}
     body.incharge-mode #logoutButton{grid-area:logout;order:0;display:flex!important;align-items:center;justify-content:center;width:82px;min-width:82px;height:38px;min-height:38px;padding:0 6px;font-size:11px;white-space:nowrap}
-    @media(max-width:760px){body.incharge-mode #update{width:132px;min-width:132px;height:38px;min-height:38px;font-size:12px}.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
+    @media(max-width:760px){body.incharge-mode #update{width:132px;min-width:132px;height:38px;min-height:38px;font-size:12px}.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}body.incharge-mode #workHeaderTitle{font-size:9px}body.management-mode .top{display:flex!important;flex-wrap:wrap;gap:5px;padding:6px}body.management-mode .management-header-actions{order:5;width:100%;justify-content:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}body.management-mode .management-header-actions>button{font-size:9px;padding:5px 3px}body.management-mode #workHeaderTitle{order:4;flex:1 1 100%;font-size:11px}body.management-mode #statusPill{order:6;flex:1 1 100%}body.management-mode #update{order:7;min-height:36px}body.management-mode #adminLogoutButton{order:8;min-height:36px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
   </style>
 </head>
 <body>
   <header><div class="top">
     <div class="brand">E</div><div class="title">EDUNIDHI ERP</div><div class="year">AY 2026-2027</div>
+    <div id="workHeaderTitle" class="work-header-title" hidden>Today's Work</div>
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
     <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
+    <div class="management-header-actions" aria-label="Management tools">
+      <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openBulkPermission()" disabled>BULK PERMISSION</button>
+      <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
+      <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
+      <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();openLoginAudit()" disabled>AUDIT LOG</button>
+    </div>
     <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
     <button id="logoutButton" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <button id="adminLogoutButton" class="header-logout" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <div id="headerMenu" class="header-menu" hidden role="menu" aria-label="Edunidhi controls">
       <button id="filterButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openFilters()" disabled>FILTERS</button>
-      <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
-      <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openBulkPermission()" disabled>BULK PERMISSION</button>
-      <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();openLoginAudit()" disabled>LOGIN AUDIT</button>
-      <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
       <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
       <button id="myGroupDataButton" type="button" onclick="closeHeaderMenu();showMyGroupData()" hidden>MY GROUP DATA</button>
     </div>
@@ -667,7 +683,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="incharge-work-card" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')" role="button" tabindex="0"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('BIOMETRIC_TO_ISSUE')" aria-label="Share card list">↗</button></div>
       <div class="incharge-work-card" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')" role="button" tabindex="0"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small id="inchargeSlipsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('PERMISSION_TO_ISSUE_PAID')" aria-label="Share slip list">↗</button></div>
       <div class="incharge-work-card" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')" role="button" tabindex="0"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('TODAY_ACTION_LIST')" aria-label="Share action list">↗</button></div>
-      <div class="incharge-work-card" data-work-card="COLLECT_BACK_CARD" onclick="selectTodayWork('COLLECT_BACK_CARD')" role="button" tabindex="0"><strong>CARDS TO COLLECT BACK</strong><span id="inchargeCollectCardsCount">Loading...</span><small>Previously issued cards now outside tolerance</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_CARD')" aria-label="Share card collection list">↗</button></div>
+      <div class="incharge-work-card" data-work-card="COLLECT_BACK_CARD" onclick="selectTodayWork('COLLECT_BACK_CARD')" role="button" tabindex="0"><strong>CARDS TO COLLECT BACK</strong><span id="inchargeCollectCardsCount">Loading...</span><small>Students outside the card-issue group</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_CARD')" aria-label="Share card collection list">↗</button></div>
       <div class="incharge-work-card" data-work-card="COLLECT_BACK_SLIP" onclick="selectTodayWork('COLLECT_BACK_SLIP')" role="button" tabindex="0"><strong>SLIPS TO COLLECT BACK</strong><span id="inchargeCollectSlipsCount">Loading...</span><small>Expired permission slips</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_SLIP')" aria-label="Share expired slip list">↗</button></div>
       <div class="incharge-work-card" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')" role="button" tabindex="0"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">Messages to send</small></div>
     </div>
