@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r116-cached-popup-stats';
+const APP_BUILD='2026-12-17-r117-fast-login-cache';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -57,7 +57,7 @@ function callApi(action,extraParams={},attempt=0){
     // A page read must fail promptly and leave the saved copy usable. The
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
     // extraction status keeps its longer window because a run can take time.
-    const timeoutMs=action==='warm'?8000:action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
+    const timeoutMs=action==='warm'?8000:action==='dashboardVersion'?8000:action==='status'?240000:action==='dashboard'?15000:action==='data'?30000:90000;
     const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
@@ -169,7 +169,7 @@ function receiveAuthResult(event){
   sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;if(accessGroup!=='All Groups'){filtersApplied=false;rowLimit=100;}applyAccessVisibility();
   const expiresIn=Math.max(1,Math.min(Number(result.expiresIn)||43200,43200));
   const expiresAt=Date.now()+expiresIn*1000;sessionStorage.setItem('edunidhi_session_expires_at',String(expiresAt));scheduleSessionLock(expiresAt);
-  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;beginLoginRefreshPopup();loadData();startUpdate({automatic:true});
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;loadData();
 }
 window.addEventListener('message',receiveAuthResult);
 
@@ -306,7 +306,7 @@ function acceptLogin(){
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);beginLoginRefreshPopup();loadData();startUpdate({automatic:true});}
+  if(sessionToken&&expiresAt>Date.now()){applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);loadData();}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
