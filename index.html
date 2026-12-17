@@ -680,7 +680,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
-  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Refreshing fee figures</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Checking SchoolKnot. Saved figures stay visible until the new figures are verified.</p><p class="incharge-update-stats-title">Saved financial snapshot</p><div id="inchargeUpdateStats" class="incharge-update-stats" hidden></div><p id="inchargeUpdateStatsNote" class="incharge-update-stats-note">Loading your saved verified figures…</p><p id="inchargeMotivation"></p><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Updating · 00:00</div></section></div>
+  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Refreshing fee figures</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Checking SchoolKnot. Your last saved figures remain available while it refreshes.</p><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Updating · 00:00</div></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
@@ -727,6 +727,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-progress-popup-stats-r113"></script>
+  <script src="app.js?v=20261217-refresh-speed-r114"></script>
 </body>
 </html>
