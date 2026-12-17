@@ -669,10 +669,16 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode .management-header-actions>button{grid-area:auto!important;order:0!important;width:100%;height:38px;min-height:38px;padding:0 6px;font-size:10px;line-height:1.1;white-space:normal}
     body.management-mode #update,body.management-mode #adminLogoutButton{width:100%;height:38px;min-height:38px;padding:0 8px;justify-content:center;font-size:11px;line-height:1.1}
     body.management-mode #adminLogoutButton{grid-area:logout}
-    .incharge-update-overlay{background:rgba(16,34,56,.16);backdrop-filter:blur(2px)}
-    .incharge-update-overlay.login-stats-preview{background:rgba(16,34,56,.09);backdrop-filter:blur(1px)}
-    .incharge-update-card{background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78);box-shadow:0 14px 42px rgba(16,34,56,.2)}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card{background:rgba(255,255,255,.88)}
+    .incharge-update-overlay{background:rgba(16,34,56,.10);backdrop-filter:blur(1px);pointer-events:none;padding:12px}
+    .incharge-update-overlay .incharge-update-card{pointer-events:none;width:min(440px,100%);padding:16px;border-radius:15px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 32px #10223830}
+    .incharge-update-overlay .incharge-update-card h2{font-size:17px}
+    .incharge-update-overlay .incharge-update-card>.incharge-update-message{font-size:12px}
+    .incharge-update-overlay .incharge-update-stats-title{margin:10px 0 6px}
+    .incharge-update-overlay .incharge-update-stat{min-height:58px;padding:8px}
+    .incharge-update-overlay .incharge-update-stat strong{font-size:15px}
+    .incharge-update-overlay .incharge-update-stat em{font-size:9px}
+    .incharge-update-overlay .incharge-update-progress{height:5px}
+    .incharge-update-overlay .incharge-update-timer{font-size:11px}
     @media(max-width:760px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) 112px 72px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools";gap:5px;padding:6px}body.management-mode .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}body.management-mode .management-header-actions>button{height:34px;min-height:34px;font-size:9px;padding:0 4px}body.management-mode #managementGroupSelect{height:34px;min-height:34px;font-size:10px}body.management-mode #update,body.management-mode #adminLogoutButton{height:34px;min-height:34px;font-size:10px}}
   </style>
 </head>
@@ -776,6 +782,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-login-group-r130"></script>
+  <script src="app.js?v=20261217-login-group-r131"></script>
 </body>
 </html>
