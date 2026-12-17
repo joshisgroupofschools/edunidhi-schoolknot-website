@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-17-r120-login-payment-delta';
+const APP_BUILD='2026-12-17-r121-login-keypad-restored';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsStartedAt=0,loginStatsTimer=null,loginPaymentDeltaInFlight=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -969,3 +969,5 @@ async function openActionImage(){
 }function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
 function startLoginPaymentDelta(){if(!sessionToken||loginPaymentDeltaInFlight)return;loginPaymentDeltaInFlight=true;callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||state.busy){beginPolling();return;}loginPaymentDeltaInFlight=false;}).catch(()=>{loginPaymentDeltaInFlight=false;})}
+
+buildPinKeypad();acceptLogin();startApiWarmup();
