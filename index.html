@@ -682,6 +682,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-timer{font-size:11px}
     @media(max-width:760px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) 112px 72px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools";gap:5px;padding:6px}body.management-mode .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}body.management-mode .management-header-actions>button{height:34px;min-height:34px;font-size:9px;padding:0 4px}body.management-mode #managementGroupSelect{height:34px;min-height:34px;font-size:10px}body.management-mode #update,body.management-mode #adminLogoutButton{height:34px;min-height:34px;font-size:10px}}
   </style>
+  <style id="incharge-mobile-and-card-state">
+    .issued-btn.card-issued-status{color:#ad2036;border-color:#edb9c0;background:#fff0f2;font-weight:800}
+    .issued-btn.card-issued-status:disabled,.issued-btn.card-issued-status.is-issued:disabled{background:#009b68;color:#fff;border-color:#009b68;opacity:1}
+    @media(max-width:540px){body.incharge-mode .incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}body.incharge-mode .incharge-work-card{min-height:78px;padding:10px 28px 9px 9px;border-radius:10px}body.incharge-mode .incharge-work-card strong{font-size:10px;line-height:1.25}body.incharge-mode .incharge-work-card span{font-size:13px;line-height:1.25}body.incharge-mode .incharge-work-card small{font-size:10px;line-height:1.25}body.incharge-mode .incharge-work-card .work-share{right:5px;top:5px;width:22px;height:22px;min-height:22px}}
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -783,6 +788,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-fast-login-r133"></script>
+  <script src="app.js?v=20261217-card-list-mobile-r134"></script>
 </body>
 </html>
