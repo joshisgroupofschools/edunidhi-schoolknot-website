@@ -417,7 +417,11 @@ function renderMonths(){
   if(!data)return;
   const select=document.getElementById('monthFilter'),old=select.value,students=allStudents().filter(student=>filterMatch(student,{month:false}));
   const options=[[`All Months (${students.length})`,'All']];
-  MONTH_ORDER.filter(key=>students.some(student=>Number(monthAmounts(student)[key]||0)>0)).forEach(key=>{
+  // Keep every month that exists anywhere in the loaded roster selectable.
+  // If the current group/status intersection has zero students for a month,
+  // dropping its option makes applyFilters assign an invalid value and reset
+  // the user's month selection back to All.
+  MONTH_ORDER.filter(key=>allStudents().some(student=>Number(monthAmounts(student)[key]||0)>0)).forEach(key=>{
     const cohort=students.filter(student=>Number(monthAmounts(student)[key]||0)>0),only=cohort.filter(student=>monthExclusive(student,key)).length;
     options.push([`${monthYear(key,students)} (${only}/${cohort.length})`,key]);
   });
