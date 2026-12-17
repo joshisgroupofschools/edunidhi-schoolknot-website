@@ -595,10 +595,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-card.is-complete{border-color:#9bd9bd;background:#eaf8f0}
     .incharge-work-card.is-complete span{color:#07875f}
     .incharge-work-card .work-share{position:absolute;right:6px;top:6px;width:24px;height:24px;min-height:24px;border:1px solid #cbd9e8;border-radius:6px;background:#fff;color:#087b59;font-size:14px;padding:0;display:grid;place-items:center}
-    .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+    .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center}
     .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
-    .incharge-month input{width:100%;accent-color:#009b68}
-    .incharge-month-labels{grid-column:2;display:flex;justify-content:space-between;color:#607894;font-size:9px}
+    .incharge-month input{grid-column:1;width:100%;margin:0;accent-color:#009b68}
+    .incharge-month-labels{grid-column:1;display:flex;justify-content:space-between;padding:0 1.2%;color:#607894;font-size:9px}
     #inchargeSelectedBalance{display:none}
     body.incharge-mode #inchargeSelectedBalance{display:block;padding:5px 9px;border:1px solid #cce5d9;border-radius:7px;background:#effaf5;color:#087b59;font-weight:700;font-size:11px;white-space:nowrap}
     @media(max-width:760px){body.incharge-mode #inchargeSelectedBalance{white-space:normal;overflow-wrap:anywhere;line-height:1.35}}
@@ -644,7 +644,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();openLoginAudit()" disabled>LOGIN AUDIT</button>
       <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
       <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
-      <button id="scheduleButton" class="schedule-button" type="button" onclick="closeHeaderMenu();editUpdateSchedule()" disabled aria-label="Configure scheduled SchoolKnot updates">SCHEDULES OFF</button>
       <button id="myGroupDataButton" type="button" onclick="closeHeaderMenu();showMyGroupData()" hidden>MY GROUP DATA</button>
     </div>
   </div></header>
@@ -725,6 +724,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261217-login-refresh-and-month-balance-r108"></script>
+  <script src="app.js?v=20261217-login-refresh-month-cohort-r109"></script>
 </body>
 </html>
