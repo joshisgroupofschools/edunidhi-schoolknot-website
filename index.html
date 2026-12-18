@@ -695,6 +695,36 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-card .work-share{width:30px;height:30px;min-height:30px;border-radius:8px}
     .work-share svg{width:18px;height:18px}
   </style>
+  <style id="management-mobile-menu-and-analytics-month">
+    #managementMobileMenuToggle{display:none}
+    #managementMobileActions{display:contents}
+    .analytics-month-slider{width:100%;margin:14px 0 6px;accent-color:#009b68}
+    .analytics-month-slider-label{display:block;margin-top:8px;color:#087b59;font-weight:800}
+    .analytics-month-slider-ticks{display:flex;justify-content:space-between;gap:4px;overflow:hidden;color:#607894;font-size:10px}
+    @media(max-width:760px){
+      body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "tools tools";overflow:visible}
+      body.management-mode #managementGroupSelect{grid-area:group;width:100%}
+      body.management-mode #managementMobileMenuToggle{display:block;grid-area:mobile-menu;min-width:84px;height:36px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#f5f8fb;color:#17304c;font-weight:800}
+      body.management-mode #managementMobileActions{display:block;grid-area:tools;position:relative;z-index:100}
+      body.management-mode #managementMobileActions .management-header-actions{display:none}
+      body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:7px}
+      body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}
+      body.management-mode #managementMobileActions.open{position:absolute;top:100%;right:0;width:min(360px,calc(100vw - 20px));padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}
+      body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}
+      body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:7px}
+      body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}
+      body.incharge-mode #toolbar #inchargeSelectedBalance,body.management-mode #toolbar #inchargeSelectedBalance{grid-column:1/-1;width:100%;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center}
+      .analytics-month-slider{margin:12px 0 8px}
+      .analytics-month-slider-ticks{font-size:8px}
+    }
+    .audit-group-filter{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:#405a76;font-weight:700}
+    .audit-group-filter select{min-width:180px;max-width:100%;height:40px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#fff;color:#172b46;font:inherit}
+    .audit-group-list{display:grid;gap:9px}
+    .audit-group{padding:12px;border:1px solid #d7e2ee;border-radius:9px;background:#f5f8fb}
+    .audit-group strong{color:#087b59}
+    .audit-login-times{margin:6px 0 0;line-height:1.6;overflow-wrap:anywhere}
+    @media(max-width:760px){.audit-group-filter{align-items:stretch;flex-direction:column;gap:5px}.audit-group-filter select{width:100%}}
+  </style>
 </head>
 <body>
   <header><div class="top">
@@ -704,15 +734,18 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div class="spacer"></div>
     <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
     <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
-    <div class="management-header-actions" aria-label="Management tools">
-      <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openBulkPermission()" disabled>BULK PERMISSION</button>
-      <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
-      <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
-      <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();openLoginAudit()" disabled>AUDIT LOG</button>
+    <button id="managementMobileMenuToggle" type="button" aria-expanded="false" aria-controls="managementMobileActions" onclick="toggleManagementMobileMenu()">&#9776; MENU</button>
+    <div id="managementMobileActions" class="management-mobile-actions">
+      <div class="management-header-actions" aria-label="Management tools">
+        <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();openBulkPermission()" disabled>BULK PERMISSION</button>
+        <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
+        <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();openPaymentAnalytics()" disabled>PAYMENT ANALYTICS</button>
+        <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();openLoginAudit()" disabled>AUDIT LOG</button>
+      </div>
+      <button id="update" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
+      <button id="adminLogoutButton" class="header-logout" type="button" onclick="closeManagementMobileMenu();lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     </div>
-    <button id="update" type="button" onclick="closeHeaderMenu();startUpdate()" disabled aria-label="Update SchoolKnot data now" title="Update now">&#8635; UPDATE NOW</button>
     <button id="logoutButton" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
-    <button id="adminLogoutButton" class="header-logout" type="button" onclick="lockWebsite('You are logged out.')" hidden>LOG OUT</button>
     <div id="headerMenu" class="header-menu" hidden role="menu" aria-label="Edunidhi controls">
       <button id="filterButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();openFilters()" disabled>FILTERS</button>
       <button id="howToButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();document.getElementById('howToModal').hidden=false">HOW TO USE</button>
@@ -768,7 +801,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH · NO EARLIER DUES</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026</option><option value="JULY">July 2026</option><option value="AUGUST">August 2026</option><option value="SEPTEMBER">September 2026</option><option value="OCTOBER">October 2026</option><option value="NOVEMBER">November 2026</option><option value="DECEMBER" selected>December 2026</option><option value="JANUARY">January 2027</option><option value="FEBRUARY">February 2027</option><option value="MARCH">March 2027</option><option value="APRIL">April 2027</option><option value="MAY">May 2027</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
         <div class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31"></div>
-        <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students with outstanding fee components only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Bulk dates update the deadline only and never count as individually issued permissions.</p>
+        <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students with outstanding fee components only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Newly assigned bulk permissions appear in today’s slips-to-issue and message lists.</p>
         <p id="bulkPermissionPreview" class="bulk-permission-preview">Previewing the verified student list…</p>
         <div class="bulk-permission-actions"><button type="button" onclick="previewBulkPermission()">Refresh preview</button><button id="applyBulkPermissionButton" type="button" class="primary-button" onclick="applyBulkPermission()">Save permissions</button></div>
       </div>
@@ -796,6 +829,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-insight-share-r142"></script>
+  <script src="app.js?v=20261218-analytics-menu-r143"></script>
 </body>
 </html>
