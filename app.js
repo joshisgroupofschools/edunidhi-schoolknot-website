@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-19-r174-stale-dashboard-fix';
+const APP_BUILD='2026-12-19-r175-immediate-work-cards';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginPaymentDeltaWarning='',loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null;
@@ -585,7 +585,14 @@ function renderPermissionActions(){
   const specialLabels={specialNoDueCount:`${students.filter(student=>specialGroupWorkCategory(student,'SPECIAL_NO_DUE')).length} students`,specialWithPermissionCount:`${students.filter(student=>specialGroupWorkCategory(student,'SPECIAL_WITH_PERMISSION')).length} students`,specialNoPermissionCount:`${students.filter(student=>specialGroupWorkCategory(student,'SPECIAL_NO_PERMISSION')).length} students`};Object.entries(specialLabels).forEach(([id,value])=>{const target=document.getElementById(id);if(target)target.textContent=value;});
   const groupLabel=isInChargeLogin()?currentAccessGroup():(selectedGroup==='All'?'All Groups':selectedGroup),workHeading=`${groupLabel} \u00b7 ${students.length} students`,heading=document.getElementById('inchargeWorkHeading'),headerTitle=document.getElementById('workHeaderTitle');if(heading)heading.textContent=workHeading;if(headerTitle)headerTitle.textContent=workHeading;showInchargeMotivation();
   const pendingByCard={BIOMETRIC_TO_ISSUE:cardPending,PERMISSION_TO_ISSUE_PAID:slipPending,COLLECT_BACK_CARD:collectCardPending,COLLECT_BACK_SLIP:collectSlipPending,PERMISSION_GIVEN_TODAY:givenPending};document.querySelectorAll('[data-work-card]').forEach(card=>{card.classList.toggle('active',card.dataset.workCard===select.value);const pending=pendingByCard[card.dataset.workCard];if(pending!==undefined){card.classList.toggle('is-pending',pending>0);card.classList.toggle('is-complete',pending===0);}});document.querySelectorAll('[data-special-work-card]').forEach(card=>card.classList.toggle('active',card.dataset.specialWorkCard===select.value));
-}function refreshFilterCounts(){renderStats();renderMonths();renderFeeTiers();renderDueFilter();renderPaidFilter();renderPermissionActions();syncFilterOptions();}
+}function refreshFilterCounts(){
+  // Work cards are the first thing staff need after login. Render them before
+  // filter menus, whose full-roster calculations can be substantially slower.
+  try{renderPermissionActions();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] work-card counts failed`,error);}
+  for(const render of [renderStats,renderMonths,renderFeeTiers,renderDueFilter,renderPaidFilter,syncFilterOptions]){
+    try{render();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] filter count refresh failed`,error);}
+  }
+}
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch,sortFiltered:true});}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
@@ -602,7 +609,7 @@ function renderData({deferCounts=false}={}){
   notice.textContent=demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in a school group.':unmapped?`${unmapped} SchoolKnot records could not be matched to a school group. They remain visible in All Groups and under Unmapped.`:'';
   notice.hidden=!unmapped;
   if(isInChargeLogin()&&!filtersApplied){document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='BIOMETRIC_TO_ISSUE';filtersApplied=true;rowLimit=100;}
-  if(deferCounts&&isInChargeLogin())renderPermissionActions();renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('toleranceButton').disabled=currentAccessGroup()!=='All Groups';
+  if(deferCounts){try{renderPermissionActions();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] initial work-card render failed`,error);}}renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('toleranceButton').disabled=currentAccessGroup()!=='All Groups';
   startBackgroundRefreshMonitor();
   if(!filtersApplied&&!isInChargeLogin())openFilters();
 }
