@@ -1,5 +1,5 @@
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbyAVFmTnOmyzD6YOB704MtK3ZUXMfITwWx63rvMOI59SQef5flHmp4odh451s2ZiNUU/exec';
-const APP_BUILD='2026-12-18-r159-issued-message-status';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
+const APP_BUILD='2026-12-18-r162-kts-phase1-refresh';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
@@ -353,11 +353,14 @@ function showInchargeUpdateOverlay(message='Please wait while the latest figures
 function hideInchargeUpdateOverlay(force=false){if(loginRefreshInProgress&&!force)return;if(loginStatsPreviewActive&&!force){loginStatsDashboardReady=true;finishLoginStatsPreviewIfReady();return;}if(force){loginStatsPreviewActive=false;clearInterval(loginStatsTimer);loginStatsTimer=null;if(!sessionToken)stopInchargeFactRotation();}clearInterval(loginRefreshTimer);loginRefreshTimer=null;const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.classList.remove('login-stats-preview');overlay.hidden=true;}}
 function startUpdate({automatic=false}={}){
   if(!sessionToken){lockWebsite();return;}
-  if(!loginRefreshInProgress)beginLoginRefreshPopup();else if(isInChargeLogin())showInchargeUpdateOverlay('Checking SchoolKnot. Saved figures stay visible until the new figures are verified.');
+  const selectedGroup=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');
+  const ktsFollowup=['Kakatiya School','Sri Gayatri School'].includes(selectedGroup);
+  if(!loginRefreshInProgress)beginLoginRefreshPopup();
+  if(isInChargeLogin())showInchargeUpdateOverlay(ktsFollowup?'Checking the latest fee updates. Saved figures stay visible.':'Checking SchoolKnot. Saved figures stay visible until the new figures are verified.');
   if(automatic){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='Checking the latest fee figures. Please wait.';if(!isInChargeLogin())status('Refreshing SchoolKnot','Saved figures stay visible while the latest figures are checked.');}
   else if(!isInChargeLogin())status('Starting update','SchoolKnot will be read once and checked before saving.');
   const updateButton=document.getElementById('update');updateButton.disabled=true;updateButton.textContent='UPDATING…';if(!automatic)status('Update started','SchoolKnot is being checked. The progress window will stay open until it finishes.');
-  callApi('update').then(result=>{
+  callApi(ktsFollowup?'paymentDelta':'update',ktsFollowup?{group:selectedGroup}:{}).then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not start the update.');
     const state=result.data||{};
     if(state.accepted){if(!automatic)status('Update started','Reading SchoolKnot and checking the totals.');beginPolling();}
