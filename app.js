@@ -1,6 +1,7 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw00cfzrEusNAilWWj6h0-BFz8u_LI7ZqcMLR0oJVmzZqFcEaKsMWWcfVE5T3uRouujaw/exec';
-const APP_BUILD='2026-12-18-r138-no-full-login-update';
+const APP_BUILD='2026-12-18-r139-group-roster-retry';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
+let initialDashboardRetryCount=0,initialDashboardRetryTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
@@ -176,7 +177,7 @@ function receiveAuthResult(event){
   if(!result||result.type!=='edunidhi-auth-result'||!authChallenge||result.challenge!==authChallenge)return;
   authChallenge='';clearTimeout(authTimer);loginSubmitting=false;document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');return;}
-  sessionToken=safe(result.token);loginBootstrapRefreshAttempted=false;sessionStorage.setItem('edunidhi_session',sessionToken);
+  sessionToken=safe(result.token);loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;sessionStorage.setItem('edunidhi_session',sessionToken);
   const accessGroup=safe(result.group||'All Groups'),previousGroup=safe(data?.accessGroup||currentAccessGroup());
   if(previousGroup!==accessGroup){data=null;filteredStudents=[];filtersApplied=false;monthGroupFilter='ALL';paymentAnalyticsSelectedGroups=accessGroup==='All Groups'?[]:[accessGroup];document.getElementById('studentRows').replaceChildren();}
   sessionStorage.setItem('edunidhi_login_group',accessGroup);pendingLoginGroup=accessGroup;if(accessGroup!=='All Groups'){filtersApplied=false;rowLimit=100;}else prepareManagementLoginDefaults();applyAccessVisibility();
@@ -226,10 +227,12 @@ function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
     const elapsed=((performance.now()-loadStartedAt)/1000).toFixed(1),updated=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';
     status('Connected to Google Sheets',`Latest verified figures loaded at ${updated}.`);showStaleDataWarning();if(loginStatsAwaitingDashboard){loginStatsAwaitingDashboard=false;loginStatsPaymentCheckDone=true;}hideInchargeUpdateOverlay();document.getElementById('lastUpdated').textContent=data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet';
     document.getElementById('statusDetail').textContent=data.lastSuccess?`Loaded in ${elapsed}s · Last update ${indiaDateTime(data.lastSuccess)}`:`Loaded in ${elapsed}s · Not synced yet`;document.getElementById('update').disabled=false;
-  }).catch(error=>{if(generation===dataRequestGeneration)recoverSavedData(error);});
+  }).catch(error=>{if(generation!==dataRequestGeneration)return;const message=safe(error&&error.message||error).toLowerCase(),retryable=message.includes('taking longer')||message.includes('did not respond');if(isInChargeLogin()&&!data&&retryable&&initialDashboardRetryCount<1){initialDashboardRetryCount++;const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='The saved roster is taking longer. Retrying your group now.';const rows=document.getElementById('studentRows');if(rows)rows.innerHTML='<tr><td colspan="5" class="empty">Retrying your group roster…</td></tr>';initialDashboardRetryTimer=setTimeout(()=>{if(generation!==dataRequestGeneration)return;const nextGeneration=++dataRequestGeneration;finishDashboardLoad(nextGeneration,performance.now());},1200);return;}recoverSavedData(error);});
 }
 function loadData({refresh=false}={}){
   const generation=++dataRequestGeneration,loadStartedAt=performance.now();
+  clearTimeout(initialDashboardRetryTimer);initialDashboardRetryTimer=null;
+  if(refresh&&!data)initialDashboardRetryCount=0;
   // In-charge staff must be able to trigger a fresh sync even if the first
   // saved-dashboard request is stalled or the device has no local snapshot.
   if(isInChargeLogin())document.getElementById('update').disabled=false;
@@ -396,7 +399,7 @@ function acceptLogin(){
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){loginBootstrapRefreshAttempted=false;prepareManagementLoginDefaults();applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);showLoginStatsPreview();loadData();startLoginPaymentDelta();}
+  if(sessionToken&&expiresAt>Date.now()){loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;prepareManagementLoginDefaults();applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);showLoginStatsPreview();loadData();startLoginPaymentDelta();}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
