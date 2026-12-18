@@ -1105,13 +1105,13 @@ function renderPaymentAnalytics(report){
   const chosenGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.slice();
   {
     const officialStudents=allStudents().filter(student=>ALL_SCHOOL_GROUPS.includes(displayGroup(student.group)));
-    const summarizeGroup=(group,label=group)=>{const students=officialStudents.filter(student=>displayGroup(student.group)===group);return {group:label,students:students.length,currentStudents:students.filter(student=>studentTier(student)==='ID_CARD').length};};
+    const currentOnFees=student=>['ID_CARD','CARD_ISSUED'].includes(studentTier(student));const summarizeGroup=(group,label=group)=>{const students=officialStudents.filter(student=>displayGroup(student.group)===group);return {group:label,students:students.length,currentStudents:students.filter(currentOnFees).length};};
     let comparisonRows=[];
     if(restricted)comparisonRows=[summarizeGroup(accessGroup)];
     else if(!chosenGroups.length)comparisonRows=ALL_SCHOOL_GROUPS.map(group=>summarizeGroup(group));
     else if(chosenGroups.length===1){
       const selected=chosenGroups[0],otherStudents=officialStudents.filter(student=>displayGroup(student.group)!==selected);
-      comparisonRows=[summarizeGroup(selected),{group:'All other groups',students:otherStudents.length,currentStudents:otherStudents.filter(student=>studentTier(student)==='ID_CARD').length}];
+      comparisonRows=[summarizeGroup(selected),{group:'All other groups',students:otherStudents.length,currentStudents:otherStudents.filter(currentOnFees).length}];
     }else comparisonRows=chosenGroups.map(group=>summarizeGroup(group));
     const currentFeeNote=restricted?'Current means no fee due through today or within the configured tolerance.':!chosenGroups.length?'Each bar shows students with no dues through today or dues within the configured tolerance, out of that group’s total students.':chosenGroups.length===1?`${chosenGroups[0]} is compared with all other school groups combined. Current means no fee due through today or within the configured tolerance.`:`${chosenGroups[0]} is compared with ${chosenGroups[1]}. Current means no fee due through today or within the configured tolerance.`;
     renderBars('Students current on fees within tolerance',comparisonRows,item=>safe(item.group),{getValue:item=>item.students?100*Number(item.currentStudents||0)/Number(item.students||0):0,shareScale:true,unit:'students current',formatter:value=>`${Math.round(value).toLocaleString('en-IN')}% of students`,valueLabel:value=>`${Math.round(value).toLocaleString('en-IN')}%`,bottomLabel:(value,item)=>`${Number(item.currentStudents||0)} / ${Number(item.students||0)} students`,topNote:currentFeeNote});
