@@ -689,9 +689,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </style>
   <style id="translucent-insight-and-share">
     .work-share svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .incharge-update-overlay,.incharge-update-overlay.login-stats-preview{background:rgba(16,34,56,.025);backdrop-filter:blur(0)}
-    .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{background:rgba(255,255,255,.48);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.62)}
-    .incharge-update-overlay .incharge-update-stat,.incharge-update-overlay.login-stats-preview .incharge-update-stat{background:rgba(239,250,245,.48);border-color:rgba(207,230,218,.62)}
+    .incharge-update-overlay,.incharge-update-overlay.login-stats-preview{background:rgba(16,34,56,.14);backdrop-filter:blur(3px)}
+    .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.96);box-shadow:0 14px 42px #10223838}
+    .incharge-update-overlay .incharge-update-stat,.incharge-update-overlay.login-stats-preview .incharge-update-stat{background:rgba(239,250,245,.98);border-color:rgba(207,230,218,.95)}
+    .incharge-update-overlay.login-stats-preview .incharge-update-card{padding:15px 16px}
+    .incharge-update-overlay.login-stats-preview .incharge-update-stat{min-height:52px;padding:10px 12px}
     .incharge-work-card .work-share{width:30px;height:30px;min-height:30px;border-radius:8px}
     .work-share svg{width:18px;height:18px}
   </style>
@@ -829,6 +831,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-analytics-menu-r143"></script>
+  <script src="app.js?v=20261218-mobile-overlay-r144"></script>
 </body>
 </html>
