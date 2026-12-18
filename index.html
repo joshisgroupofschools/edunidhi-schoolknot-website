@@ -767,6 +767,19 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   .analytics-due-date-table th,.analytics-due-date-table td{padding:8px 10px;border-bottom:1px solid #e1e9f1;text-align:left}
   .analytics-due-date-table th:last-child,.analytics-due-date-table td:last-child{text-align:right;font-weight:800}
   @media(max-width:760px){.status-pill{min-width:0!important;width:100%;border-radius:10px}body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"worktitle mobile-menu" "group group" "status status"!important}body.management-mode #statusPill{grid-area:status;min-width:0}body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));grid-area:auto}body.management-mode #managementMobileMenuToggle{grid-area:mobile-menu;display:block!important}body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px!important;grid-template-areas:"worktitle update logout" "status status status"!important}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch}body.incharge-mode #update{width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important}}
+</style>
+<style id="header-tablet-guard">
+  .top>*{min-width:0;box-sizing:border-box}
+  body.management-mode #workHeaderTitle{min-width:0;white-space:nowrap}
+  body.management-mode #statusPill{min-width:0}
+  @media (min-width:761px) and (max-width:1024px){
+    body.management-mode header .top{grid-template-columns:minmax(0,1fr) minmax(125px,160px) 46px 72px!important;grid-template-areas:"worktitle group update logout" "tools tools status status"!important;gap:6px;padding:7px 9px}
+    body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
+    body.management-mode .management-header-actions>button{width:100%;min-width:0;height:34px;min-height:34px;padding:4px;font-size:10px;white-space:normal}
+    body.management-mode #statusPill{grid-area:status;width:100%;min-width:0;max-width:none}
+    body.management-mode #update{grid-area:update!important;width:46px!important;min-width:46px!important}
+    body.management-mode #adminLogoutButton{grid-area:logout;width:72px;min-width:72px}
+  }
 </style></head>
 <body>
   <header><div class="top">
@@ -873,6 +886,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-r165-analytics-refresh-fixes"></script>
+  <script src="app.js?v=20261218-r166-remaining-regressions"></script>
 </body>
 </html>
