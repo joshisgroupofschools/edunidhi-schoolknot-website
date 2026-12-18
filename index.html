@@ -808,6 +808,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <section class="dialog bulk-permission-dialog">
       <div class="dialog-head"><div><div id="bulkPermissionTitle" class="dialog-title">Bulk permission</div><div class="dialog-sub">Select the exact due group and permission deadline.</div></div><button class="close" type="button" onclick="document.getElementById('bulkPermissionModal').hidden=true" aria-label="Close bulk permission">&times;</button></div>
       <div class="bulk-permission-form">
+        <div class="bulk-field"><label for="bulkPermissionGroup">SCHOOL GROUP</label><select id="bulkPermissionGroup" onchange="previewBulkPermission()"><option value="All Groups">All Groups</option><option value="SSC KG">SSC KG</option><option value="SSC 1-5">SSC 1-5</option><option value="SSC 6-10">SSC 6-10</option><option value="CBSE 1-10">CBSE 1-10</option><option value="EUROKIDS">EUROKIDS</option></select></div>
         <div class="bulk-field"><label for="bulkPermissionCriteria">STUDENT SELECTION</label><select id="bulkPermissionCriteria" onchange="updateBulkPermissionDefaults()"><option value="MONTH_ONLY">Selected month due, with no earlier dues</option><option value="MAX_DUE">Students whose total due is within an amount</option></select></div>
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH · NO EARLIER DUES</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026</option><option value="JULY">July 2026</option><option value="AUGUST">August 2026</option><option value="SEPTEMBER">September 2026</option><option value="OCTOBER">October 2026</option><option value="NOVEMBER">November 2026</option><option value="DECEMBER" selected>December 2026</option><option value="JANUARY">January 2027</option><option value="FEBRUARY">February 2027</option><option value="MARCH">March 2027</option><option value="APRIL">April 2027</option><option value="MAY">May 2027</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
@@ -840,6 +841,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-payment-routing-compact-pin-r150"></script>
+  <script src="app.js?v=20261218-update-feedback-bulk-group-r151"></script>
 </body>
 </html>
