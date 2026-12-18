@@ -791,6 +791,45 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   @media(max-width:1024px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) 46px 72px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools" "status status status";gap:6px;padding:7px 9px}body.management-mode #managementGroupSelect{grid-area:group;width:100%}body.management-mode .management-header-actions{grid-area:tools;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}body.management-mode #statusPill{grid-area:status;width:100%;max-width:none}}
   @media(max-width:760px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "status status";gap:5px;padding:6px}body.management-mode #managementMobileMenuToggle{grid-area:mobile-menu;display:block!important}body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));pointer-events:none}body.management-mode #managementMobileActions.open{pointer-events:auto;padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}body.management-mode #managementMobileActions .management-header-actions{display:none}body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:6px}body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}}
   @media(max-width:760px){body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px;grid-template-areas:"worktitle update logout" "status status status";gap:5px;padding:6px}body.incharge-mode #workHeaderTitle{font-size:12px;line-height:1.2}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch;min-width:0;width:100%}body.incharge-mode #update{grid-area:update;width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important;padding:0!important}}
+</style>
+<style id="stable-management-header-layout">
+  /* Keep management controls in a single predictable grid at each breakpoint. */
+  body.management-mode header .top{
+    display:grid;
+    grid-template-columns:minmax(210px,1fr) minmax(170px,205px) minmax(440px,2fr) minmax(185px,220px) 46px 82px;
+    grid-template-areas:"worktitle group tools status update logout";
+    align-items:center;gap:8px;padding:8px 14px;min-height:68px;height:auto;
+  }
+  body.management-mode #workHeaderTitle{grid-area:worktitle;min-width:0;font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+  body.management-mode #managementGroupSelect{grid-area:group;width:100%;min-width:0;height:40px}
+  body.management-mode #managementMobileActions{display:contents}
+  body.management-mode .management-header-actions{grid-area:tools;display:grid;grid-template-columns:repeat(4,minmax(96px,1fr));gap:6px;min-width:0}
+  body.management-mode .management-header-actions>button{width:100%;min-width:0;height:40px;min-height:40px;padding:4px 7px;font-size:10px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+  body.management-mode #statusPill{grid-area:status;width:100%;min-width:0;max-width:none;line-height:1.2}
+  body.management-mode #update{grid-area:update;width:46px;min-width:46px;height:42px;min-height:42px;padding:0}
+  body.management-mode #adminLogoutButton{grid-area:logout;width:82px;min-width:82px;height:42px;min-height:42px}
+  @media(max-width:1250px) and (min-width:761px){
+    body.management-mode header .top{grid-template-columns:minmax(0,1fr) 46px 78px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools" "status status status";gap:6px;padding:8px 10px}
+    body.management-mode #managementGroupSelect{grid-area:group}
+    body.management-mode .management-header-actions{grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr))}
+    body.management-mode #statusPill{grid-area:status}
+    body.management-mode #adminLogoutButton{width:78px;min-width:78px}
+  }
+  @media(max-width:760px){
+    body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";gap:5px;padding:6px 8px;overflow:visible}
+    body.management-mode #workHeaderTitle{font-size:12px;line-height:1.2}
+    body.management-mode #managementGroupSelect{grid-area:group;height:36px;font-size:12px}
+    body.management-mode #managementMobileMenuToggle{display:block!important;grid-area:mobile-menu;min-width:82px;height:36px}
+    body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:8px;z-index:1000;width:min(360px,calc(100vw - 20px));pointer-events:none}
+    body.management-mode #managementMobileActions .management-header-actions{display:none}
+    body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}
+    body.management-mode #managementMobileActions.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830;pointer-events:auto}
+    body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}
+    body.management-mode #managementMobileActions.open>#update{grid-column:1}
+    body.management-mode #managementMobileActions.open>#adminLogoutButton{grid-column:2}
+    body.management-mode #statusPill{display:none!important}
+  }
 </style></head>
 <body>
   <header><div class="top">
