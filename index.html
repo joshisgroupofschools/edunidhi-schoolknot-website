@@ -600,19 +600,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .management-header-actions #toleranceButton{order:2!important}
     .management-header-actions #paymentAnalyticsButton{order:3!important}
     .management-header-actions #loginAuditButton{order:4!important}
-    body.management-mode .brand,body.management-mode .title,body.management-mode .year,body.management-mode .spacer,body.management-mode #statusPill,body.management-mode #headerMenuToggle{display:none!important}
-    body.management-mode #headerMenu{display:none!important}
-    body.management-mode .management-header-actions{display:contents}
-    body.management-mode header{height:auto;min-height:64px}
-    body.management-mode header .top{height:auto;min-height:60px;display:grid;grid-template-columns:minmax(140px,1fr) repeat(4,auto) auto auto;grid-template-areas:"worktitle bulk tolerance analytics audit update logout";align-items:center;gap:7px;padding:7px 12px}
     body.management-mode #workHeaderTitle,body.incharge-mode #workHeaderTitle{display:block}
-    body.management-mode #workHeaderTitle{grid-area:worktitle;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-    body.management-mode #bulkPermissionButton{grid-area:bulk}
-    body.management-mode #toleranceButton{grid-area:tolerance}
-    body.management-mode #paymentAnalyticsButton{grid-area:analytics}
-    body.management-mode #loginAuditButton{grid-area:audit}
-    body.management-mode #update{grid-area:update;position:static;min-width:132px;min-height:38px;padding:7px 10px;white-space:nowrap}
-    body.management-mode #adminLogoutButton{grid-area:logout;position:static;min-width:82px;min-height:38px;padding:7px 10px;white-space:nowrap}
     .incharge-work-card .work-share{position:absolute;right:6px;top:6px;width:24px;height:24px;min-height:24px;border:1px solid #cbd9e8;border-radius:6px;background:#fff;color:#087b59;font-size:14px;padding:0;display:grid;place-items:center}
     .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center}
     .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
@@ -660,18 +648,12 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #workHeaderTitle{grid-area:worktitle;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:800;line-height:1.25;white-space:normal}
     body.incharge-mode #update{grid-area:update;order:0;position:static;justify-self:stretch;width:100%;min-width:0;height:40px;min-height:40px;margin:0;padding:0 8px;font-size:13px;white-space:nowrap;border-radius:9px;box-shadow:0 2px 5px #087b5930}
     body.incharge-mode #logoutButton{grid-area:logout;order:0;display:flex!important;align-items:center;justify-content:center;width:100%;min-width:0;height:38px;min-height:38px;padding:0 5px;font-size:11px;white-space:nowrap}
-    @media(max-width:760px){body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) minmax(88px,112px) 64px;gap:5px;padding:6px}body.incharge-mode #workHeaderTitle{font-size:12px;line-height:1.2}body.incharge-mode #update{width:100%;min-width:0;height:36px;min-height:36px;font-size:10px;padding:0 4px}body.incharge-mode #logoutButton{width:100%;min-width:0;height:34px;min-height:34px;font-size:9px;padding:0 2px}.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}body.management-mode header .top{grid-template-columns:minmax(0,1fr) 112px 72px;grid-template-areas:"worktitle update logout" "admin-tools admin-tools admin-tools";gap:5px;padding:6px}body.management-mode .management-header-actions{display:grid;grid-area:admin-tools;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}body.management-mode .management-header-actions>button{grid-area:auto!important;width:100%;font-size:9px;padding:5px 3px}body.management-mode #workHeaderTitle{font-size:10px}body.management-mode #update{min-width:0;width:112px;min-height:34px;font-size:10px;padding:5px}body.management-mode #adminLogoutButton{min-width:0;width:72px;min-height:34px;font-size:10px;padding:5px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
+    @media(max-width:760px){body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) minmax(88px,112px) 64px;gap:5px;padding:6px}body.incharge-mode #workHeaderTitle{font-size:12px;line-height:1.2}body.incharge-mode #update{width:100%;min-width:0;height:36px;min-height:36px;font-size:10px;padding:0 4px}body.incharge-mode #logoutButton{width:100%;min-width:0;height:34px;min-height:34px;font-size:9px;padding:0 2px}.incharge-work{padding:8px}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}.incharge-month{padding:6px 8px;gap:3px 8px}.incharge-month-labels{font-size:8px}body.incharge-mode #toolbar{grid-template-columns:minmax(0,1fr);gap:5px}body.incharge-mode #inchargeSelectedBalance{justify-self:start}.incharge-work-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.incharge-work-card{min-height:68px;padding:8px 25px 8px 7px}.incharge-work-card strong{font-size:9px}.incharge-work-card span{font-size:12px}.incharge-work-card small{font-size:9px}.incharge-work-card .work-share{right:4px;top:4px;width:20px;height:20px;min-height:20px;font-size:12px}#studentRows>tr>td[data-key="actions"] .actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:4px}#studentRows>tr>td[data-key="actions"] .actions button,#studentRows>tr>td[data-key="actions"] .actions button.wa-btn{width:100%;min-width:0;height:34px;min-height:34px;padding:3px 1px}#studentRows>tr>td[data-key="actions"] .actions button span{font-size:8px;line-height:1.05}}
     @media(max-width:370px){body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 84px 57px;gap:4px;padding:5px}body.incharge-mode #workHeaderTitle{font-size:11px}body.incharge-mode #update{font-size:9px}body.incharge-mode #logoutButton{font-size:8px}}
   </style>
   <style id="final-login-layout">
     #monthBanner{display:none!important}
     .management-group-select{display:none;min-width:0;width:100%;height:38px;min-height:38px;padding:0 10px;border:1px solid #d5dfeb;border-radius:8px;background:#f4f7fb;color:#14243c;font:700 11px/1.2 'Plus Jakarta Sans',Arial,sans-serif}
-    body.management-mode header .top{display:grid;grid-template-columns:minmax(120px,1fr) minmax(130px,160px) minmax(360px,2fr) 132px 88px;grid-template-areas:"worktitle group tools update logout";align-items:center;gap:7px;padding:7px 12px;height:auto;min-height:60px}
-    body.management-mode #managementGroupSelect{display:block;grid-area:group}
-    body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:stretch}
-    body.management-mode .management-header-actions>button{grid-area:auto!important;order:0!important;width:100%;height:38px;min-height:38px;padding:0 6px;font-size:10px;line-height:1.1;white-space:normal}
-    body.management-mode #update,body.management-mode #adminLogoutButton{width:100%;height:38px;min-height:38px;padding:0 8px;justify-content:center;font-size:11px;line-height:1.1}
-    body.management-mode #adminLogoutButton{grid-area:logout}
     .incharge-update-overlay{background:rgba(16,34,56,.10);backdrop-filter:blur(1px);pointer-events:none;padding:12px}
     .incharge-update-overlay .incharge-update-card{pointer-events:none;width:min(440px,100%);padding:16px;border-radius:15px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 32px #10223830}
     .incharge-update-overlay .incharge-update-card h2{font-size:17px}
@@ -682,7 +664,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-stat em{font-size:9px}
     .incharge-update-overlay .incharge-update-progress{height:5px}
     .incharge-update-overlay .incharge-update-timer{font-size:11px}
-    @media(max-width:760px){body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";gap:5px;padding:6px;overflow:visible}body.management-mode #managementMobileMenuToggle{display:block!important;grid-area:mobile-menu}body.management-mode #managementGroupSelect{grid-area:group;width:100%;height:34px;min-height:34px;font-size:10px}body.management-mode #managementMobileActions{display:block;position:static;grid-area:auto}body.management-mode #managementMobileActions.open{position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}body.management-mode #managementMobileActions .management-header-actions{display:none}body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:5px}body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:36px;min-height:36px;justify-content:center;align-items:center;padding:4px;font-size:10px;white-space:normal}body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:5px}body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}}
+    @media(max-width:760px){}
   </style>
   <style id="incharge-mobile-and-card-state">
     .issued-btn.card-issued-status{color:#ad2036!important;border-color:#edb9c0!important;background:#fff0f2!important;font-weight:800}
@@ -712,17 +694,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .analytics-month-filter>.analytics-month-slider-label{grid-column:1;min-width:0;margin:0}
     .analytics-month-filter>.analytics-month-slider-ticks{grid-column:1;width:100%;min-width:0;align-items:center}
     @media(max-width:760px){
-      body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";overflow:visible}
-      body.management-mode #managementGroupSelect{grid-area:group;width:100%}
-      body.management-mode #managementMobileMenuToggle{display:block;grid-area:mobile-menu;min-width:84px;height:36px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#f5f8fb;color:#17304c;font-weight:800}
-      body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:100;width:min(360px,calc(100vw - 20px));pointer-events:none}
-      body.management-mode #managementMobileActions .management-header-actions{display:none}
-      body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:7px}
-      body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}
-      body.management-mode #managementMobileActions.open{top:calc(100% + 5px);right:6px;padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830;pointer-events:auto}
-      body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}
-      body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:7px}
-      body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}
       body.incharge-mode #toolbar #inchargeSelectedBalance,body.management-mode #toolbar #inchargeSelectedBalance{grid-column:1/-1;width:100%;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center}
       .analytics-month-slider{margin:12px 0 8px}
       .analytics-month-filter{gap:5px;padding:10px}
@@ -753,46 +724,24 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .slip-collection-actions button span,.slip-issue-actions button span{font-size:8px!important;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-align:center}
     @media(max-width:760px){.incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px}.incharge-work-card{min-height:76px;padding:9px 34px 9px 9px}.incharge-work-card strong{font-size:10px}.incharge-work-card span{font-size:13px}.incharge-work-card small{font-size:9px}.audit-login-table th,.audit-login-table td{padding:8px 7px}.audit-login-table tbody th{width:82px}.slip-collection-actions button,.slip-issue-actions button{height:42px!important;min-height:42px!important}}
   </style>
-<style id="work-card-two-column-order">.incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media(max-width:760px){body.incharge-mode .incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style><style id="compact-refresh-header">
+
+<style id="stable-management-header-layout">
   .status-pill{display:flex!important;position:relative;min-width:200px;min-height:40px;flex-direction:column;justify-content:center;gap:1px;padding:6px 12px 6px 31px!important;border-radius:18px;background:#effaf5;border:1px solid #9be7c0;color:#087b59;overflow:hidden}
   .status-pill:before{left:12px!important;top:50%;width:9px;height:9px;transform:translateY(-50%)}
   .status-pill strong,.status-pill small{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
   .status-pill strong{font-size:13px;line-height:1.1}.status-pill small{font-size:11px;line-height:1.15}
   #update{width:46px!important;min-width:46px!important;height:42px!important;min-height:42px!important;padding:0!important;display:inline-grid!important;place-items:center;font-size:23px!important;line-height:1;border-radius:10px!important}
-  body.management-mode header .top{grid-template-columns:minmax(120px,1fr) minmax(130px,160px) minmax(360px,2fr) minmax(185px,auto) 46px 88px!important;grid-template-areas:"worktitle group tools status update logout"!important}
-  body.management-mode #statusPill{grid-area:status;display:flex!important}
-  body.management-mode #update{grid-area:update!important;min-width:46px!important;width:46px!important}
   body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) minmax(185px,auto) 46px 64px!important;grid-template-areas:"worktitle status update logout"!important}
   body.incharge-mode #statusPill{grid-area:status;display:flex!important;min-width:0;padding:4px 9px}
   body.incharge-mode #update{grid-area:update!important;width:42px!important;min-width:42px!important;height:38px!important;min-height:38px!important}
   .analytics-due-date-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
   .analytics-due-date-table th,.analytics-due-date-table td{padding:8px 10px;border-bottom:1px solid #e1e9f1;text-align:left}
   .analytics-due-date-table th:last-child,.analytics-due-date-table td:last-child{text-align:right;font-weight:800}
-  @media(max-width:760px){.status-pill{min-width:0!important;width:100%;border-radius:10px}body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"worktitle mobile-menu" "group group" "status status"!important}body.management-mode #statusPill{grid-area:status;min-width:0}body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));grid-area:auto}body.management-mode #managementMobileMenuToggle{grid-area:mobile-menu;display:block!important}body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px!important;grid-template-areas:"worktitle update logout" "status status status"!important}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch}body.incharge-mode #update{width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important}}
-</style>
-<style id="header-tablet-guard">
-  .top>*{min-width:0;box-sizing:border-box}
-  body.management-mode #workHeaderTitle{min-width:0;white-space:nowrap}
-  body.management-mode #statusPill{min-width:0}
-  @media (min-width:761px) and (max-width:1024px){
-    body.management-mode header .top{grid-template-columns:minmax(0,1fr) minmax(125px,160px) 46px 72px!important;grid-template-areas:"worktitle group update logout" "tools tools status status"!important;gap:6px;padding:7px 9px}
-    body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
-    body.management-mode .management-header-actions>button{width:100%;min-width:0;height:34px;min-height:34px;padding:4px;font-size:10px;white-space:normal}
-    body.management-mode #statusPill{grid-area:status;width:100%;min-width:0;max-width:none}
-    body.management-mode #update{grid-area:update!important;width:46px!important;min-width:46px!important}
-    body.management-mode #adminLogoutButton{grid-area:logout;width:72px;min-width:72px}
-  }
-</style>
-<style id="final-responsive-header-layout">
-  body.management-mode header .top{grid-template-columns:minmax(145px,1fr) minmax(135px,160px) minmax(300px,2fr) minmax(175px,210px) 46px 82px;grid-template-areas:"worktitle group tools status update logout";gap:6px;padding:7px 10px}
-  body.management-mode #workHeaderTitle{font-size:13px;line-height:1.2;white-space:nowrap}
-  body.management-mode .management-header-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  body.management-mode .management-header-actions>button{min-width:0;padding:4px;font-size:10px;white-space:normal}
-  @media(max-width:1024px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) 46px 72px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools" "status status status";gap:6px;padding:7px 9px}body.management-mode #managementGroupSelect{grid-area:group;width:100%}body.management-mode .management-header-actions{grid-area:tools;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}body.management-mode #statusPill{grid-area:status;width:100%;max-width:none}}
-  @media(max-width:760px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "status status";gap:5px;padding:6px}body.management-mode #managementMobileMenuToggle{grid-area:mobile-menu;display:block!important}body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));pointer-events:none}body.management-mode #managementMobileActions.open{pointer-events:auto;padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}body.management-mode #managementMobileActions .management-header-actions{display:none}body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:6px}body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}}
-  @media(max-width:760px){body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px;grid-template-areas:"worktitle update logout" "status status status";gap:5px;padding:6px}body.incharge-mode #workHeaderTitle{font-size:12px;line-height:1.2}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch;min-width:0;width:100%}body.incharge-mode #update{grid-area:update;width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important;padding:0!important}}
-</style>
-<style id="stable-management-header-layout">
+  #standardWorkGrid[hidden],#nonCardGroupWorkGrid[hidden]{display:none!important}
+  .non-card-group-work-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:760px){.non-card-group-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.status-pill{min-width:0!important;width:100%;border-radius:10px}body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px!important;grid-template-areas:"worktitle update logout" "status status status"!important}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch}body.incharge-mode #update{width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important}}
+  body.management-mode .brand,body.management-mode .title,body.management-mode .year,body.management-mode .spacer,body.management-mode #headerMenuToggle,body.management-mode #headerMenu{display:none!important}
+  body.management-mode header{height:auto;min-height:64px}
   /* Keep management controls in a single predictable grid at each breakpoint. */
   body.management-mode header .top{
     display:grid;
@@ -816,7 +765,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #adminLogoutButton{width:78px;min-width:78px}
   }
   @media(max-width:760px){
-    body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";gap:5px;padding:6px 8px;overflow:visible}
+    body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "status status";gap:5px;padding:6px 8px;overflow:visible}
     body.management-mode #workHeaderTitle{font-size:12px;line-height:1.2}
     body.management-mode #managementGroupSelect{grid-area:group;height:36px;font-size:12px}
     body.management-mode #managementMobileMenuToggle{display:block!important;grid-area:mobile-menu;min-width:82px;height:36px}
@@ -828,7 +777,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}
     body.management-mode #managementMobileActions.open>#update{grid-column:1}
     body.management-mode #managementMobileActions.open>#adminLogoutButton{grid-column:2}
-    body.management-mode #statusPill{display:none!important}
+    body.management-mode #statusPill{display:flex!important;grid-area:status;width:100%;min-width:0;max-width:none}
   }
 </style></head>
 <body>
@@ -860,7 +809,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <main>
   <section id="inchargeWork" class="incharge-work" hidden aria-label="Today's Work">
     <h2 id="inchargeWorkHeading">Today's Work</h2>
-    <div class="incharge-work-grid">
+    <div id="standardWorkGrid" class="incharge-work-grid">
 
       <div class="incharge-work-card" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')" role="button" tabindex="0"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('BIOMETRIC_TO_ISSUE')" aria-label="Share card list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
       <div class="incharge-work-card" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')" role="button" tabindex="0"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small id="inchargeSlipsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('PERMISSION_TO_ISSUE_PAID')" aria-label="Share slip list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
@@ -869,6 +818,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="incharge-work-card" data-work-card="COLLECT_BACK_SLIP" onclick="selectTodayWork('COLLECT_BACK_SLIP')" role="button" tabindex="0"><strong>SLIPS TO COLLECT BACK</strong><span id="inchargeCollectSlipsCount">Loading...</span><small>Expired permission slips</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_SLIP')" aria-label="Share expired slip list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
       <div class="incharge-work-card" data-work-card="PERMISSION_GIVEN_TODAY" onclick="selectTodayWork('PERMISSION_GIVEN_TODAY')" role="button" tabindex="0"><strong>PERMISSIONS GIVEN TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">Messages to send</small></div>
 
+    </div>
+    <div id="nonCardGroupWorkGrid" class="incharge-work-grid non-card-group-work-grid" hidden aria-label="Fee follow-up status">
+      <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_DUE" onclick="selectTodayWork('SPECIAL_NO_DUE')" role="button" tabindex="0"><strong>STUDENTS WITH NO DUE</strong><span id="specialNoDueCount">Loading...</span><small>Fees are clear through today</small></div>
+      <div class="incharge-work-card" data-special-work-card="SPECIAL_WITH_PERMISSION" onclick="selectTodayWork('SPECIAL_WITH_PERMISSION')" role="button" tabindex="0"><strong>STUDENTS WITH PERMISSION</strong><span id="specialWithPermissionCount">Loading...</span><small>Permission date is still valid</small></div>
+      <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_PERMISSION" onclick="selectTodayWork('SPECIAL_NO_PERMISSION')" role="button" tabindex="0"><strong>STUDENTS WITH NO PERMISSION</strong><span id="specialNoPermissionCount">Loading...</span><small>Fees due, no active permission</small></div>
     </div>
     <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
   </section>
@@ -903,7 +857,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <section class="dialog bulk-permission-dialog">
       <div class="dialog-head"><div><div id="bulkPermissionTitle" class="dialog-title">Bulk permission</div><div class="dialog-sub">Select the exact due group and permission deadline.</div></div><button class="close" type="button" onclick="document.getElementById('bulkPermissionModal').hidden=true" aria-label="Close bulk permission">&times;</button></div>
       <div class="bulk-permission-form">
-        <div class="bulk-field"><label for="bulkPermissionGroup">SCHOOL GROUP</label><select id="bulkPermissionGroup" onchange="previewBulkPermission()"><option value="All Groups">All Groups</option><option value="SSC KG">SSC KG</option><option value="SSC 1-5">SSC 1-5</option><option value="SSC 6-10">SSC 6-10</option><option value="CBSE 1-10">CBSE 1-10</option><option value="EUROKIDS">EUROKIDS</option></select></div>
+        <div class="bulk-field"><label for="bulkPermissionGroup">SCHOOL GROUP</label><select id="bulkPermissionGroup" onchange="previewBulkPermission()"><option value="All Groups">All Groups</option><option value="SSC KG">SSC KG</option><option value="SSC 1-5">SSC 1-5</option><option value="SSC 6-10">SSC 6-10</option><option value="CBSE 1-10">CBSE 1-10</option><option value="EUROKIDS">EUROKIDS</option><option value="Kakatiya School">Kakatiya School</option><option value="Sri Gayatri School">Sri Gayatri School</option></select></div>
         <div class="bulk-field"><label for="bulkPermissionCriteria">STUDENT SELECTION</label><select id="bulkPermissionCriteria" onchange="updateBulkPermissionDefaults()"><option value="MONTH_ONLY">Selected month due, with no earlier dues</option><option value="MAX_DUE">Students whose total due is within an amount</option></select></div>
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH · NO EARLIER DUES</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026</option><option value="JULY">July 2026</option><option value="AUGUST">August 2026</option><option value="SEPTEMBER">September 2026</option><option value="OCTOBER">October 2026</option><option value="NOVEMBER">November 2026</option><option value="DECEMBER" selected>December 2026</option><option value="JANUARY">January 2027</option><option value="FEBRUARY">February 2027</option><option value="MARCH">March 2027</option><option value="APRIL">April 2027</option><option value="MAY">May 2027</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
@@ -936,6 +890,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-r172-header-and-read-optimization"></script>
+  <script src="app.js?v=20261219-r173-twenty-fixes"></script>
 </body>
 </html>
