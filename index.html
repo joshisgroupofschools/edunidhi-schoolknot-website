@@ -680,7 +680,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-stat em{font-size:9px}
     .incharge-update-overlay .incharge-update-progress{height:5px}
     .incharge-update-overlay .incharge-update-timer{font-size:11px}
-    @media(max-width:760px){body.management-mode header .top{grid-template-columns:minmax(0,1fr) 112px 72px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools";gap:5px;padding:6px}body.management-mode .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}body.management-mode .management-header-actions>button{height:34px;min-height:34px;font-size:9px;padding:0 4px}body.management-mode #managementGroupSelect{height:34px;min-height:34px;font-size:10px}body.management-mode #update,body.management-mode #adminLogoutButton{height:34px;min-height:34px;font-size:10px}}
+    @media(max-width:760px){body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";gap:5px;padding:6px;overflow:visible}body.management-mode #managementMobileMenuToggle{display:block!important;grid-area:mobile-menu}body.management-mode #managementGroupSelect{grid-area:group;width:100%;height:34px;min-height:34px;font-size:10px}body.management-mode #managementMobileActions{display:block;position:static;grid-area:auto}body.management-mode #managementMobileActions.open{position:absolute;top:calc(100% + 5px);right:6px;z-index:1000;width:min(360px,calc(100vw - 20px));padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}body.management-mode #managementMobileActions .management-header-actions{display:none}body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:5px}body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:36px;min-height:36px;justify-content:center;align-items:center;padding:4px;font-size:10px;white-space:normal}body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:5px}body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}}
   </style>
   <style id="incharge-mobile-and-card-state">
     .issued-btn.card-issued-status{color:#ad2036!important;border-color:#edb9c0!important;background:#fff0f2!important;font-weight:800}
@@ -703,21 +703,29 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .analytics-month-slider{width:100%;margin:14px 0 6px;accent-color:#009b68}
     .analytics-month-slider-label{display:block;margin-top:8px;color:#087b59;font-weight:800}
     .analytics-month-slider-ticks{display:flex;justify-content:space-between;gap:4px;overflow:hidden;color:#607894;font-size:10px}
+    /* The generic analytics filter is a flex row. Keep the month slider's
+       title, control, selected month and ticks in four deliberate rows. */
+    .analytics-month-filter{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;width:100%;min-width:0;box-sizing:border-box}
+    .analytics-month-filter>.analytics-month-slider{grid-column:1;min-width:0;width:100%;box-sizing:border-box;margin:8px 0 2px}
+    .analytics-month-filter>.analytics-month-slider-label{grid-column:1;min-width:0;margin:0}
+    .analytics-month-filter>.analytics-month-slider-ticks{grid-column:1;width:100%;min-width:0;align-items:center}
     @media(max-width:760px){
-      body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "tools tools";overflow:visible}
+      body.management-mode header .top{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group";overflow:visible}
       body.management-mode #managementGroupSelect{grid-area:group;width:100%}
       body.management-mode #managementMobileMenuToggle{display:block;grid-area:mobile-menu;min-width:84px;height:36px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#f5f8fb;color:#17304c;font-weight:800}
-      body.management-mode #managementMobileActions{display:block;grid-area:tools;position:relative;z-index:100}
+      body.management-mode #managementMobileActions{display:block;position:absolute;top:calc(100% + 5px);right:6px;z-index:100;width:min(360px,calc(100vw - 20px));pointer-events:none}
       body.management-mode #managementMobileActions .management-header-actions{display:none}
       body.management-mode #managementMobileActions.open .management-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:7px}
       body.management-mode #managementMobileActions:not(.open)>#update,body.management-mode #managementMobileActions:not(.open)>#adminLogoutButton{display:none!important}
-      body.management-mode #managementMobileActions.open{position:absolute;top:100%;right:0;width:min(360px,calc(100vw - 20px));padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}
+      body.management-mode #managementMobileActions.open{top:calc(100% + 5px);right:6px;padding:10px;border:1px solid #d5dfeb;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830;pointer-events:auto}
       body.management-mode #managementMobileActions.open .management-header-actions>button,body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{display:flex!important;grid-area:auto!important;width:100%;min-width:0;height:40px;min-height:40px;justify-content:center;align-items:center;padding:5px;font-size:11px;white-space:normal}
       body.management-mode #managementMobileActions.open>#update,body.management-mode #managementMobileActions.open>#adminLogoutButton{margin-top:7px}
       body.management-mode #managementMobileActions.open>#update{grid-column:1/-1}
       body.incharge-mode #toolbar #inchargeSelectedBalance,body.management-mode #toolbar #inchargeSelectedBalance{grid-column:1/-1;width:100%;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center}
       .analytics-month-slider{margin:12px 0 8px}
-      .analytics-month-slider-ticks{font-size:8px}
+      .analytics-month-filter{gap:5px;padding:10px}
+      .analytics-month-filter>.analytics-month-slider{margin:7px 0 1px}
+      .analytics-month-slider-ticks{font-size:9px;gap:2px}
     }
     .audit-group-filter{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:#405a76;font-weight:700}
     .audit-group-filter select{min-width:180px;max-width:100%;height:40px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#fff;color:#172b46;font:inherit}
@@ -830,6 +838,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-balance-label-r148"></script>
+  <script src="app.js?v=20261218-analytics-slider-r149"></script>
 </body>
 </html>
