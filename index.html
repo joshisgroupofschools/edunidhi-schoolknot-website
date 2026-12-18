@@ -828,7 +828,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
         <div class="bulk-field"><label for="bulkPermissionCriteria">STUDENT SELECTION</label><select id="bulkPermissionCriteria" onchange="updateBulkPermissionDefaults()"><option value="MONTH_ONLY">Selected month due, with no earlier dues</option><option value="MAX_DUE">Students whose total due is within an amount</option></select></div>
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH · NO EARLIER DUES</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026</option><option value="JULY">July 2026</option><option value="AUGUST">August 2026</option><option value="SEPTEMBER">September 2026</option><option value="OCTOBER">October 2026</option><option value="NOVEMBER">November 2026</option><option value="DECEMBER" selected>December 2026</option><option value="JANUARY">January 2027</option><option value="FEBRUARY">February 2027</option><option value="MARCH">March 2027</option><option value="APRIL">April 2027</option><option value="MAY">May 2027</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
-        <div class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31"></div>
+        <div class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31" onchange="previewBulkPermission()"></div>
         <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students with outstanding fee components only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Newly assigned bulk permissions appear in today’s slips-to-issue and message lists.</p>
         <p id="bulkPermissionPreview" class="bulk-permission-preview">Previewing the verified student list…</p>
         <div class="bulk-permission-actions"><button type="button" onclick="previewBulkPermission()">Refresh preview</button><button id="applyBulkPermissionButton" type="button" class="primary-button" onclick="applyBulkPermission()">Save permissions</button></div>
@@ -857,6 +857,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261218-audit-cards-payment-routing-r153"></script>
+  <script src="app.js?v=20261218-preserve-later-bulk-deadlines-r154"></script>
 </body>
 </html>
