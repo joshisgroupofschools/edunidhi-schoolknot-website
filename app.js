@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-18-r168-stale-roster-guard';
+const APP_BUILD='2026-12-18-r170-kts-status';
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginPaymentDeltaWarning='',loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
@@ -18,8 +18,10 @@ function indiaDateTime(value){const date=new Date(value);return Number.isNaN(dat
 function indiaTimeSeconds(value){const date=new Date(value);return Number.isNaN(date.getTime())?'':date.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit'});}
 
 function status(label,detail,error=false){
+  const ktsStatus=data?.ktsFollowupStatus,ktsFailed=Array.isArray(ktsStatus?.failedSchools)?ktsStatus.failedSchools:[];
+  if(ktsStatus?.status==='failure'&&ktsFailed.length){const schools=ktsFailed.map(id=>id==='KAKATIYA'?'Kakatiya School':id==='SRI_GAYATRI'?'Sri Gayatri School':id).join(' and ');label='School follow-up refresh failed';detail=`${schools} still show their last saved figures. Tap UPDATE NOW to retry.`;error=true;}
   const simpleNotice=document.getElementById('inchargeSimpleNotice');
-  if(isInChargeLogin()&&simpleNotice){if(error)simpleNotice.textContent=data?'Saved figures are available. The latest check did not finish.':'Could not load the group data. Checking again after the payment check.';else if(label==='Connected to Google Sheets'||label==='Saved balances ready')simpleNotice.textContent='';if(!data?.dashboardStale)simpleNotice.classList.remove('is-stale');}
+  if(isInChargeLogin()&&simpleNotice){if(ktsStatus?.status==='failure'&&ktsFailed.length)simpleNotice.textContent=detail;else if(error)simpleNotice.textContent=data?'Saved figures are available. The latest check did not finish.':'Could not load the group data. Checking again after the payment check.';else if(label==='Connected to Google Sheets'||label==='Saved balances ready')simpleNotice.textContent='';if(!data?.dashboardStale)simpleNotice.classList.remove('is-stale');}
   document.getElementById('statusText').textContent=label;
   const syncStamp=data?.lastPaymentCheck||data?.lastSuccess;const synced=syncStamp&&['Connected to Google Sheets','Saved balances ready','Payments checked'].includes(label)?`Synced ${indiaTimeSeconds(syncStamp)}`:'';
   document.getElementById('statusDetail').textContent=synced||(data?.lastSuccess?`${detail||''}${detail?' · ':''}Last synced ${indiaTimeSeconds(data.lastSuccess)}`:detail||'');
