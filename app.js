@@ -371,6 +371,7 @@ function managementLoginFacts(){
   const facts=[],add=value=>{if(value&&!facts.includes(value))facts.push(value);},totalStudents=groups.reduce((sum,item)=>sum+item.students,0),totalClear=groups.reduce((sum,item)=>sum+item.current,0),totalDue=groups.reduce((sum,item)=>sum+item.dueStudents,0),ranked=groups.slice().sort((a,b)=>b.percentage-a.percentage),leader=ranked[0],lowest=ranked[ranked.length-1],largest=groups.slice().sort((a,b)=>b.students-a.students)[0],mostDue=groups.slice().sort((a,b)=>b.dueStudents-a.dueStudents)[0],mostCleared=groups.slice().sort((a,b)=>b.current-a.current)[0],fewestDue=groups.slice().sort((a,b)=>a.dueStudents-b.dueStudents)[0];
   add(`Across ${totalStudents} students, ${totalClear} have no dues (${Math.round(totalClear*100/totalStudents)}%).`);
   add(`${totalDue} students across the groups still have fees due.`);
+  add(`${Math.round(totalDue*100/totalStudents)}% of the selected students still have fees due.`);
   if(leader)add(`${leader.group} leads with ${leader.percentage}% of students having no dues.`);
   if(lowest&&lowest.group!==leader?.group)add(`${lowest.group} has the most room to improve: ${lowest.percentage}% have no dues.`);
   if(leader&&lowest&&leader.group!==lowest.group)add(`The gap between highest and lowest fee clearance is ${leader.percentage-lowest.percentage} percentage points.`);
@@ -379,6 +380,9 @@ function managementLoginFacts(){
   if(mostDue)add(`${mostDue.group} has the most students still owing fees: ${mostDue.dueStudents}.`);
   if(mostCleared)add(`${mostCleared.group} has the most students with no dues: ${mostCleared.current}.`);
   if(fewestDue)add(`${fewestDue.group} has the fewest students with fees due: ${fewestDue.dueStudents}.`);
+  if(leader)add(`${leader.current} students in ${leader.group} have cleared their fees.`);
+  if(lowest)add(`${lowest.dueStudents} students in ${lowest.group} still have fees due.`);
+  add(`${groups.length} school groups are included in these figures.`);
   if(leader&&lowest&&leader.group!==lowest.group){const target=Math.max(0,Math.ceil(leader.current*lowest.students/Math.max(1,leader.students)-lowest.current));if(target)add(`${lowest.group} needs ${target} more students to clear fees to match ${leader.group}.`);}
   groups.forEach(item=>add(`${item.group}: ${item.current} of ${item.students} students have no dues.`));
   return facts;
