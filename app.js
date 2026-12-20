@@ -1,7 +1,7 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
 const APP_BUILD='2026-12-20-r184-legacy-dashboard-cache-fallback';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
-let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
+let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
 
@@ -71,7 +71,7 @@ function callApi(action,extraParams={},attempt=0){
     // A page read must fail promptly and leave the saved copy usable. The
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
     // extraction status keeps its longer window because a run can take time.
-    const timeoutMs=action==='warm'?8000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'?12000:action==='data'?15000:action==='paymentDelta'?12000:90000;
+    const timeoutMs=action==='warm'?8000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'?12000:action==='data'?15000:action==='paymentDelta'?12000:action==='rebuildDashboard'?120000:90000;
     const timer=setTimeout(()=>finish(new Error('The Google Sheet is taking longer than usual to respond.')),timeoutMs);
     document.head.append(script);
   }).catch(error=>{
@@ -189,7 +189,7 @@ function receiveAuthResult(event){
   if(!result||result.type!=='edunidhi-auth-result'||!authChallenge||result.challenge!==authChallenge)return;
   authChallenge='';clearTimeout(authTimer);loginSubmitting=false;document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');return;}
-  loginPaymentDeltaStarted=false;
+  loginPaymentDeltaStarted=false;dashboardRecoveryAttempted=false;
   sessionToken=safe(result.token);loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;sessionStorage.setItem('edunidhi_session',sessionToken);
   const accessGroup=safe(result.group||'All Groups'),previousGroup=safe(data?.accessGroup||currentAccessGroup());
   if(previousGroup!==accessGroup){data=null;filteredStudents=[];filtersApplied=false;monthGroupFilter='ALL';paymentAnalyticsSelectedGroups=accessGroup==='All Groups'?[]:[accessGroup];document.getElementById('studentRows').replaceChildren();}
@@ -228,9 +228,15 @@ function scheduleSessionLock(expiresAt){
 }
 
 function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
-  fetchDashboardData({force}).then(result=>{
+  fetchDashboardData({force}).then(async result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
+    if(result.data?.dashboardStale&&!dashboardRecoveryAttempted){
+      dashboardRecoveryAttempted=true;
+      const rebuilt=await callApi('rebuildDashboard');
+      if(rebuilt?.ok&&rebuilt.data&&!rebuilt.data.dashboardStale)result=rebuilt;
+      else if(rebuilt?.busy&&!dashboardRecoveryRetryScheduled){dashboardRecoveryAttempted=true;dashboardRecoveryRetryScheduled=true;setTimeout(()=>{dashboardRecoveryAttempted=false;dashboardRecoveryRetryScheduled=false;if(generation===dataRequestGeneration)loadData({refresh:true});},4000);}
+    }
       if(result.unchanged&&data&&!dashboardMatchesAccessGroup(data))return fetchDashboardData({force:true});
       if(result.unchanged&&data){
       data.dashboardRevision=result.revision;data.workflowRevision=Number(result.workflowRevision??data.workflowRevision??0);data.dashboardStale=false;data.dashboardWarning='';if(result.lastSuccess)data.lastSuccess=result.lastSuccess;if(result.lastPaymentCheck)data.lastPaymentCheck=result.lastPaymentCheck;
@@ -443,7 +449,7 @@ function pollStatus(){
     if(state.lastPaymentCheck||state.lastSuccess){if(data){data.lastPaymentCheck=state.lastPaymentCheck||data.lastPaymentCheck;data.lastSuccess=state.lastSuccess||data.lastSuccess;}document.getElementById('lastUpdated').textContent=indiaDateTime(state.lastPaymentCheck||state.lastSuccess);}
     if(['success','failed','idle'].includes(state.status)){
       clearInterval(pollTimer);pollTimer=null;
-      if(state.status==='success'){loginRefreshVerified=true;if(isInChargeLogin()){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='Refresh complete. Loading the latest group figures.';}loadData({refresh:true});}
+      if(state.status==='success'){dashboardRecoveryAttempted=false;dashboardRecoveryRetryScheduled=false;loginRefreshVerified=true;if(isInChargeLogin()){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent='Refresh complete. Loading the latest group figures.';}loadData({refresh:true});}
       if(state.status==='failed'||state.status==='idle'){loginRefreshInProgress=false;document.getElementById('update').disabled=false;document.getElementById('update').textContent='↻';hideInchargeUpdateOverlay(true);if(state.status==='failed'){if(isInChargeLogin()){const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent=`${currentAccessGroup()} could not be refreshed. Tap UPDATE NOW to retry.`;}else status('Update failed',publicUpdateMessage(state.message),true);}}
     }
   }).catch(error=>{
