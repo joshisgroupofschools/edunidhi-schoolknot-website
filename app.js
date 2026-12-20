@@ -847,13 +847,14 @@ function startBackgroundRefreshMonitor(){
   backgroundRefreshTimer=setInterval(()=>{
     if(!sessionToken||pollTimer||backgroundRefreshInFlight)return;
     backgroundRefreshInFlight=true;
-    if(data?.dashboardStale){loadData({refresh:true});backgroundRefreshInFlight=false;return;}
+    // Stale data already has a bounded retry path. Do not launch another full
+    // roster request every timer tick while Sheets or Apps Script is slow.
     callApi('dashboardVersion').then(result=>{
       if(!sessionToken||!result?.ok)return;
       const revision=String(result.data?.revision||'');
       if((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();
     }).finally(()=>{backgroundRefreshInFlight=false;});
-  },4000);
+  },15000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0)))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
 function editUpdateSchedule(){status('Full SchoolKnot review','Automatic full reviews run at 12 AM and 12 PM India time. Login opens the latest verified saved figures.');}
