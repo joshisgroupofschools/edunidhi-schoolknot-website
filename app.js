@@ -96,8 +96,9 @@ function startApiWarmup(){
   warmConnectionTimer=setInterval(warmApiConnection,4*60*1000);
 }
 
-function dashboardRosterCountChanged(version){
+function dashboardSnapshotChanged(version){
   if(!version||!data)return false;
+  if(version.lastSuccess&&String(version.lastSuccess)!==String(data.lastSuccess||''))return true;
   const group=currentAccessGroup();
   if(group&&group!=='All Groups'){
     const serverCount=Number(version.groupCounts?.[group]);
@@ -129,8 +130,8 @@ async function fetchDashboardData({force=false}={}){
       // Workflow-only writes advance the lightweight generation. Apply their
       // deltas without downloading the full roster, which can briefly replace
       // a just-saved STOP/SEND action with an older dashboard snapshot.
-      const rosterCountChanged=dashboardRosterCountChanged(version.data);
-      if(!snapshotChanged&&!rosterCountChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||''};
+      const serverSnapshotChanged=dashboardSnapshotChanged(version.data);
+      if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
   const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};return plain;};
@@ -850,11 +851,11 @@ function startBackgroundRefreshMonitor(){
     callApi('dashboardVersion').then(result=>{
       if(!sessionToken||!result?.ok)return;
       const revision=String(result.data?.revision||'');
-      if((revision&&revision!==String(data?.dashboardRevision||''))||dashboardRosterCountChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();
+      if((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();
     }).finally(()=>{backgroundRefreshInFlight=false;});
   },4000);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&((revision&&revision!==String(data?.dashboardRevision||''))||dashboardRosterCountChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0)))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{const revision=String(result?.data?.revision||'');if(result?.ok&&((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0)))loadData();}).catch(()=>{}).finally(()=>{backgroundRefreshInFlight=false;});}});
 function editUpdateSchedule(){status('Full SchoolKnot review','Automatic full reviews run at 12 AM and 12 PM India time. Login opens the latest verified saved figures.');}
 function clearFilters(){document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();if(currentAccessGroup()==='All Groups')sessionStorage.setItem('edunidhi_selected_group_filter','All');document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='ALL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
