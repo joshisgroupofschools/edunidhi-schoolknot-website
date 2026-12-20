@@ -779,6 +779,28 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #managementMobileActions.open>#adminLogoutButton{grid-column:2}
     body.management-mode #statusPill{display:flex!important;grid-area:status;width:100%;min-width:0;max-width:none}
   }
+  /* Final management-header layout: keep the desktop controls aligned and
+     prevent long sync copy from pushing the group selector off screen. */
+  @media(min-width:1251px){
+    body.management-mode header .top{display:grid;grid-template-columns:minmax(155px,1fr) minmax(155px,180px) minmax(440px,2.6fr) minmax(150px,190px) 46px 82px;grid-template-areas:"worktitle group tools status update logout";gap:8px;padding:8px 14px;}
+    body.management-mode #managementGroupSelect:not([hidden]){display:block;grid-area:group;width:100%;min-width:0;}
+    body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+    body.management-mode #statusPill{grid-area:status;width:100%;min-width:0;max-width:190px;min-height:40px;padding:6px 9px;overflow:hidden;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;}
+    body.management-mode #update{grid-area:update;width:46px;min-width:46px;height:42px;min-height:42px;}
+    body.management-mode #adminLogoutButton{grid-area:logout;width:82px;min-width:82px;height:42px;min-height:42px;}
+  }
+  @media(min-width:761px) and (max-width:1250px){
+    body.management-mode header .top{display:grid;grid-template-columns:minmax(0,1fr) 46px 82px;grid-template-areas:"worktitle update logout" "group group group" "tools tools tools" "status status status";gap:7px;padding:8px 12px;}
+    body.management-mode #managementGroupSelect:not([hidden]){display:block;grid-area:group;width:100%;}
+    body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr));}
+    body.management-mode #statusPill{grid-area:status;min-height:38px;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  }
+  @media(max-width:760px){
+    body.management-mode #statusPill{min-height:34px;padding:5px 8px;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  }
 </style></head>
 <body>
   <header><div class="top">
