@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r214-confirmed-fast-action-cache';
+const APP_BUILD='2026-12-21-r215-workflow-sync-and-login-unblock';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -116,6 +116,19 @@ function dashboardSnapshotChanged(version){
   return Number.isFinite(serverCount)&&serverCount>0&&Number.isFinite(localCount)&&serverCount!==localCount;
 }
 
+async function reconcileDashboardWorkflowChanges(dashboard,baseRevision){
+  let appliedRevision=Number(baseRevision||0);
+  try{
+    const latest=await callApi('dashboardVersion');
+    if(!latest?.ok)return appliedRevision;
+    const target=Number(latest.data?.workflowRevision||0);
+    if(target<=appliedRevision)return appliedRevision;
+    const delta=await callApi('workflowChanges',{since:String(appliedRevision)});
+    if(delta?.ok&&delta.data&&!delta.data.reset){applyWorkflowChangesToDashboard(dashboard,delta.data.changes||[]);appliedRevision=Number(delta.data.to??target);}
+  }catch(error){console.warn(`[Edunidhi ${APP_BUILD}] could not sync saved staff changes yet`,error);}
+  return appliedRevision;
+}
+
 async function fetchDashboardData({force=false}={}){
   // A stale local copy must always re-read the server dashboard, even when its
   // lightweight revision matches. Otherwise a successful payment check with no
@@ -141,7 +154,7 @@ async function fetchDashboardData({force=false}={}){
       if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
-  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok&&!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};return plain;};
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0);}return plain;};
   let result;
   try{result=await callApi('dashboard');}catch(error){if(isInChargeLogin())throw error;try{return await loadPlainDashboard();}catch(ignored){throw error;}}
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
@@ -153,7 +166,8 @@ async function fetchDashboardData({force=false}={}){
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision:Number(result.workflowRevision??dashboard.workflowRevision??0)};
+      const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0);
+      return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(isInChargeLogin()||String(error?.message||'').includes('does not match this passcode'))throw error;return await loadPlainDashboard();}
   }
   // A failed compressed response should not force staff to run a full update.
@@ -377,7 +391,7 @@ function loadLoginPaymentInsights(){
 }
 function loadInchargeGroupProgress(force=false){if(!isInChargeLogin()||inchargeProgressLoading||(!force&&inchargeGroupProgress))return;inchargeProgressLoading=true;callApi('groupProgress').then(result=>{if(result.ok&&Array.isArray(result.data)){const verifiedLocal=(inchargeGroupProgress||[]).filter(item=>Number(item.progressVersion)>=5),fresh=result.data.map(item=>Number(item.progressVersion)>=5?item:(verifiedLocal.find(saved=>saved.group===item.group)||item));inchargeGroupProgress=fresh;inchargeStatsFromCache=false;inchargeStatsSavedAt=Date.now();try{localStorage.setItem('edunidhi-group-progress-v6',JSON.stringify({savedAt:Date.now(),data:fresh}));}catch(ignored){}renderUpdateMotivationStats();showInchargeMotivation();}}).catch(()=>{}).finally(()=>{inchargeProgressLoading=false;if(loginStatsPreviewActive){loginStatsLoaded=Boolean(inchargeGroupProgress||data);renderLoginPreviewStat();finishLoginStatsPreviewIfReady();}});}
 function loadManagementLoginStats(){if(isInChargeLogin())return;callApi('groupProgress').then(result=>{if(!result.ok||!Array.isArray(result.data))return;const schoolGroups=new Set(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS']),saved=result.data.filter(item=>schoolGroups.has(item.group)&&Number(item.progressVersion)>=5&&Number(item.students)>0);if(saved.length){inchargeGroupProgress=saved;inchargeStatsFromCache=false;inchargeStatsSavedAt=Date.now();try{localStorage.setItem('edunidhi-group-progress-v6',JSON.stringify({savedAt:Date.now(),data:saved}));}catch(ignored){}renderUpdateMotivationStats();}}).catch(()=>{}).finally(()=>{if(loginStatsPreviewActive){loginStatsLoaded=Boolean(inchargeGroupProgress||data);renderLoginPreviewStat();finishLoginStatsPreviewIfReady();}});}
-function finishLoginStatsPreviewIfReady(){if(!loginStatsPreviewActive||!loginStatsDashboardReady||!loginStatsLoaded||!loginStatsPaymentCheckDone)return;loginStatsPreviewActive=false;clearInterval(loginStatsTimer);loginStatsTimer=null;const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.classList.remove('login-stats-preview');overlay.hidden=true;}}
+function finishLoginStatsPreviewIfReady(){if(!loginStatsPreviewActive||!loginStatsDashboardReady||!data)return;loginStatsPreviewActive=false;clearInterval(loginStatsTimer);loginStatsTimer=null;const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.classList.remove('login-stats-preview');overlay.hidden=true;overlay.style.display='';}}
 function showLoginStatsPreview(){
   try{const cached=JSON.parse(localStorage.getItem('edunidhi-group-progress-v6')||'null');if(Array.isArray(cached?.data)&&Date.now()-Number(cached.savedAt)<7*24*60*60*1000){inchargeGroupProgress=cached.data;inchargeStatsFromCache=true;inchargeStatsSavedAt=Number(cached.savedAt)||0;}}catch(ignored){}
   try{const cached=JSON.parse(localStorage.getItem(`edunidhi-payment-insights-v1:${currentAccessGroup()}`)||'null');if(cached?.data?.reconciliation?.verified&&Date.now()-Number(cached.savedAt)<24*60*60*1000){loginPaymentInsights=cached.data;loginPaymentInsightsGroup=currentAccessGroup();}}catch(ignored){}
