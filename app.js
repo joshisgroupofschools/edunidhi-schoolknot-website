@@ -416,6 +416,7 @@ function hideInchargeUpdateOverlay(force=false){if(loginRefreshInProgress&&!forc
 function startUpdate({automatic=false}={}){
   if(!sessionToken){lockWebsite();return;}
   if(isInChargeLogin()){
+    if(loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;
     const button=document.getElementById('update');
     if(button){button.disabled=true;button.textContent='◌';}
     status('Checking recent payments','Checking payments since the last update.');
