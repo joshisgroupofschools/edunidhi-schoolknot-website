@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r208-incharge-usable-refresh';
+const APP_BUILD='2026-12-21-r209-instant-action-feedback';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -778,18 +778,18 @@ function savePermissionWorkIssued(student,button,workType='PERMISSION'){
   // The card state is shared by the Cards to issue worklist and full student view.
   if(workType==='CARD'){student.cardStatus='ISSUED';student.manualActionState='CARD_ISSUED';student.cardStatusUpdatedAt=new Date().toISOString();invalidateStudentMetrics(student);}
   if(workType==='SLIP_COLLECTED')invalidateStudentMetrics(student);
-  button.disabled=true;button.classList.add('is-issued');if(button.querySelector('span'))button.querySelector('span').textContent='Saving...';button.setAttribute('aria-label','Saving task status');cacheCurrentData();
-  renderRows({refreshCounts:false});renderStats();renderPermissionActions();
+  const savedLabel=workType==='CARD'?'Issued':workType==='SLIP_COLLECTED'?'Collected':messageStatusOnly?'Message sent':workType==='PERMISSION'?'Slip issued':'Saved';
+  button.disabled=true;button.classList.add('is-issued');if(button.querySelector('span'))button.querySelector('span').textContent=`${savedLabel} ✓`;button.setAttribute('aria-label',savedLabel);button.closest('tr')?.classList.add('work-issued');cacheCurrentData();
   const saveRequest=workType==='CARD'?callApi('saveActionState',{admission:safe(student.admission),state:'CARD_ISSUED'}):callApi('saveWorkIssue',{admission:safe(student.admission),workType,paymentKey:key});
   saveRequest.then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not save this task status.');
     if(workType==='CARD'){student.cardStatus=result.data.cardStatus||'ISSUED';student.manualActionState=result.data.state||'CARD_ISSUED';student.cardStatusUpdatedAt=result.data.updatedAt||result.data.issuedAt||student.cardStatusUpdatedAt;invalidateStudentMetrics(student);}else student[field]=result.data.paymentKey;
     if(result.data.workflowRevision!==undefined)data.workflowRevision=Number(result.data.workflowRevision);if(result.revision!==undefined)data.dashboardRevision=result.revision;cacheCurrentData();
-    renderRows({refreshCounts:false});renderStats();renderPermissionActions();
-    const savedLabel=workType==='CARD'?'Issued':workType==='SLIP_COLLECTED'?'Collected':messageStatusOnly?'Message sent':workType==='PERMISSION'?'Slip issued':'Saved';if(button.querySelector('span'))button.querySelector('span').textContent=savedLabel;button.setAttribute('aria-label',savedLabel);
+    if(button.querySelector('span'))button.querySelector('span').textContent=`${savedLabel} ✓`;button.setAttribute('aria-label',savedLabel);button.classList.add('is-issued');
   }).catch(error=>{
     student[field]=oldKey;if(workType==='CARD'){student.cardStatus=oldCardStatus;student.manualActionState=oldManualActionState;student.cardStatusUpdatedAt=oldCardStatusUpdatedAt;invalidateStudentMetrics(student);}
     if(workType==='SLIP_COLLECTED')invalidateStudentMetrics(student);
+    button.closest('tr')?.classList.remove('work-issued');
     button.disabled=false;button.classList.remove('is-issued');if(button.querySelector('span'))button.querySelector('span').textContent=originalLabel;button.setAttribute('aria-label',button.title);cacheCurrentData();
     if(!messageStatusOnly){renderRows({refreshCounts:false});renderPermissionActions();}
     status('Task status not saved',safe(error.message||'The change was rolled back.'),true);
