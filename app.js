@@ -46,6 +46,8 @@ function openDeviceCache(){return new Promise((resolve,reject)=>{if(!('indexedDB
 function readDeviceCache(key=DATA_CACHE_KEY){return openDeviceCache().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(DATA_CACHE_STORE,'readonly'),request=tx.objectStore(DATA_CACHE_STORE).get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Could not read device cache'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not read device cache'));};}));}
 function writeDeviceCache(value,key=DATA_CACHE_KEY){openDeviceCache().then(db=>new Promise(resolve=>{const tx=db.transaction(DATA_CACHE_STORE,'readwrite');tx.objectStore(DATA_CACHE_STORE).put(value,key);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=tx.onabort=()=>{db.close();resolve();};})).catch(()=>{});}
 function currentAccessGroup(){return safe(sessionStorage.getItem('edunidhi_login_group')||'All Groups');}
+function currentAccessGroups(){const group=currentAccessGroup();return group==='All Groups'?null:group==='SSC 1-5 + SSC 6-10 + CBSE 1-10'?['SSC 1-5','SSC 6-10','CBSE 1-10']:[group];}
+function accessGroupHas(group){const allowed=currentAccessGroups();return !allowed||allowed.includes(displayGroup(group));}
 function isInChargeLogin(){return Boolean(sessionStorage.getItem('edunidhi_session'))&&currentAccessGroup()!=='All Groups';}
 function syncManagementGroupSelect(){const select=document.getElementById('managementGroupSelect'),source=document.getElementById('groupFilter');if(!select||!source)return;const value=source.value||'All';select.replaceChildren(...Array.from(source.options,option=>new Option(option.textContent,option.value)));if(!Array.from(select.options).some(option=>option.value===value))select.add(new Option(value==='All'?'All Groups':value,value));select.value=value;}
 function updateActiveFilterSummary(){const target=document.getElementById('activeFilterSummary');if(target)target.textContent=[['groupFilter','All Groups'],['feeStatus','All Fee Statuses'],['monthFilter','All Months'],['paidFilter','All Paid Activity'],['permissionFilter','All Students']].map(([id,fallback])=>filterSummaryLabel(id,fallback)).join(' · ');}
@@ -55,7 +57,7 @@ function applyAccessVisibility(){const authenticated=Boolean(sessionStorage.getI
 function scopedDashboardCacheKey(){return `${DATA_CACHE_KEY}:${currentAccessGroup()}`;}
 function scopedDashboardStorageKey(){return `edunidhi_saved_data_v2_${currentAccessGroup().replace(/[^A-Za-z0-9_-]/g,'_')}`;}
 function readLegacyDashboardCache(){const group=currentAccessGroup(),keys=[scopedDashboardStorageKey(),...(group==='All Groups'?['edunidhi_saved_data_v1','edunidhi_saved_data']:[])],candidates=keys.flatMap(key=>[localStorage.getItem(key),sessionStorage.getItem(key)]).map(value=>{try{return JSON.parse(value||'null');}catch(ignored){return null;}}).filter(value=>value?.data&&dashboardMatchesAccessGroup(value.data));return candidates.sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0))[0]||null;}
-function dashboardMatchesAccessGroup(snapshot){const expected=currentAccessGroup();if(expected==='All Groups')return true;if(!snapshot||snapshot.accessGroup!==expected||!Array.isArray(snapshot.groupNames)||snapshot.groupNames.length!==1||snapshot.groupNames[0]!==expected)return false;const names=Object.keys(snapshot.groups||{});return names.length===1&&names[0]===expected;}
+function dashboardMatchesAccessGroup(snapshot){const expected=currentAccessGroup(),allowed=currentAccessGroups();if(expected==='All Groups')return true;if(!snapshot||snapshot.accessGroup!==expected||!Array.isArray(snapshot.groupNames))return false;const names=Object.keys(snapshot.groups||{});return snapshot.groupNames.length===allowed.length&&allowed.every(name=>snapshot.groupNames.includes(name)&&names.includes(name))&&names.length===allowed.length;}
 function cacheCurrentData(){if(!data)return;writeDeviceCache({savedAt:Date.now(),data},scopedDashboardCacheKey());}
 
 function callApi(action,extraParams={},attempt=0){
@@ -302,72 +304,32 @@ function recoverSavedData(error){if(loginRefreshVerified)finishLoginRefreshIfVer
 
 function inchargeMotivationFacts(){
   const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');if(group==='All')return[];
-  const students=Array.isArray(data?.groups?.[group])?data.groups[group]:null,progress=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5),saved=progress.find(item=>item.group===group);
-  if(!students&&!saved)return[];
-  const strength=Number(students?.length??saved?.students??0),noDues=students?students.filter(feeClearanceEligible).length:Number(saved?.current||0),percentage=strength?Math.round(noDues*100/strength):Number(saved?.percentage||0),stillDue=Math.max(0,strength-noDues),groups=[...progress.filter(item=>item.group!==group).map(item=>({group:item.group,students:Number(item.students),percentage:Number(item.percentage)||0,current:Number(item.current)||0})),{group,students:strength,percentage,current:noDues}].filter(item=>item.students>0).sort((a,b)=>b.percentage-a.percentage),facts=[];
-  const add=fact=>{if(fact&&!facts.includes(fact))facts.push(fact);};
-  const first=groups[0],rank=groups.findIndex(item=>item.group===group),nextGroup=rank>0?groups[rank-1]:groups[1],topTies=groups.filter(item=>item.percentage===first?.percentage);
-  if(groups.length>1&&topTies.length>1&&topTies.some(item=>item.group===group)){add(`${topTies.map(item=>item.group).join(' and ')} are tied at ${percentage}% of students have no dues.`);}
-  else if(groups.length>1&&first&&first.group!==group){add(`${first.group} leads with ${first.percentage}% having no dues. ${group} has ${percentage}%.`);add(`${group} is #${rank+1} of ${groups.length} groups for students with fees cleared.`);const gap=Math.max(0,first.percentage-percentage),target=Math.max(0,Math.ceil(first.current*strength/Math.max(1,first.students)-noDues));if(gap&&target)add(`${target} more students clearing fees would put ${group} level with ${first.group}.`);}
-  else if(groups.length>1&&first){add(`${group} leads: ${percentage}% of students have no dues.`);if(nextGroup)add(`${group} is ${percentage-nextGroup.percentage} points ahead of ${nextGroup.group}.`);}
-  if(groups.length>1&&rank>0&&nextGroup&&nextGroup.group!==group&&nextGroup.percentage!==percentage)add(`${nextGroup.group} is the next group to catch at ${nextGroup.percentage}% with fees cleared.`);
-  if(strength)add(`${noDues} of ${strength} students have cleared fees.`);
-  const nextFivePointTarget=Math.max(0,Math.ceil((Math.floor(percentage/5)*5+5)*strength/100)-noDues);if(nextFivePointTarget)add(`${nextFivePointTarget} more students clearing fees would move the group to the next 5-point mark.`);
-  const largest=groups.slice().sort((a,b)=>b.students-a.students)[0];if(largest)add(`${largest.group} has the most students: ${largest.students}.`);
-  if(students){
-    const today=indiaToday(),todayStart=new Date(today.getFullYear(),today.getMonth(),today.getDate()),periodCounts=(daysBack,length)=>{const start=new Date(todayStart);start.setDate(start.getDate()-daysBack);const end=new Date(start);end.setDate(end.getDate()+length);const payers=new Set();let receipts=0;students.forEach(student=>currentAcademicYearPayments(student).forEach(payment=>{const date=parseDate(payment.date);if(date&&date>=start&&date<end){payers.add(String(student.admission||student.name));receipts++;}}));return {payers:payers.size,receipts};};
-    const last7=periodCounts(6,7),previous7=periodCounts(13,7),last30=periodCounts(29,30),previous30=periodCounts(59,30);
-    if(last7.payers&&previous7.payers)add(`${last7.payers} students paid in the last 7 days; ${previous7.payers} paid in the week before.`);else if(last7.payers)add(`${last7.payers} students paid in the last 7 days.`);else if(previous7.payers)add(`${previous7.payers} students paid in the 7 days before this week.`);
-    if(last7.payers>previous7.payers)add(`${last7.payers-previous7.payers} more students paid this week than last week. Keep it going.`);
-    else if(previous7.payers>last7.payers&&last7.payers>0)add(`${previous7.payers-last7.payers} more students paid last week. A few extra follow-ups can close the gap.`);
-    else if(previous7.payers>0&&last7.payers===0)add(`${previous7.payers} students paid last week. Start follow-ups early this week.`);
-    if(last7.receipts)add(`${last7.receipts} receipts came from ${last7.payers} students in the last 7 days.`);
-    if(last30.payers&&previous30.payers)add(`${last30.payers} students paid in the last 30 days; ${previous30.payers} in the 30 days before.`);else if(last30.payers)add(`${last30.payers} students paid in the last 30 days.`);else if(previous30.payers)add(`${previous30.payers} students paid in the 30 days before this period.`);
-    if(last30.payers>previous30.payers)add(`${last30.payers-previous30.payers} more students paid this month than in the previous 30 days.`);
-    else if(previous30.payers>last30.payers&&last30.payers>0)add(`The last 30 days had ${last30.payers} paying students; the previous 30 days had ${previous30.payers}.`);
-    else if(previous30.payers>0&&last30.payers===0)add(`${previous30.payers} students paid in the previous 30 days. Follow up to restart collections.`);
-    const yearStart=new Date(today.getMonth()>=5?today.getFullYear():today.getFullYear()-1,5,1),weekBuckets=new Map(),monthBuckets=new Map(),weekdayCounts=Array(7).fill(0),paidSet=new Set();let receiptTotal=0;
-    students.forEach(student=>currentAcademicYearPayments(student).forEach(payment=>{const date=parseDate(payment.date);if(!date||date<yearStart||date>todayStart)return;const id=String(student.admission||student.name);paidSet.add(id);receiptTotal++;weekdayCounts[date.getDay()]++;const week=Math.floor((new Date(date.getFullYear(),date.getMonth(),date.getDate())-yearStart)/604800000),weekSet=weekBuckets.get(week)||new Set();weekSet.add(id);weekBuckets.set(week,weekSet);const month=`${date.getFullYear()}-${date.getMonth()}`,monthSet=monthBuckets.get(month)||new Set();monthSet.add(id);monthBuckets.set(month,monthSet);}));
-    const weeks=Math.max(1,Math.ceil((todayStart-yearStart)/604800000)),months=Math.max(1,(today.getFullYear()-yearStart.getFullYear())*12+today.getMonth()-yearStart.getMonth()+1),averageWeekly=weekBuckets.size?[...weekBuckets.values()].reduce((sum,set)=>sum+set.size,0)/weeks:0,averageMonthly=monthBuckets.size?[...monthBuckets.values()].reduce((sum,set)=>sum+set.size,0)/months:0;
-    if(averageWeekly>0){add(`About ${Math.round(averageWeekly)} students pay in an average week.`);if(last7.payers)add(`${last7.payers} students paid this week versus a usual ${Math.round(averageWeekly)}.`);else add(`The usual weekly average is ${Math.round(averageWeekly)} students. Start follow-ups to reach it.`);}
-    if(averageMonthly>0)add(`About ${Math.round(averageMonthly)} students pay in an average month.`);
-    const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],peak=Math.max(...weekdayCounts),low=Math.min(...weekdayCounts.filter(value=>value>0));
-    if(peak>0)add(`${weekdays[weekdayCounts.indexOf(peak)]} is the busiest payment day: ${peak} receipts this school year.`);
-    if(Number.isFinite(low)&&low>0){const lowDay=weekdays[weekdayCounts.indexOf(low)];if(lowDay!==weekdays[weekdayCounts.indexOf(peak)])add(`${lowDay} is the quietest payment day: ${low} receipts. Try a reminder that day.`);}
-    if(weekdayCounts[1]&&weekdayCounts[5])add(`Monday had ${weekdayCounts[1]} receipts; Friday had ${weekdayCounts[5]} this school year.`);
-    const payers=paidSet.size,noReceipt=Math.max(0,students.length-payers);if(payers&&noReceipt)add(`${payers} students have paid at least once this school year; ${noReceipt} have no receipt yet.`);else if(payers)add(`${payers} students have paid at least once this school year.`);else if(noReceipt)add(`${noReceipt} students have no receipt this academic year.`);
-    if(payers)add(`${receiptTotal} receipts have come from ${payers} paying students this school year.`);
-    if(payers)add(`That is about ${(receiptTotal/payers).toFixed(1)} receipts per paying student this year.`);
-    const dueCounts=MONTH_ORDER.map(month=>({month,count:students.filter(student=>oldestDueMonth(student).toUpperCase()===month).length})).filter(item=>item.count).sort((a,b)=>b.count-a.count);
-    if(dueCounts.length){const month=dueCounts[0].month[0]+dueCounts[0].month.slice(1).toLowerCase();add(`${dueCounts[0].count} students have their oldest unpaid fees from ${month}.`);if(dueCounts[1])add(`${dueCounts[1].count} students next have unpaid fees from ${dueCounts[1].month.toLowerCase()}.`);}
-    const monthIndex=(today.getMonth()+7)%12,currentMonth=MONTH_ORDER[monthIndex],onlyCurrent=students.filter(student=>{const dues=MONTH_ORDER.filter(month=>Number(pastDueMonthAmounts(student)[month]||0)>0);return dues.length===1&&dues[0]===currentMonth;}).length,currentDue=students.filter(student=>Number(pastDueMonthAmounts(student)[currentMonth]||0)>0).length;if(onlyCurrent)add(`${onlyCurrent} students owe fees for ${currentMonth[0]+currentMonth.slice(1).toLowerCase()} only.`);if(currentDue)add(`${currentDue} students have fees due for ${currentMonth[0]+currentMonth.slice(1).toLowerCase()}.`);
-    const classRows=new Map();students.forEach(student=>{const name=safe(student.className).trim()||'Class not listed',row=classRows.get(name)||{name,total:0,clear:0,due:0};row.total++;if(feeClearanceEligible(student))row.clear++;else row.due++;classRows.set(name,row);});const classes=[...classRows.values()].sort((a,b)=>b.total-a.total),bestClass=classes.slice().sort((a,b)=>b.clear-a.clear)[0],dueClass=classes.slice().sort((a,b)=>b.due-a.due)[0];if(bestClass?.clear)add(`${bestClass.name} has the most students with fees cleared: ${bestClass.clear}.`);if(bestClass?.total)add(`${bestClass.name}: ${Math.round(bestClass.clear*100/bestClass.total)}% have cleared fees.`);if(dueClass?.due)add(`${dueClass.name} has the most students to follow up: ${dueClass.due}.`);
-    const withDues=students.filter(student=>!feeClearanceEligible(student)),oneMonth=withDues.filter(student=>MONTH_ORDER.filter(month=>Number(pastDueMonthAmounts(student)[month]||0)>0).length===1).length,multipleMonths=withDues.filter(student=>MONTH_ORDER.filter(month=>Number(pastDueMonthAmounts(student)[month]||0)>0).length>1).length;if(oneMonth)add(`${oneMonth} students have fees due in just one month.`);if(multipleMonths)add(`${multipleMonths} students have fees due across more than one month.`);
-    const expiredCount=students.filter(expiredPermissions).length,givenCount=students.filter(permissionGivenToday).length,tomorrowCount=students.filter(permissionExpiresTomorrow).length;if(expiredCount)add(`${expiredCount} students have an expired permission and still need a follow-up.`);if(givenCount)add(`${givenCount} permissions were given today; check that parents receive the message.`);if(tomorrowCount)add(`${tomorrowCount} permissions expire tomorrow; send a reminder before they expire.`);
-    const cards=students.filter(biometricCardToIssue).length,slips=students.filter(permissionToIssueToday).length,actions=students.filter(inchargeActionNeeded).length;if(cards)add(`${cards} students are ready for a card after clearing their fees.`);if(slips)add(`${slips} students need a permission slip because fees are still due.`);if(actions)add(`${actions} students are on the STOP or SEND follow-up list.`);
-  }
-  // Keep a broad rotation even when a group has few recent receipts: derive
-  // additional useful comparisons from its actual class and due-month data.
-  if(students){
-    const classMap=new Map();students.forEach(student=>{const name=safe(student.className).trim()||'Class not listed',row=classMap.get(name)||{name,total:0,clear:0,due:0};row.total++;if(feeClearanceEligible(student))row.clear++;else row.due++;classMap.set(name,row);});const classRows=[...classMap.values()];
-    const bestRate=classRows.filter(row=>row.total>=3).sort((a,b)=>b.clear/Math.max(1,b.total)-a.clear/Math.max(1,a.total))[0],lowestRate=classRows.filter(row=>row.total>=3).sort((a,b)=>a.clear/Math.max(1,a.total)-b.clear/Math.max(1,b.total))[0];
-    if(bestRate)add(`${bestRate.name} has the highest fee-clearance share: ${Math.round(bestRate.clear*100/bestRate.total)}%.`);
-    if(lowestRate&&lowestRate.name!==bestRate?.name)add(`${lowestRate.name} has the most room to improve: ${Math.round(lowestRate.clear*100/lowestRate.total)}% have cleared fees.`);
-    const monthBalances=MONTH_ORDER.map(month=>({month,count:students.filter(student=>Number(pastDueMonthAmounts(student)[month]||0)>0).length})).filter(row=>row.count).sort((a,b)=>b.count-a.count);
-    if(monthBalances[0])add(`${monthBalances[0].month[0]+monthBalances[0].month.slice(1).toLowerCase()} is the most common month with unpaid fees: ${monthBalances[0].count} students.`);
-    if(monthBalances[1])add(`${monthBalances[1].month[0]+monthBalances[1].month.slice(1).toLowerCase()} is next: ${monthBalances[1].count} students still have fees due.`);
-    const noDueCount=students.filter(student=>feeClearanceEligible(student)).length,withDueCount=students.length-noDueCount;
-    if(noDueCount&&withDueCount)add(`${noDueCount} students have cleared fees; ${withDueCount} still need follow-up.`);
-    if(students.length)add(`${Math.round(noDueCount*100/students.length)}% of this group has cleared fees.`);
-    const activePermission=students.filter(student=>permissionIsActive(student)).length;if(activePermission)add(`${activePermission} students currently have a permission deadline to follow.`);
-    const repeatedPermission=students.filter(student=>permissionRecords(student).length>=2).length;if(repeatedPermission)add(`${repeatedPermission} students have received more than one permission.`);
-    const classDueRows=classRows.filter(row=>row.due).sort((a,b)=>b.due-a.due);if(classDueRows[0])add(`${classDueRows[0].name} has ${classDueRows[0].due} students with fees still due.`);
-    const classClearRows=classRows.filter(row=>row.clear).sort((a,b)=>b.clear-a.clear);if(classClearRows[0])add(`${classClearRows[0].name} has ${classClearRows[0].clear} students with fees cleared.`);
-  }
-  const groupFacts=facts.filter(fact=>/%|#\d|points ahead|level with|leads|next group|most students|highest no-dues|room to improve/i.test(fact)),paymentFacts=facts.filter(fact=>/paid|receipt|week|month|payment day|paying students/i.test(fact)&&!groupFacts.includes(fact)),followUpFacts=facts.filter(fact=>/due|follow-up|follow up|unpaid|owe|fee|card|permission slip|STOP or SEND|permission deadline|permission\./i.test(fact)&&!paymentFacts.includes(fact)&&!groupFacts.includes(fact));
-  const mixed=[],queues=[paymentFacts,followUpFacts,groupFacts],positions=[0,0,0],sequence=[0,1,0,2,1,0,1,2];
-  while(mixed.length<facts.length){let added=false;for(const queueIndex of sequence){const queue=queues[queueIndex];while(positions[queueIndex]<queue.length&&mixed.includes(queue[positions[queueIndex]]))positions[queueIndex]++;if(positions[queueIndex]<queue.length){mixed.push(queue[positions[queueIndex]++]);added=true;break;}}if(!added)break;}
-  return mixed;
+  const allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(data?.groups?.[name])?data.groups[name]:[]),progress=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5),savedRows=progress.filter(item=>allowed.includes(item.group));
+  if(!students.length&&!savedRows.length)return[];
+  const strength=students.length||savedRows.reduce((sum,item)=>sum+Number(item.students||0),0),noDues=students.length?students.filter(feeClearanceEligible).length:savedRows.reduce((sum,item)=>sum+Number(item.current||0),0),stillDue=Math.max(0,strength-noDues),percentage=strength?Math.round(noDues*100/strength):0,label=group==='SSC 1-5 + SSC 6-10 + CBSE 1-10'?'These three groups':group;
+  const templates=[
+    `${label}: ${noDues} of ${strength} students have no dues (${percentage}%).`,
+    `${stillDue} of ${strength} students in ${label} still have fees due.`,
+    `${percentage}% of students in ${label} have no dues.`,
+    `${noDues} students in ${label} have no dues.`,
+    `${stillDue} students in ${label} still have fees due.`,
+    `${label}: ${noDues} students have no dues and ${stillDue} have fees due.`,
+    `Out of ${strength} students in ${label}, ${noDues} have no dues.`,
+    `${percentage}% clear: ${noDues} of ${strength} students in ${label} have no dues.`,
+    `${label} has ${stillDue} students with fees due.`,
+    `${label} has ${noDues} students with no dues.`,
+    `Fees are clear for ${noDues} students in ${label}.`,
+    `${stillDue} students in ${label} have a fee balance.`,
+    `${noDues} students have no dues in ${label}; ${stillDue} still have fees due.`,
+    `${label}: ${percentage}% have no dues and ${100-percentage}% still have fees due.`,
+    `${noDues} of ${strength} students are clear of fees in ${label}.`,
+    `${stillDue} of ${strength} students in ${label} are yet to clear fees.`,
+    `No dues: ${noDues} students in ${label}. Fees due: ${stillDue}.`,
+    `${label} has ${strength} students; ${noDues} have no dues.`,
+    `${label}: ${stillDue} students have fees due (${strength?Math.round(stillDue*100/strength):0}%).`,
+    `${label}: ${noDues} students have no dues (${percentage}%).`
+  ];
+  return templates;
 }
 function renderUpdateMotivationStats(){if(!isInChargeLogin())return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title'),facts=inchargeMotivationFacts();if(!facts.length){const saved=(inchargeGroupProgress||[]).find(item=>item.group===currentAccessGroup()&&Number(item.students)>0);if(title)title.hidden=!saved;if(grid){grid.replaceChildren();const card=document.createElement('div');card.className='incharge-update-stat';const strong=document.createElement('strong');strong.textContent=saved?`Did you know? ${Number(saved.current||0)} of ${Number(saved.students)} students in ${saved.group} have cleared fees.`:'Loading saved fee figures…';card.append(strong);if(saved&&inchargeStatsFromCache){const note=document.createElement('small');note.textContent=`Saved figures from ${inchargeStatsSavedAt?indiaDateTime(inchargeStatsSavedAt):'your last visit'}`;card.append(note);}grid.append(card);}return;}if(title)title.hidden=false;const fact=facts[loginFactRotationIndex%facts.length],inline=document.getElementById('inchargeMotivationInline');if(inline)inline.textContent=fact;if(!grid)return;grid.replaceChildren();const card=document.createElement('div');card.className='incharge-update-stat';card.setAttribute('aria-live','polite');const strong=document.createElement('strong');strong.textContent=fact;card.append(strong);if(inchargeStatsFromCache){const note=document.createElement('small');note.textContent=`Saved figures from ${inchargeStatsSavedAt?indiaDateTime(inchargeStatsSavedAt):'your last visit'}`;card.append(note);}grid.append(card);}
 function loginPreviewFacts(){return isInChargeLogin()?inchargeMotivationFacts():managementLoginFacts();}
@@ -388,36 +350,41 @@ function showLoginStatsPreview(){
 }
 function managementLoginFacts(){
   const schoolGroups=new Set(['SSC KG','SSC 1-5','SSC 6-10','CBSE 1-10','EUROKIDS']);
-  let groups=(inchargeGroupProgress||[]).filter(item=>schoolGroups.has(item.group)&&Number(item.students)>0&&Number(item.progressVersion)>=5).map(item=>({group:item.group,students:Number(item.students)||0,current:Number(item.current)||0,dueStudents:Number(item.dueStudents)||Math.max(0,Number(item.students)-Number(item.current)),percentage:Number(item.percentage)||0,dueBalance:Number(item.dueBalance)||0,totalPaid:Number(item.totalPaid)||0}));
-  if(!groups.length)groups=Object.entries(data?.groups||{}).filter(([group,students])=>schoolGroups.has(group)&&Array.isArray(students)&&students.length).map(([group,students])=>{const current=students.filter(feeClearanceEligible).length;return {group,students:students.length,current,dueStudents:students.length-current,percentage:Math.round(current*100/students.length),dueBalance:Number(data?.groupTotals?.[group]||0),totalPaid:students.reduce((sum,student)=>sum+Number(student.totalPaid||0),0)};});
-  if(!groups.length)return [];
-  const facts=[],add=value=>{if(value&&!facts.includes(value))facts.push(value);},totalStudents=groups.reduce((sum,item)=>sum+item.students,0),totalClear=groups.reduce((sum,item)=>sum+item.current,0),totalDue=groups.reduce((sum,item)=>sum+item.dueStudents,0),ranked=groups.slice().sort((a,b)=>b.percentage-a.percentage),leader=ranked[0],lowest=ranked[ranked.length-1],largest=groups.slice().sort((a,b)=>b.students-a.students)[0],mostDue=groups.slice().sort((a,b)=>b.dueStudents-a.dueStudents)[0],mostCleared=groups.slice().sort((a,b)=>b.current-a.current)[0],fewestDue=groups.slice().sort((a,b)=>a.dueStudents-b.dueStudents)[0];
-  add(`Across ${totalStudents} students, ${totalClear} have no dues (${Math.round(totalClear*100/totalStudents)}%).`);
-  add(`${totalDue} students across the groups still have fees due.`);
-  add(`${Math.round(totalDue*100/totalStudents)}% of the selected students still have fees due.`);
-  if(leader)add(`${leader.group} leads with ${leader.percentage}% of students having no dues.`);
-  if(lowest&&lowest.group!==leader?.group)add(`${lowest.group} has the most room to improve: ${lowest.percentage}% have no dues.`);
-  if(leader&&lowest&&leader.group!==lowest.group)add(`The gap between highest and lowest fee clearance is ${leader.percentage-lowest.percentage} percentage points.`);
-  if(largest)add(`${largest.group} has the largest roster: ${largest.students} students.`);
-  if(groups.length>1){const smallest=groups.slice().sort((a,b)=>a.students-b.students)[0];add(`${smallest.group} has the smallest roster: ${smallest.students} students.`);}
-  if(mostDue)add(`${mostDue.group} has the most students still owing fees: ${mostDue.dueStudents}.`);
-  if(mostCleared)add(`${mostCleared.group} has the most students with no dues: ${mostCleared.current}.`);
-  if(fewestDue)add(`${fewestDue.group} has the fewest students with fees due: ${fewestDue.dueStudents}.`);
-  if(leader)add(`${leader.current} students in ${leader.group} have cleared their fees.`);
-  if(lowest)add(`${lowest.dueStudents} students in ${lowest.group} still have fees due.`);
-  add(`${groups.length} school groups are included in these figures.`);
-  if(leader&&lowest&&leader.group!==lowest.group){const target=Math.max(0,Math.ceil(leader.current*lowest.students/Math.max(1,leader.students)-lowest.current));if(target)add(`${lowest.group} needs ${target} more students to clear fees to match ${leader.group}.`);}
-  groups.forEach(item=>add(`${item.group}: ${item.current} of ${item.students} students have no dues.`));
-  return facts;
+  let groups=(inchargeGroupProgress||[]).filter(item=>schoolGroups.has(item.group)&&Number(item.students)>0&&Number(item.progressVersion)>=5).map(item=>({group:item.group,students:Number(item.students)||0,current:Number(item.current)||0}));
+  if(!groups.length)groups=Object.entries(data?.groups||{}).filter(([group,students])=>schoolGroups.has(group)&&Array.isArray(students)&&students.length).map(([group,students])=>({group,students:students.length,current:students.filter(feeClearanceEligible).length}));
+  if(!groups.length)return[];
+  const students=groups.reduce((sum,item)=>sum+item.students,0),noDues=groups.reduce((sum,item)=>sum+item.current,0),due=Math.max(0,students-noDues),percentage=students?Math.round(noDues*100/students):0;
+  return [
+    `Across ${students} students, ${noDues} have no dues (${percentage}%).`,
+    `${due} students still have fees due.`,
+    `${noDues} students have no dues.`,
+    `${percentage}% of students have no dues.`,
+    `${students} students are included; ${due} still have fees due.`,
+    `Fees are clear for ${noDues} students.`,
+    `${due} of ${students} students still have fees due.`,
+    `No dues: ${noDues} students (${percentage}%).`,
+    `Fees due: ${due} students (${students?Math.round(due*100/students):0}%).`,
+    `${noDues} of ${students} students have cleared their fees.`,
+    `${due} students are yet to clear fees.`,
+    `${percentage}% have no dues across the selected school groups.`,
+    `${noDues} students are clear of fees across the selected school groups.`,
+    `${due} students across the selected school groups still have fees due.`,
+    `${students-due} students have no dues.`,
+    `Out of ${students} students, ${due} have fees due.`,
+    `Students with no dues: ${noDues}. Students with fees due: ${due}.`,
+    `${percentage}% clear: ${noDues} students have no dues.`,
+    `${due} students have an outstanding fee balance.`,
+    `No dues for ${noDues} of the ${students} students.`
+  ];
 }
 function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');if(!grid)return;let facts=loginPreviewFacts();if(!facts.length&&isInChargeLogin()){const saved=(inchargeGroupProgress||[]).find(item=>item.group===currentAccessGroup()&&Number(item.students)>0);if(saved)facts=[`Did you know? ${saved.current} of ${saved.students} students in ${saved.group} have cleared fees.`];}if(title)title.hidden=!facts.length;const card=document.createElement('div'),strong=document.createElement('strong');card.className='incharge-update-stat';card.setAttribute('aria-live','polite');strong.textContent=facts.length?facts[loginFactRotationIndex%facts.length]:'Loading saved group stats?';card.append(strong);grid.replaceChildren(card);}
 
-function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),students=saved.data.groups?.[group];if(!Array.isArray(students))return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];inchargeStatsFromCache=true;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
+function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];inchargeStatsFromCache=true;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
 function showInchargeMotivation(){
   const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');
   const el=document.getElementById('inchargeMotivation'),inline=document.getElementById('inchargeMotivationInline');
-  if(group==='All'||!Array.isArray(data?.groups?.[group])){if(el)el.textContent='';if(inline)inline.textContent='';return;}
-  const students=data.groups[group],cleared=students.filter(student=>feeClearanceEligible(student)).length;
+  const allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(data?.groups?.[name])?data.groups[name]:[]);if(group==='All'||!students.length){if(el)el.textContent='';if(inline)inline.textContent='';return;}
+  const cleared=students.filter(student=>feeClearanceEligible(student)).length;
   const percentage=students.length?Math.round(cleared*100/students.length):0;
   let peers=[];
   if(isInChargeLogin())peers=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5).map(item=>({group:item.group,percentage:Number(item.percentage)||0}));
@@ -515,7 +482,7 @@ const SCHOOL_GROUPS=['SSC KG','SSC 1-5','SSC 6-10','EUROKIDS','CBSE 1-10'];
 const FOLLOWUP_GROUPS=['Kakatiya School','Sri Gayatri School'];
 const ALL_SCHOOL_GROUPS=[...SCHOOL_GROUPS,...FOLLOWUP_GROUPS];
 const ANALYTICS_GROUPS=[...ALL_SCHOOL_GROUPS,'Unmapped'];
-function allStudents(){const students=(data.groupNames||[]).flatMap(name=>data.groups[name]||[]);if(!isInChargeLogin())return students;const group=currentAccessGroup();return students.filter(student=>displayGroup(student.group)===group);}
+function allStudents(){const students=(data.groupNames||[]).flatMap(name=>data.groups[name]||[]);if(!isInChargeLogin())return students;return students.filter(student=>accessGroupHas(student.group));}
 function isExcludedLateFee(item){const head=safe(item.feeHead||item.fee_head).toLowerCase().replace(/[^a-z0-9]/g,'');return head.includes('schoolfeessclatefee')||head.includes('schoolfeelatefee');}
 function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Number(entry.amount)>0;}
 function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:Number(entry.amount||0),exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
@@ -678,7 +645,7 @@ function renderData({deferCounts=false}={}){
 }
 function renderStats(){
   if(!data)return;const select=document.getElementById('groupFilter'),old=select.value,students=allStudents();
-  if(currentAccessGroup()!=='All Groups'){const group=currentAccessGroup(),count=students.filter(student=>displayGroup(student.group)===group).length;replaceOptions(select,[[`${group} (${count})`,group]],group);syncManagementGroupSelect();return;}
+  if(currentAccessGroup()!=='All Groups'){const group=currentAccessGroup(),count=students.length;replaceOptions(select,[[`${group} (${count})`,group]],group);syncManagementGroupSelect();return;}
   const options=[[`All Groups (${students.length})`,'All']];ALL_SCHOOL_GROUPS.forEach(name=>{const count=students.filter(student=>displayGroup(student.group)===name).length;options.push([`${name} (${count})`,name]);});const unmappedCount=students.filter(student=>displayGroup(student.group)==='Unmapped').length;if(unmappedCount)options.push([`Unmapped (${unmappedCount})`,'Unmapped']);const saved=sessionStorage.getItem('edunidhi_selected_group_filter')||'';replaceOptions(select,options,filterCountPreview?old:(options.some(([,value])=>value===saved)?saved:old));syncManagementGroupSelect();
 }
 function renderMonths(){
@@ -1084,7 +1051,7 @@ function renderPaymentAnalytics(report){
   const body=document.getElementById('paymentAnalyticsBody');body.replaceChildren();try{report=report&&typeof report==='object'?report:{};const asList=value=>Array.isArray(value)?value:[];
   const groupBox=document.createElement('section');groupBox.className='analytics-group-filter';const groupTitle=document.createElement('strong');groupTitle.textContent='Groups included';groupBox.append(groupTitle);
   const choices=document.createElement('div');choices.className='analytics-group-choices';const accessGroup=currentAccessGroup(),restricted=accessGroup!=='All Groups';
-  if(restricted){const label=document.createElement('label');label.textContent=accessGroup;choices.append(label);paymentAnalyticsSelectedGroups=[accessGroup];}
+  if(restricted){const label=document.createElement('label');label.textContent=accessGroup;choices.append(label);paymentAnalyticsSelectedGroups=currentAccessGroups()||[accessGroup];}
   else{const allLabel=document.createElement('label'),allInput=document.createElement('input');allInput.type='checkbox';allInput.id='analyticsAllGroups';allInput.checked=!paymentAnalyticsSelectedGroups.length;allLabel.append(allInput,document.createTextNode('All groups'));choices.append(allLabel);
   ANALYTICS_GROUPS.forEach(group=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=group;input.dataset.analyticsGroup='true';input.checked=!paymentAnalyticsSelectedGroups.length||paymentAnalyticsSelectedGroups.includes(group);label.append(input,document.createTextNode(group));choices.append(label);});
   allInput.onchange=()=>{document.querySelectorAll('[data-analytics-group]').forEach(input=>input.checked=allInput.checked);changePaymentAnalyticsGroups();};choices.querySelectorAll('[data-analytics-group]').forEach(input=>input.onchange=()=>{const checked=choices.querySelectorAll('[data-analytics-group]:checked');allInput.checked=checked.length===ANALYTICS_GROUPS.length;changePaymentAnalyticsGroups();});}
@@ -1184,12 +1151,12 @@ function renderPaymentAnalytics(report){
     let cumulative=0;dueMonths.forEach(item=>{cumulative+=Number(item.students||0);item.cumulativeStudents=cumulative;});
     renderBars('Unique students by earliest outstanding due month',dueMonths,item=>item.label,{getValue:item=>item.students,shareScale:true,unit:'students',formatter:value=>value.toLocaleString('en-IN')+' students',valueLabel:(value,item)=>`${value.toLocaleString('en-IN')} students \u00b7 ${money(item.amount||0)}`,bottomLabel:(value,item)=>`Cumulative: ${Number(item.cumulativeStudents||0).toLocaleString('en-IN')} students`,topNote:uniqueDueNote});
   }
-  const chosenGroups=restricted?[accessGroup]:paymentAnalyticsSelectedGroups.slice();
+  const chosenGroups=restricted?(currentAccessGroups()||[accessGroup]):paymentAnalyticsSelectedGroups.slice();
   {
     const officialStudents=allStudents().filter(student=>ANALYTICS_GROUPS.includes(displayGroup(student.group)));
     const currentOnFees=student=>['ID_CARD','CARD_ISSUED'].includes(studentTier(student));const summarizeGroup=(group,label=group)=>{const students=officialStudents.filter(student=>displayGroup(student.group)===group);return {group:label,students:students.length,currentStudents:students.filter(currentOnFees).length};};
     let comparisonRows=[];
-    if(restricted)comparisonRows=[summarizeGroup(accessGroup)];
+    if(restricted)comparisonRows=chosenGroups.map(group=>summarizeGroup(group));
     else if(!chosenGroups.length)comparisonRows=ANALYTICS_GROUPS.map(group=>summarizeGroup(group));
     else if(chosenGroups.length===1){
       const selected=chosenGroups[0],otherStudents=officialStudents.filter(student=>displayGroup(student.group)!==selected);
@@ -1230,6 +1197,6 @@ async function openActionImage(){
   finally{button.textContent='OPEN IMAGE';button.disabled=!filteredStudents.length;}
 }function escapeHtml(value){return safe(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
-function startLoginPaymentDelta(){if(!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){beginPolling();return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{loginPaymentDeltaInFlight=false;loginPaymentDeltaWarning=`Recent payments could not be checked (${safe(error?.message||'connection issue')}). Saved balances remain visible.`;loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();})}
+function startLoginPaymentDelta(){if(!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){beginPolling();return;}if(state.busy){loginPaymentDeltaInFlight=false;loginPaymentDeltaWarning='';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();status('School data updating','Recent payments will be checked after this update.');return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{loginPaymentDeltaInFlight=false;loginPaymentDeltaWarning=`Recent payments could not be checked (${safe(error?.message||'connection issue')}). Saved balances remain visible.`;loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();})}
 
 buildPinKeypad();acceptLogin();startApiWarmup();
