@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r224-single-rebuild-retry';
+const APP_BUILD='2026-12-21-r225-version-check-fallback';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -133,7 +133,7 @@ async function fetchDashboardData({force=false}={}){
   // lightweight revision matches. Otherwise a successful payment check with no
   // new receipts could leave this tab read-only forever.
   if(!force&&data?.dashboardRevision&&!data?.dashboardStale){
-    const version=await callApi('dashboardVersion');
+    let version=null;try{version=await callApi('dashboardVersion');}catch(error){console.warn(`[Edunidhi ${APP_BUILD}] dashboard version check failed; trying the saved roster endpoint`,error);}
     if(version?.ok&&version.data?.revision){
       const targetWorkflowRevision=Number(version.data.workflowRevision||0),localWorkflowRevision=Number(data.workflowRevision||0);
       let appliedWorkflowChanges=false;
