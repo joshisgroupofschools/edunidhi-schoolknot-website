@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r209-instant-action-feedback';
+const APP_BUILD='2026-12-21-r210-instant-action-feedback';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -786,6 +786,7 @@ function savePermissionWorkIssued(student,button,workType='PERMISSION'){
     if(workType==='CARD'){student.cardStatus=result.data.cardStatus||'ISSUED';student.manualActionState=result.data.state||'CARD_ISSUED';student.cardStatusUpdatedAt=result.data.updatedAt||result.data.issuedAt||student.cardStatusUpdatedAt;invalidateStudentMetrics(student);}else student[field]=result.data.paymentKey;
     if(result.data.workflowRevision!==undefined)data.workflowRevision=Number(result.data.workflowRevision);if(result.revision!==undefined)data.dashboardRevision=result.revision;cacheCurrentData();
     if(button.querySelector('span'))button.querySelector('span').textContent=`${savedLabel} ✓`;button.setAttribute('aria-label',savedLabel);button.classList.add('is-issued');
+    renderStats();renderPermissionActions();
   }).catch(error=>{
     student[field]=oldKey;if(workType==='CARD'){student.cardStatus=oldCardStatus;student.manualActionState=oldManualActionState;student.cardStatusUpdatedAt=oldCardStatusUpdatedAt;invalidateStudentMetrics(student);}
     if(workType==='SLIP_COLLECTED')invalidateStudentMetrics(student);
