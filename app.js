@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r215-workflow-sync-and-login-unblock';
+const APP_BUILD='2026-12-21-r216-fast-fresh-workflow-sync';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -116,12 +116,11 @@ function dashboardSnapshotChanged(version){
   return Number.isFinite(serverCount)&&serverCount>0&&Number.isFinite(localCount)&&serverCount!==localCount;
 }
 
-async function reconcileDashboardWorkflowChanges(dashboard,baseRevision){
+async function reconcileDashboardWorkflowChanges(dashboard,baseRevision,targetRevision){
   let appliedRevision=Number(baseRevision||0);
   try{
-    const latest=await callApi('dashboardVersion');
-    if(!latest?.ok)return appliedRevision;
-    const target=Number(latest.data?.workflowRevision||0);
+    let target=Number(targetRevision);
+    if(!Number.isFinite(target)){const latest=await callApi('dashboardVersion');if(!latest?.ok)return appliedRevision;target=Number(latest.data?.workflowRevision||0);}
     if(target<=appliedRevision)return appliedRevision;
     const delta=await callApi('workflowChanges',{since:String(appliedRevision)});
     if(delta?.ok&&delta.data&&!delta.data.reset){applyWorkflowChangesToDashboard(dashboard,delta.data.changes||[]);appliedRevision=Number(delta.data.to??target);}
@@ -154,7 +153,7 @@ async function fetchDashboardData({force=false}={}){
       if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
-  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0);}return plain;};
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0,plain.latestWorkflowRevision);}return plain;};
   let result;
   try{result=await callApi('dashboard');}catch(error){if(isInChargeLogin())throw error;try{return await loadPlainDashboard();}catch(ignored){throw error;}}
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
@@ -166,7 +165,7 @@ async function fetchDashboardData({force=false}={}){
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0);
+      const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0,result.latestWorkflowRevision);
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(isInChargeLogin()||String(error?.message||'').includes('does not match this passcode'))throw error;return await loadPlainDashboard();}
   }
