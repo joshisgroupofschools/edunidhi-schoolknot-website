@@ -307,28 +307,28 @@ function inchargeMotivationFacts(){
   const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');if(group==='All')return[];
   const allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(data?.groups?.[name])?data.groups[name]:[]),progress=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5),savedRows=progress.filter(item=>allowed.includes(item.group));
   if(!students.length&&!savedRows.length)return[];
-  const strength=students.length||savedRows.reduce((sum,item)=>sum+Number(item.students||0),0),noDues=students.length?students.filter(feeClearanceEligible).length:savedRows.reduce((sum,item)=>sum+Number(item.current||0),0),stillDue=Math.max(0,strength-noDues),percentage=strength?Math.round(noDues*100/strength):0,label=group==='SSC 1-5 + SSC 6-10 + CBSE 1-10'?'These three groups':group;
+  const strength=students.length||savedRows.reduce((sum,item)=>sum+Number(item.students||0),0),noDues=students.length?students.filter(feeClearanceEligible).length:savedRows.reduce((sum,item)=>sum+Number(item.current||0),0),stillDue=Math.max(0,strength-noDues),percentage=strength?Math.round(noDues*100/strength):0,label=group==='SSC 1-5 + SSC 6-10 + CBSE 1-10'?'':` in ${group}`;
   const templates=[
-    `${label}: ${noDues} of ${strength} students have no dues (${percentage}%).`,
-    `${stillDue} of ${strength} students in ${label} still have fees due.`,
-    `${percentage}% of students in ${label} have no dues.`,
-    `${noDues} students in ${label} have no dues.`,
-    `${stillDue} students in ${label} still have fees due.`,
-    `${label}: ${noDues} students have no dues and ${stillDue} have fees due.`,
-    `Out of ${strength} students in ${label}, ${noDues} have no dues.`,
-    `${percentage}% clear: ${noDues} of ${strength} students in ${label} have no dues.`,
-    `${label} has ${stillDue} students with fees due.`,
-    `${label} has ${noDues} students with no dues.`,
-    `Fees are clear for ${noDues} students in ${label}.`,
-    `${stillDue} students in ${label} have a fee balance.`,
-    `${noDues} students have no dues in ${label}; ${stillDue} still have fees due.`,
-    `${label}: ${percentage}% have no dues and ${100-percentage}% still have fees due.`,
-    `${noDues} of ${strength} students are clear of fees in ${label}.`,
-    `${stillDue} of ${strength} students in ${label} are yet to clear fees.`,
-    `No dues: ${noDues} students in ${label}. Fees due: ${stillDue}.`,
-    `${label} has ${strength} students; ${noDues} have no dues.`,
-    `${label}: ${stillDue} students have fees due (${strength?Math.round(stillDue*100/strength):0}%).`,
-    `${label}: ${noDues} students have no dues (${percentage}%).`
+    `${noDues} of ${strength} students${label} have no dues (${percentage}%).`,
+    `${stillDue} of ${strength} students${label} still have fees due.`,
+    `${percentage}% of students${label} have no dues.`,
+    `${noDues} students${label} have no dues.`,
+    `${stillDue} students${label} still have fees due.`,
+    `${noDues} students${label} have no dues; ${stillDue} still have fees due.`,
+    `Out of ${strength} students${label}, ${noDues} have no dues.`,
+    `${percentage}% have no dues: ${noDues} students${label}.`,
+    `${stillDue} students${label} have fees due.`,
+    `${noDues} students${label} are clear of fees.`,
+    `${noDues} students${label} have cleared their fees.`,
+    `${stillDue} students${label} have a fee balance.`,
+    `${noDues} have no dues; ${stillDue} have fees due${label}.`,
+    `${percentage}% have no dues and ${100-percentage}% still have fees due${label}.`,
+    `${noDues} of ${strength} students${label} are clear of fees.`,
+    `${stillDue} of ${strength} students${label} are yet to clear fees.`,
+    `No dues: ${noDues} students${label}. Fees due: ${stillDue}.`,
+    `${strength} students${label} in total; ${noDues} have no dues.`,
+    `${stillDue} students${label} have fees due (${strength?Math.round(stillDue*100/strength):0}%).`,
+    `${noDues} students${label} have no dues (${percentage}%).`
   ];
   return templates;
 }
