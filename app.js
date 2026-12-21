@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r222-bound-stale-retry-and-full-update-time';
+const APP_BUILD='2026-12-21-r224-single-rebuild-retry';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -155,10 +155,10 @@ async function fetchDashboardData({force=false}={}){
   }
   const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0,plain.latestWorkflowRevision);}return plain;};
   let result;
-  try{result=await callApi('dashboard');}catch(error){if(isInChargeLogin())throw error;try{return await loadPlainDashboard();}catch(ignored){throw error;}}
+  try{result=await callApi('dashboard');}catch(error){try{return await loadPlainDashboard();}catch(ignored){throw error;}}
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
     try{
-      if(typeof DecompressionStream==='undefined'){if(isInChargeLogin())throw new Error('This browser cannot open the saved group roster. Update the browser and try again.');return await loadPlainDashboard();}
+      if(typeof DecompressionStream==='undefined')return await loadPlainDashboard();
       const binary=atob(result.payload),bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
       const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -167,10 +167,10 @@ async function fetchDashboardData({force=false}={}){
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
       const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0,result.latestWorkflowRevision);
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
-    }catch(error){if(isInChargeLogin()||String(error?.message||'').includes('does not match this passcode'))throw error;return await loadPlainDashboard();}
+    }catch(error){if(String(error?.message||'').includes('does not match this passcode')||String(error?.message||'').toLowerCase().includes('session expired'))throw error;return await loadPlainDashboard();}
   }
   // A failed compressed response should not force staff to run a full update.
-  if(!result?.ok){const message=String(result?.error||'').toLowerCase();if(isInChargeLogin()||message.includes('session expired')||message.includes('does not match this passcode'))return result;return await loadPlainDashboard();}
+  if(!result?.ok){const message=String(result?.error||'').toLowerCase();if(message.includes('session expired')||message.includes('does not match this passcode'))return result;return await loadPlainDashboard();}
   return {ok:false,error:'The saved dashboard response was incomplete.'};
 }
 
@@ -270,7 +270,7 @@ function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
       let rebuilt=null;
       try{rebuilt=await callApi('rebuildDashboard');}catch(error){rebuilt={ok:false,error:safe(error?.message||'Dashboard rebuild did not respond.')};}
       if(rebuilt?.ok&&rebuilt.data&&!rebuilt.data.dashboardStale)result=rebuilt;
-      else if(!dashboardRecoveryRetryScheduled&&dashboardRecoveryRetryCount<3){dashboardRecoveryRetryCount++;dashboardRecoveryRetryScheduled=true;const notice=document.getElementById('inchargeSimpleNotice');if(isInChargeLogin()&&notice)notice.textContent='The saved roster is still rebuilding. Checking it again automatically.';setTimeout(()=>{dashboardRecoveryAttempted=false;dashboardRecoveryRetryScheduled=false;if(generation===dataRequestGeneration)loadData({refresh:true});},rebuilt?.busy?6000:12000);}
+      else if(!dashboardRecoveryRetryScheduled&&dashboardRecoveryRetryCount<1){dashboardRecoveryRetryCount++;dashboardRecoveryRetryScheduled=true;const notice=document.getElementById('inchargeSimpleNotice');if(isInChargeLogin()&&notice)notice.textContent='Saved list is ready. Checking once more for updates.';setTimeout(()=>{dashboardRecoveryAttempted=false;dashboardRecoveryRetryScheduled=false;if(generation===dataRequestGeneration)loadData({refresh:true});},rebuilt?.busy?10000:15000);}
       else if(rebuilt?.ok&&rebuilt.data?.dashboardStale)throw new Error('The saved roster is still being rebuilt. Please keep this page open.');
     }
       if(result.unchanged&&data&&!dashboardMatchesAccessGroup(data))return fetchDashboardData({force:true});
