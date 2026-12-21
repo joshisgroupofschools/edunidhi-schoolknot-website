@@ -801,6 +801,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   }
   @media(max-width:760px){
+    /* Keep the school switch on the visible header row on phones. The menu
+       contains tools only; staff should not have to open it to change groups. */
+    body.management-mode #managementGroupSelect:not([hidden]){display:block!important;grid-area:group;width:100%;min-width:0;min-height:40px;visibility:visible;position:relative;z-index:1001}
+    body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "status status";overflow:visible}
     body.management-mode #statusPill{min-height:34px;padding:5px 8px;}
     body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   }
@@ -915,6 +919,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=20261221-r220-payment-check-time-clear"></script>
+  <script src="app.js?v=20261221-r221-combined-login-default-mobile-group-select"></script>
 </body>
 </html>
