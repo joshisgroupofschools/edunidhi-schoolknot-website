@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-21-r199-scoped-roster-fee-insights';
+const APP_BUILD='2026-12-21-r200-scoped-roster-fee-insights';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardRecoveryAttempted=false,dashboardRecoveryRetryScheduled=false,dashboardRecoveryRetryCount=0,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false;
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -365,7 +365,7 @@ function loginPreviewFacts(){return []}
 function startInchargeFactRotation(){clearInterval(loginFactRotationTimer);loginFactRotationActive=false;loginFactRotationTimer=null;renderUpdateMotivationStats();}
 function stopInchargeFactRotation(){loginFactRotationActive=false;clearInterval(loginFactRotationTimer);loginFactRotationTimer=null;}
 function loadLoginPaymentInsights(){
-  if(!sessionToken||loginPaymentInsightsLoading||loginPaymentInsightsGroup===currentAccessGroup())return;
+  if(!sessionToken||loginPaymentInsightsLoading||loginPaymentInsightsGroup===currentAccessGroup())return;if(loginPaymentInsights?.reconciliation?.verified&&loginPaymentInsightsGroup===currentAccessGroup()){renderUpdateMotivationStats();return;}
   const group=currentAccessGroup();loginPaymentInsightsLoading=true;loginPaymentInsightsGroup=group;
   try{const cached=JSON.parse(localStorage.getItem(`edunidhi-payment-insights-v1:${group}`)||'null');if(cached?.data?.reconciliation?.verified&&Date.now()-Number(cached.savedAt)<24*60*60*1000)loginPaymentInsights=cached.data;}catch(ignored){}
   renderUpdateMotivationStats();
@@ -376,7 +376,7 @@ function loadManagementLoginStats(){if(isInChargeLogin())return;callApi('groupPr
 function finishLoginStatsPreviewIfReady(){if(!loginStatsPreviewActive||!loginStatsDashboardReady||!loginStatsLoaded||!loginStatsPaymentCheckDone)return;loginStatsPreviewActive=false;clearInterval(loginStatsTimer);loginStatsTimer=null;const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.classList.remove('login-stats-preview');overlay.hidden=true;}}
 function showLoginStatsPreview(){
   try{const cached=JSON.parse(localStorage.getItem('edunidhi-group-progress-v6')||'null');if(Array.isArray(cached?.data)&&Date.now()-Number(cached.savedAt)<7*24*60*60*1000){inchargeGroupProgress=cached.data;inchargeStatsFromCache=true;inchargeStatsSavedAt=Number(cached.savedAt)||0;}}catch(ignored){}
-  try{const cached=JSON.parse(localStorage.getItem(`edunidhi-payment-insights-v1:${currentAccessGroup()}`)||'null');if(cached?.data?.reconciliation?.verified&&Date.now()-Number(cached.savedAt)<24*60*60*1000)loginPaymentInsights=cached.data;}catch(ignored){}
+  try{const cached=JSON.parse(localStorage.getItem(`edunidhi-payment-insights-v1:${currentAccessGroup()}`)||'null');if(cached?.data?.reconciliation?.verified&&Date.now()-Number(cached.savedAt)<24*60*60*1000){loginPaymentInsights=cached.data;loginPaymentInsightsGroup=currentAccessGroup();}}catch(ignored){}
   loginStatsPreviewActive=true;loginStatsDashboardReady=false;loginStatsLoaded=Boolean(inchargeGroupProgress||data);loginStatsPaymentCheckDone=false;loginStatsAwaitingDashboard=false;loginStatsStartedAt=Date.now();inchargeProgressLoading=false;
   const overlay=document.getElementById('inchargeUpdateOverlay');if(!overlay)return;
   overlay.classList.add('login-stats-preview');overlay.hidden=false;overlay.style.display='grid';
