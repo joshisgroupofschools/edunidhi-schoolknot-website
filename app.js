@@ -352,9 +352,9 @@ function renderFeeInsightPanel(grid,title){
   const groups=feeInsightGroups(),best=groups[0];grid.replaceChildren();
   if(title)title.hidden=!groups.length&&!loginPaymentInsights;
   const card=document.createElement('div');card.className='incharge-update-stat fee-insight-card';
-  if(best){const headline=document.createElement('strong');headline.textContent=`${best.group} has the highest share current on fees: ${best.percentage}% (${best.current}/${best.students}).`;card.append(headline);
-    const table=document.createElement('table');table.className='fee-insight-table';table.innerHTML='<thead><tr><th>Group</th><th>Current on fees</th><th>Fees due</th></tr></thead>';
-    const body=document.createElement('tbody');groups.forEach(item=>{const row=document.createElement('tr');[item.group,`${item.current}/${item.students} ? ${item.percentage}%`,`${item.due} ? ${item.students?Math.round(item.due*100/item.students):0}%`].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);card.append(table);
+  if(best){const headline=document.createElement('strong');headline.textContent=`${best.group} leads: ${best.percentage}% current on fees (${best.current} of ${best.students}).`;card.append(headline);
+    const table=document.createElement('table');table.className='fee-insight-table';table.innerHTML='<thead><tr><th>Group</th><th>Clear</th><th>Due</th></tr></thead>';
+    const body=document.createElement('tbody');groups.forEach(item=>{const row=document.createElement('tr');[item.group,`${item.current} (${item.percentage}%)`,`${item.due} (${item.students?Math.round(item.due*100/item.students):0}%)`].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);card.append(table);
   }else{const headline=document.createElement('strong');headline.textContent='Loading saved fee standings?';card.append(headline);}
   paymentInsightFacts().forEach(fact=>{const line=document.createElement('p');line.className='fee-insight-fact';line.textContent=fact;card.append(line);});
   if(inchargeStatsFromCache){const note=document.createElement('small');note.textContent=`Saved group figures from ${inchargeStatsSavedAt?indiaDateTime(inchargeStatsSavedAt):'your last visit'}.`;card.append(note);}
