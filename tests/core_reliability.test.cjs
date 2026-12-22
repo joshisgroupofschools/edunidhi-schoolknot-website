@@ -19,5 +19,11 @@ assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must 
 assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
 assert.match(source, /function requireFreshStudentData\(\)\{if\(data&&!data\.dashboardStale\)return true;if\(data\?\.dashboardStale\)status\('Student list is updating'/, 'staff cannot optimistically save action changes against a stale roster');
 assert.match(source, /event\.key==='Tab'&&dialog\)[\s\S]*?first\.focus\(\)[\s\S]*?last\.focus\(\)|event\.key==='Tab'&&dialog\)[\s\S]*?last\.focus\(\)[\s\S]*?first\.focus\(\)/, 'keyboard focus stays inside open dialogs');
+assert.match(source, /function lastVerifiedDataTimestamp\(dashboard=data\)[\s\S]*?return !dashboard\.dashboardStale[\s\S]*?dashboard\.lastPaymentCheck/, 'the last-updated time advances after a verified payment refresh, but stays on the last full update while stale');
+const timestampSource = source.match(/function lastVerifiedDataTimestamp\(dashboard=data\)\{[^\n]+\}/)?.[0];
+assert.ok(timestampSource, 'the verified timestamp helper exists');
+const getVerifiedTimestamp = Function(`${timestampSource}; return lastVerifiedDataTimestamp`)();
+assert.equal(getVerifiedTimestamp({lastSuccess:'2026-12-21T10:00:00Z',lastPaymentCheck:'2026-12-22T02:51:00Z',dashboardStale:false}), '2026-12-22T02:51:00Z', 'a completed payment refresh is shown as the latest verified update');
+assert.equal(getVerifiedTimestamp({lastSuccess:'2026-12-21T10:00:00Z',lastPaymentCheck:'2026-12-22T02:51:00Z',dashboardStale:true}), '2026-12-21T10:00:00Z', 'a pending or stale dashboard does not advertise an unverified payment refresh as current');
 
 console.log('Active Pages source reliability regression checks passed.');
