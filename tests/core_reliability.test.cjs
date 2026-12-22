@@ -15,6 +15,7 @@ assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failu
 assert.match(source, /Could not confirm newer figures/, 'version-check failures must explain freshness uncertainty without erasing saved data');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
 assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified roster must render immediately');
+assert.doesNotMatch(dashboardLoader, /loadLoginPaymentInsights\s*\(/, 'dashboard success paths must not call the missing, undefined payment-insights loader and fall into stale-data recovery');
 assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must not start a full Sheet rebuild for a stale dashboard');
 assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
 assert.match(source, /function requireFreshStudentData\(\)\{if\(data&&!data\.dashboardStale\)return true;if\(data\?\.dashboardStale\)status\('Student list is updating'/, 'staff cannot optimistically save action changes against a stale roster');
@@ -29,5 +30,12 @@ assert.match(source, /if\(data\.dashboardStale\)scheduleStaleDashboardRetry\(\)/
 assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashboardRetryCount>=8[\s\S]*?Math\.min\(60000,12000\*Math\.pow\(1\.5,staleDashboardRetryCount\)\)/, 'stale dashboard checks retry with bounded backoff instead of polling continuously');
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
 assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
+assert.match(html, /<strong>TODAY'S TARGET<\/strong>/, 'the operational card names its real daily parent-message target');
+const targetSource = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
+assert.ok(targetSource, 'the daily target calculation has a testable definition');
+const getTodayMessageTarget = Function(`${targetSource}; return todayMessageTarget`)();
+assert.deepEqual(getTodayMessageTarget(12, 5), {target: 12, completed: 7, pending: 5}, 'today target is derived from real message records and saved completions');
+assert.deepEqual(getTodayMessageTarget(0, 0), {target: 0, completed: 0, pending: 0}, 'an empty daily target remains zero without manufacturing progress');
+assert.deepEqual(getTodayMessageTarget(4, 9), {target: 4, completed: 0, pending: 4}, 'pending cannot exceed the actual target');
 
 console.log('Active Pages source reliability regression checks passed.');
