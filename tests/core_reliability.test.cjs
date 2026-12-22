@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const source = fs.readFileSync('app.js', 'utf8');
@@ -12,7 +12,8 @@ assert.match(source, /indexedDB\.deleteDatabase\(DATA_CACHE_DB\)/, 'logout must 
 assert.match(source, /function closeLedger\(\)\{activeLedgerAdmission='';/, 'closing a ledger must invalidate its outstanding response');
 assert.match(source, /if\(activeLedgerAdmission!==admission\)return;if\(!result\.ok\)/, 'late ledger responses must not reopen a closed or switched ledger');
 assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failures must only warn after repeated failures');
-assert.match(source, /Could not confirm newer figures/, 'version-check failures must explain freshness uncertainty without erasing saved data');
+assert.match(source, /Could not check the latest payments\.',\{state:'failed',retry:true\}/, 'staff receive one simple freshness warning with a retry action');
+assert.doesNotMatch(source, /Could not confirm newer figures|Showing saved students from/, 'technical freshness wording is not shown to staff');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
 assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified roster must render immediately');
 assert.doesNotMatch(dashboardLoader, /loadLoginPaymentInsights\s*\(/, 'dashboard success paths must not call the missing, undefined payment-insights loader and fall into stale-data recovery');
@@ -30,7 +31,7 @@ assert.match(source, /if\(data\.dashboardStale\)scheduleStaleDashboardRetry\(\)/
 assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashboardRetryCount>=8[\s\S]*?Math\.min\(60000,12000\*Math\.pow\(1\.5,staleDashboardRetryCount\)\)/, 'stale dashboard checks retry with bounded backoff instead of polling continuously');
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
 assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
-assert.match(html, /<strong>TODAY'S TARGET<\/strong>/, 'the operational card names its real daily parent-message target');
+assert.match(html, /PARENT MESSAGES TODAY/, 'the operational card names its real daily parent-message target');
 const targetSource = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
 assert.ok(targetSource, 'the daily target calculation has a testable definition');
 const getTodayMessageTarget = Function(`${targetSource}; return todayMessageTarget`)();

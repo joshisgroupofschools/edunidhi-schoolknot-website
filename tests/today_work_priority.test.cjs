@@ -1,0 +1,46 @@
+﻿'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('app.js', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
+const prioritySource = source.split(/\r?\n/).find(line => line.startsWith('function todayWorkPriority('));
+assert.ok(prioritySource, 'today work has one deterministic priority rule');
+const priority = Function(`${prioritySource}; return todayWorkPriority`)();
+assert.equal(priority({messages: 2, send: 1, stop: 4}).category, 'PERMISSION_GIVEN_TODAY', 'same-day parent messages are first');
+assert.match(priority({messages: 0, send: 1, stop: 4}).text, /SEND follow-up.*STOP follow-up/, 'the action queue follows its existing SEND-before-STOP order');
+assert.equal(priority({slips: 3}).category, 'PERMISSION_TO_ISSUE_PAID');
+assert.equal(priority({collectCards: 2, cards: 8}).category, 'COLLECT_BACK_CARD');
+assert.equal(priority({cards: 8}).category, 'BIOMETRIC_TO_ISSUE');
+assert.equal(priority({}).category, '', 'no-work state has no false list button');
+assert.match(html, /selectTodayWork\(this\.dataset\.category\)/, 'the priority button opens the queue named by the priority rule');
+assert.match(html, /PARENT MESSAGES TODAY/, 'the daily message queue states what its count means');
+assert.match(html, /Did you know\?/, 'the collection insight is available outside the login overlay');
+assert.match(html, /@media\(max-width:1024px\)[\s\S]*?#studentRows>tr\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, 'student rows become readable cards at mobile widths');
+
+const freshnessSource = ['function lastVerifiedDataTimestamp', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
+  .map(name => source.slice(source.indexOf(name), source.indexOf('\n', source.indexOf(name))))
+  .join('\n');
+const notice = {children: [], className: '', replaceChildren(){this.children=[];}, append(node){this.children.push(node);}};
+const context = vm.createContext({
+  data: null, loginPaymentDeltaWarning: '', loginStatsAwaitingDashboard: false,
+  loginPaymentDeltaInFlight: false, loginRefreshInProgress: false,
+  isInChargeLogin: () => true,
+  document: {getElementById: id => id === 'inchargeSimpleNotice' ? notice : null, createElement: tag => ({tag, textContent:'', className:'', setAttribute(){}, onclick:null})},
+  retryInchargePaymentUpdate() {},
+  Date
+});
+vm.runInContext(freshnessSource, context);
+context.data = {lastSuccess: new Date().toISOString(), dashboardStale:false};
+context.refreshInchargeFreshnessNotice();
+assert.match(notice.children[0].textContent, /Payments updated just now/);
+context.loginPaymentDeltaInFlight = true;
+context.refreshInchargeFreshnessNotice();
+assert.equal(notice.children[0].textContent, 'Updating latest payments…');
+context.loginPaymentDeltaInFlight = false;
+context.loginPaymentDeltaWarning = 'private backend detail';
+context.refreshInchargeFreshnessNotice();
+assert.match(notice.children[0].textContent, /Payments not updated/);
+assert.equal(notice.children[1].textContent, 'Retry');
+assert.doesNotMatch(notice.children[0].textContent, /cache|roster|saved|revision|fallback/i);
+console.log('Today’s work priority, queue routing, mobile layout, and simple payment freshness checks passed.');
