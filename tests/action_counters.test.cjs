@@ -12,22 +12,52 @@ const context = vm.createContext({
   Boolean,
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
+  biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
 });
 vm.runInContext(source.slice(start, end), context);
 const neverIssued = {due: 1200, tolerance: 0, cardStatus: '', cardWorkIssuedPaymentKey: ''};
-assert.equal(context.cardToCollectBackEligible(neverIssued), false, 'a student without an issued card is not counted as a card-return task');
-assert.equal(context.cardToCollectBack(neverIssued), false, 'the UI cannot offer card collection for a card that was never issued');
+assert.equal(context.cardToCollectBackEligible(neverIssued), true, 'students above tolerance belong to the collection denominator');
+assert.equal(context.cardToCollectBack(neverIssued), true, 'every over-tolerance student is in the card collection population');
 const issuedAndOverdue = {due: 1200, tolerance: 0, cardStatus: 'ISSUED'};
 assert.equal(context.cardToCollectBackEligible(issuedAndOverdue), true, 'an issued card becomes eligible when dues exceed tolerance');
 assert.equal(context.cardToCollectBack(issuedAndOverdue), true, 'an issued card with dues remains pending until returned');
 const returned = {...issuedAndOverdue, cardStatus: 'COLLECTED'};
-assert.equal(context.cardToCollectBackEligible(returned), true, 'a returned card stays in the eligible denominator for completion');
+assert.equal(context.cardToCollectBackEligible(returned), true, 'a returned card remains in the full non-eligible denominator');
 assert.equal(context.cardToCollectBack(returned), false, 'a returned card is removed from the pending numerator');
 const cleared = {...issuedAndOverdue, due: 0};
 assert.equal(context.cardToCollectBackEligible(cleared), false, 'a payment that clears dues removes the card-return task');
 const savedIssueKey = {due: 1200, tolerance: 0, cardWorkIssuedPaymentKey: 'PAYMENT-KEY'};
 assert.equal(context.cardToCollectBack(savedIssueKey), true, 'a saved issue event also proves that a card was issued');
-assert.match(source, /if\(cardToCollectBackEligible\(student\)\)\{collectCardTotal\+\+;if\(cardToCollectBack\(student\)\)collectCardPending\+\+;\}/, 'the visible counter uses the same eligibility and pending rules');
+const cbseCohort = Array.from({length: 528}, (_, index) => ({due: index < 177 ? 0 : 1000, tolerance: 0, cardStatus: ''}));
+assert.equal(cbseCohort.filter(context.biometricCardWorkEligible).length, 177, 'synthetic CBSE example has 177 card-eligible students');
+assert.equal(cbseCohort.filter(context.cardToCollectBackEligible).length, 351, '351 students are above tolerance, but this is not the card-return pending count');
+assert.equal(cbseCohort.filter(context.cardToCollectBack).length, 351, 'card collection count equals group strength minus card-eligible students');
+const actionPredicateSource = source.match(/function inchargeActionNeeded\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(actionPredicateSource, 'the action-list eligibility predicate exists');
+const actionPredicateContext = vm.createContext({
+  pastDueTotal: student => Number(student.due || 0),
+  studentToleranceFor: student => Number(student.tolerance || 0),
+  effectivePermissionDate: student => student.expiry || '',
+  permissionIsActive: student => Boolean(student.expiry&&student.expiry>='2026-12-22'),
+  noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
+  toIsoDate: value => value instanceof Date ? '2026-12-22' : value,
+  indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
+  studentTier: student => student.tier || '',
+});
+vm.runInContext(`${actionPredicateSource}; this.actionNeeded=inchargeActionNeeded`, actionPredicateContext);
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP'}), true, 'expired permission with dues and STOP remains in the action list');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-30',tier:'STOP'}), false, 'a student permitted through 30 Dec is excluded from the action list on 22 Dec');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-28',tier:'SEND'}), false, 'a student permitted through 28 Dec is excluded from the action list on 22 Dec');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP',noPaymentSincePermission:false}), false, 'a student with payment recorded after the permission is excluded from the action list');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-22',tier:'SEND'}), false, 'permission expiring today is not treated as expired');
+assert.equal(actionPredicateContext.actionNeeded({due:0,expiry:'2026-12-21',tier:'STOP'}), false, 'a payment that clears dues removes the action');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'PERMISSION_SLIP'}), false, 'a student routed to a slip task is not duplicated in the action list');
+assert.match(source, /if\(biometricCardWorkEligible\(student\)\)cardTotal\+\+;if\(permissionSlipEligible\(student\)\)slipTotal\+\+;if\(cardToCollectBackEligible\(student\)\)collectCardTotal\+\+/, 'card collection denominator is the full group outside card eligibility');
+assert.match(source, /function permissionSlipEligible\(student\)\{return Boolean\(bulkPermissionSlipKey\(student\)\)\|\|paidPermissionWorkEligible\(student\);\}/, 'slip eligibility uses the existing payment or bulk-slip eligibility rules');
+assert.match(source, /function inchargeActionNeeded\(student\)\{const expiry=effectivePermissionDate\(student\),today=toIsoDate\(indiaToday\(\)\),tier=studentTier\(student\);return pastDueTotal\(student\)>studentToleranceFor\(student\)&&Boolean\(expiry\)&&expiry<today&&!permissionIsActive\(student\)&&noPaymentSincePermission\(student\)&&\(tier==='STOP'\|\|tier==='SEND'\);\}/, 'the action list excludes active permissions and payments made after permission');
+assert.match(source, /inchargeCardsCount:`\$\{cardPending\} \/ \$\{cardTotal\} pending`/, 'card queue shows pending over eligible');
+assert.match(source, /inchargeSlipsCount:`\$\{slipPending\} \/ \$\{slipTotal\} pending`/, 'slip queue shows pending over eligible');
+assert.match(source, /inchargeCollectCardsCount:collectCardPending\?`\$\{collectCardPending\} \/ \$\{collectCardTotal\} pending`:'No cards to collect'/, 'card collection shows a clear empty state when no previously issued card needs collection');
 const listStart = source.indexOf('function inchargeWorkStudents(');
 const listEnd = source.indexOf('\nfunction matchesTodayWork(', listStart);
 const matchStart = listEnd + 1;
@@ -54,11 +84,18 @@ assert.deepEqual(Array.from(issueQueue, student => student.id), ['not-issued'], 
 assert.equal(workContext.matchesTodayWork(alreadyIssued, 'BIOMETRIC_TO_ISSUE'), false, 'an already-issued card cannot remain in the issue queue');
 assert.equal(workContext.matchesTodayWork(unissued, 'BIOMETRIC_TO_ISSUE'), true, 'a card awaiting issue remains in the issue queue');
 const actionStudents = [{id: 'send', action: 'SEND'}, {id: 'stop', action: 'STOP'}, {id: 'clear', action: ''}];
-assert.deepEqual(Array.from(workContext.inchargeWorkStudents('TODAY_ACTION_LIST', actionStudents), student => student.id), ['send', 'stop'], 'View Action List contains only students marked SEND or STOP');
+assert.deepEqual(Array.from(workContext.inchargeWorkStudents('TODAY_ACTION_LIST', actionStudents), student => student.id), ['send', 'stop'], 'View Action List contains only records returned by the expired-permission action predicate');
 for (const cardType of ['BIOMETRIC_TO_ISSUE', 'PERMISSION_TO_ISSUE_PAID', 'COLLECT_BACK_CARD', 'TODAY_ACTION_LIST']) {
   assert.match(html, new RegExp(`data-work-card="${cardType}"`), `${cardType} has a visible work card`);
 }
-assert.match(html, /data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork\('TODAY_ACTION_LIST'\)"[^>]*><strong>VIEW ACTION LIST<\/strong>/, 'the View Action List card opens the STOP/SEND work queue');
+assert.match(html, /data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork\('TODAY_ACTION_LIST'\)"[^>]*><strong>VIEW ACTION LIST<\/strong>/, 'the View Action List card opens the exact action queue');
+const actionsStart = source.indexOf('function buildActions(');
+const actionsEnd = source.indexOf('\nfunction openLedger(', actionsStart);
+assert.ok(actionsStart >= 0 && actionsEnd > actionsStart, 'queue action renderer is present');
+const actionRenderer = source.slice(actionsStart, actionsEnd);
+assert.match(actionRenderer, /selectedWork==='BIOMETRIC_TO_ISSUE'[\s\S]*?Mark card issued[\s\S]*?return wrap;/, 'Cards to Issue exposes only the internal card-issued action');
+assert.match(actionRenderer, /selectedWork==='PERMISSION_TO_ISSUE_PAID'[\s\S]*?Mark slip issued[\s\S]*?return wrap;/, 'Slips to Issue exposes only the internal slip-issued action');
+assert.match(actionRenderer, /selectedWork==='COLLECT_BACK_CARD'[\s\S]*?Mark card collected[\s\S]*?return wrap;/, 'Cards to Collect Back exposes only the internal collection action');
 assert.doesNotMatch(html, /data-work-card="COLLECT_BACK_SLIP"/, 'expired slips to collect are a table filter, not mislabeled as View Action List');
 const targetStart = source.indexOf('function todayMessageTarget(');
 const targetEnd = source.indexOf('\nfunction renderPermissionActions(', targetStart);
