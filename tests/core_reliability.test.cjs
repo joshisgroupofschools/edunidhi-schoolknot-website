@@ -13,5 +13,9 @@ assert.match(source, /function closeLedger\(\)\{activeLedgerAdmission='';/, 'clo
 assert.match(source, /if\(activeLedgerAdmission!==admission\)return;if\(!result\.ok\)/, 'late ledger responses must not reopen a closed or switched ledger');
 assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failures must only warn after repeated failures');
 assert.match(source, /Could not confirm newer figures/, 'version-check failures must explain freshness uncertainty without erasing saved data');
+const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
+assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified roster must render immediately');
+assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must not start a full Sheet rebuild for a stale dashboard');
+assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
 
 console.log('Active Pages source reliability regression checks passed.');
