@@ -28,5 +28,6 @@ assert.equal(getVerifiedTimestamp({lastSuccess:'2026-12-21T10:00:00Z',lastPaymen
 assert.match(source, /if\(data\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a page automatically rechecks after a background cache rebuild is queued');
 assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashboardRetryCount>=8[\s\S]*?Math\.min\(60000,12000\*Math\.pow\(1\.5,staleDashboardRetryCount\)\)/, 'stale dashboard checks retry with bounded backoff instead of polling continuously');
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
+assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
 
 console.log('Active Pages source reliability regression checks passed.');
