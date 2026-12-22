@@ -37,5 +37,7 @@ const getTodayMessageTarget = Function(`${targetSource}; return todayMessageTarg
 assert.deepEqual(getTodayMessageTarget(12, 5), {target: 12, completed: 7, pending: 5}, 'today target is derived from real message records and saved completions');
 assert.deepEqual(getTodayMessageTarget(0, 0), {target: 0, completed: 0, pending: 0}, 'an empty daily target remains zero without manufacturing progress');
 assert.deepEqual(getTodayMessageTarget(4, 9), {target: 4, completed: 0, pending: 4}, 'pending cannot exceed the actual target');
+assert.match(source, /const schoolGroups=new Set\(ALL_SCHOOL_GROUPS\)/, 'management group insights use all seven named schools, including KTS and Sri Gayatri');
+assert.match(source, /groupFacts=groups\.flatMap\(item=>\[`\$\{item\.group\}: \$\{item\.current\} of \$\{item\.students\} students[\s\S]*?`\$\{item\.group\}: \$\{item\.due\} students still have fees due\.`\]\)/, 'each school contributes separate, count-based cleared and still-due facts');
 
 console.log('Active Pages source reliability regression checks passed.');
