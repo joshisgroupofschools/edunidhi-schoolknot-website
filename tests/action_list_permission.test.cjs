@@ -6,6 +6,8 @@ const vm = require('node:vm');
 const source = fs.readFileSync('app.js', 'utf8');
 const predicate = source.match(/function inchargeActionNeeded\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(predicate, 'action-list predicate exists');
+const cardPredicate = source.match(/function cardToCollectBackEligible\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(cardPredicate, 'card collection predicate exists');
 
 const context = vm.createContext({
   pastDueTotal: student => Number(student.due || 0),
@@ -15,9 +17,10 @@ const context = vm.createContext({
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
   permissionIsActive: student => Boolean(student.activePermission),
   noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
+  biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
   studentTier: student => student.tier || '',
 });
-vm.runInContext(`${predicate}; this.needsAction=inchargeActionNeeded`, context);
+vm.runInContext(`${predicate}; ${cardPredicate}; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible`, context);
 
 const overdue = {due: 1000, tolerance: 0, expiry: '2026-12-21', tier: 'STOP'};
 assert.equal(context.needsAction(overdue), true, 'expired permission, unpaid dues and STOP still require follow-up');
@@ -26,5 +29,10 @@ assert.equal(context.needsAction({...overdue, expiry: '2026-12-23'}), false, 'fu
 assert.equal(context.needsAction({...overdue, noPaymentSincePermission: false}), false, 'payment after permission excludes a resolved follow-up');
 assert.equal(context.needsAction({...overdue, due: 0}), false, 'cleared dues exclude a student from the action list');
 assert.equal(context.needsAction({...overdue, tier: 'PERMISSION_SLIP'}), false, 'non SEND/STOP workflow states are excluded');
+
+const cbse = Array.from({length: 528}, (_, index) => ({due: index < 177 ? 0 : 2000, tolerance: 1000}));
+assert.equal(cbse.filter(context.biometricCardWorkEligible).length, 177, '177 of 528 students are currently card-eligible');
+assert.equal(cbse.filter(context.cardPopulation).length, 351, 'card collection population equals total strength minus currently card-eligible students');
+assert.equal(cbse.filter(context.cardPopulation).length, 528 - cbse.filter(context.biometricCardWorkEligible).length, 'collection formula reconciles');
 
 console.log('Action-list permission and payment exclusions passed.');
