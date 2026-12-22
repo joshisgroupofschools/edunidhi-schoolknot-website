@@ -2,6 +2,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const source = fs.readFileSync('app.js', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
+const appBuild = source.match(/const APP_BUILD='([^']+)'/)?.[1];
+assert.ok(appBuild && html.includes(`app.js?v=${appBuild}`), 'the HTML cache-buster must match the deployed JavaScript build');
 
 assert.match(source, /function lockWebsite\(message='?'?\)\s*\{[\s\S]*?callApi\('logout'\)/, 'logout must ask the server to revoke the active token');
 assert.match(source, /dataRequestGeneration\+\+;activeLedgerAdmission='';data=null/, 'logout must invalidate in-flight loads and discard private roster state');
