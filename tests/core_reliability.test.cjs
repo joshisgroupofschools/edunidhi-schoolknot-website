@@ -17,5 +17,6 @@ const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}
 assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified roster must render immediately');
 assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must not start a full Sheet rebuild for a stale dashboard');
 assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
+assert.match(source, /function requireFreshStudentData\(\)\{if\(data&&!data\.dashboardStale\)return true;if\(data\?\.dashboardStale\)status\('Student list is updating'/, 'staff cannot optimistically save action changes against a stale roster');
 
 console.log('Active Pages source reliability regression checks passed.');
