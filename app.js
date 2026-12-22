@@ -600,8 +600,9 @@ function todayActionType(student){if(biometricCardToIssue(student))return 'CARD'
 function inchargeActionNeeded(student){const tier=studentTier(student);return tier==='STOP'||tier==='SEND';}
 function permissionNoPaymentToIssue(student){return false;}
 function todayWorkCategory(student){if(biometricCardWorkEligible(student))return 'BIOMETRIC_TO_ISSUE';if(permissionGivenToday(student))return 'GIVEN_TODAY';if(paidPermissionWorkEligible(student))return 'PERMISSION_TO_ISSUE_PAID';if(permissionExpiredYesterday(student))return 'EXPIRED_YESTERDAY';if(expiredPermissions(student))return 'EXPIRED_PERMISSIONS';if(permissionExpiresTomorrow(student))return 'EXPIRING_TOMORROW';return '';}
-function cardToCollectBackEligible(student){const tier=studentTier(student);return tier!=='ID_CARD'&&tier!=='CARD_ISSUED';}
-function cardToCollectBack(student){return cardToCollectBackEligible(student)&&student.cardStatus!=='COLLECTED';}
+function cardWasPreviouslyIssued(student){const status=String(student.cardStatus||'').toUpperCase();return status==='ISSUED'||status==='COLLECTED'||student.manualActionState==='CARD_ISSUED'||Boolean(String(student.cardWorkIssuedPaymentKey||'').trim());}
+function cardToCollectBackEligible(student){return cardWasPreviouslyIssued(student)&&pastDueTotal(student)>studentToleranceFor(student);}
+function cardToCollectBack(student){return cardToCollectBackEligible(student)&&String(student.cardStatus||'').toUpperCase()!=='COLLECTED';}
 function slipExpiredToCollectEligible(student){const expiry=effectivePermissionDate(student),tier=studentTier(student);return pastDueTotal(student)>studentToleranceFor(student)&&Boolean(expiry)&&expiry<toIsoDate(indiaToday())&&(tier==='STOP'||tier==='SEND');}
 function slipExpiredToCollect(student){const expiry=effectivePermissionDate(student);return slipExpiredToCollectEligible(student)&&String(student.slipCollectedKey||'')!==expiry;}
 function inchargeMonthMatches(student){if(!selectedWorkMonth)return true;const outstanding=monthAmounts(student),selectedIndex=MONTH_ORDER.indexOf(selectedWorkMonth);if(selectedIndex<0)return true;const earliestIndex=MONTH_ORDER.findIndex(month=>Number(outstanding[month]||0)>0);return earliestIndex>=selectedIndex;}
