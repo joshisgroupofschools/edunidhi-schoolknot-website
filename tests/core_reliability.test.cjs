@@ -18,5 +18,6 @@ assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified ro
 assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must not start a full Sheet rebuild for a stale dashboard');
 assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
 assert.match(source, /function requireFreshStudentData\(\)\{if\(data&&!data\.dashboardStale\)return true;if\(data\?\.dashboardStale\)status\('Student list is updating'/, 'staff cannot optimistically save action changes against a stale roster');
+assert.match(source, /event\.key==='Tab'&&dialog\)[\s\S]*?first\.focus\(\)[\s\S]*?last\.focus\(\)|event\.key==='Tab'&&dialog\)[\s\S]*?last\.focus\(\)[\s\S]*?first\.focus\(\)/, 'keyboard focus stays inside open dialogs');
 
 console.log('Active Pages source reliability regression checks passed.');

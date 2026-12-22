@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-22-r231-block-stale-student-writes';
+const APP_BUILD='2026-12-22-r233-keyboard-sort-controls';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,backgroundRefreshFailures=0,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardVersionVerificationAfterPayment=false,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false,activeLedgerAdmission='';
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -41,7 +41,22 @@ function closeHeaderMenu(){const menu=document.getElementById('headerMenu'),butt
 function toggleManagementMobileMenu(){const panel=document.getElementById('managementMobileActions'),button=document.getElementById('managementMobileMenuToggle');if(!panel||!button)return;const open=!panel.classList.contains('open');panel.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));}
 function closeManagementMobileMenu(){const panel=document.getElementById('managementMobileActions'),button=document.getElementById('managementMobileMenuToggle');if(panel)panel.classList.remove('open');if(button)button.setAttribute('aria-expanded','false');}
 document.addEventListener('click',event=>{if(!event.target.closest('.top'))closeHeaderMenu();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeHeaderMenu();});
+document.addEventListener('keydown',event=>{
+  const modal=Array.from(document.querySelectorAll('.modal:not([hidden])')).pop()||null;
+  const pin=document.getElementById('pinOverlay'),dialog=modal||(pin&&!pin.hidden?pin:null);
+  if(event.key==='Escape'){
+    if(modal){event.preventDefault();const close=modal.querySelector('.close');if(close)close.click();else modal.hidden=true;return;}
+    closeHeaderMenu();return;
+  }
+  if(event.key==='Tab'&&dialog){
+    const focusable=Array.from(dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(node=>!node.hidden&&node.getAttribute('aria-hidden')!=='true'&&node.getClientRects().length);
+    if(!focusable.length){event.preventDefault();return;}
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}
+  }
+  if((event.key==='Enter'||event.key===' ')&&event.target.matches('th.sortable')){event.preventDefault();event.target.click();}
+});
 window.addEventListener('resize',positionHeaderMenu);window.addEventListener('scroll',positionHeaderMenu,true);
 function showStaleDataWarning(){if(data?.dashboardStale){const stamp=data.lastSuccess?` Last full update ${indiaDateTime(data.lastSuccess)}.`:'';if(isInChargeLogin()){status('Last updated',data.lastSuccess?indiaDateTime(data.lastSuccess):'Not updated yet');const notice=document.getElementById('inchargeSimpleNotice');if(notice){notice.textContent=`Saved student list is available. The latest figures are still being checked.${stamp}`;notice.classList.add('is-stale');}return;}status('Showing saved balances',`This student list may be out of date.${stamp} Press UPDATE NOW before changing records.`,true);}}
 function showLoginPaymentDeltaWarning(){if(!loginPaymentDeltaWarning)return;if(isInChargeLogin()){const stamp=data?.lastSuccess;status('Last updated',stamp?indiaDateTime(stamp):'Not updated yet');const notice=document.getElementById('inchargeSimpleNotice');if(notice)notice.textContent=`Saved list is available. New payments could not be checked. Tap refresh to try again. Last checked: ${stamp?indiaDateTime(stamp):'not available'}.`;restorePaymentRefreshButton();return;}status('Payment check needs retry',loginPaymentDeltaWarning,true);}
@@ -646,7 +661,7 @@ function renderPermissionActions(){
     try{render();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] filter count refresh failed`,error);}
   }
 }
-function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
+function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.tabIndex=0;th.setAttribute('role','button');th.setAttribute('aria-label',`Sort by ${label}`);th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch,sortFiltered:true});}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
 function sortableValue(student,key){const last=latestPayment(student);const available={student:student.name,lastPaid:last?parseDate(last.date)?.getTime()||0:0,dueTillDate:pastDueTotal(student),permissionDate:parseDate(effectivePermissionDate(student))?.getTime()||0,actions:''};return available[key]??'';}
