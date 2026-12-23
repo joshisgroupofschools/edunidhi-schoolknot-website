@@ -7,7 +7,7 @@ const source = fs.readFileSync('app.js', 'utf8');
 const names = [
   'cardAlreadyIssued','biometricCardWorkEligible','biometricCardToIssue','permissionSlipEligible',
   'permissionToIssueToday','permissionSlipPopulationEligible','inchargeActionNeeded',
-  'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork',
+  'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork','todayActionType',
 ];
 const definitions = names.map(name => {
   const match = source.match(new RegExp(`function ${name}\\([^\\n]+`));
@@ -27,6 +27,7 @@ const context = vm.createContext({
   parentMessageToday: student => Boolean(student.messagePending),
   parentMessageSentToday: student => Boolean(student.messageSentToday),
   permissionGivenTodayToMessage: student => Boolean(student.givenMessagePending),
+  permissionExpiringTomorrowToMessage: student => Boolean(student.expiringMessagePending),
   todayWorkCategory: student => student.todayCategory || '',
   specialGroupWorkCategory: () => false,
   isInChargeLogin: () => true,
@@ -135,4 +136,39 @@ assert.equal(context.biometricCardToIssue({due:1001,tolerance:1000}),false,'one 
 assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000,cardStatus:'ISSUED'}),false,'issued status removes the card from pending issue');
 assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000,cardStatus:'COLLECTED'}),true,'collected status permits a new card issue when eligible');
 
+const paidStudent={admission:'PAYMENT-FLOW',due:10000,tolerance:1000,cardStatus:'',cardWorkIssuedPaymentKey:'',manualActionState:'STOP',currentPermission:false,activePermission:false,paidSlip:false,paymentKey:'',permissionWorkIssuedPaymentKey:'',slipCollected:false,messagePending:false};
+const workflowCounts=student=>({card:context.workQueueEligible(student,'BIOMETRIC_TO_ISSUE'),collect:context.workQueueEligible(student,'COLLECT_BACK_CARD'),slip:context.workQueueEligible(student,'PERMISSION_TO_ISSUE_PAID'),action:context.workQueueEligible(student,'TODAY_ACTION_LIST'),message:context.workQueueEligible(student,'PARENT_MESSAGES_TODAY')});
+assert.deepEqual(workflowCounts(paidStudent),{card:false,collect:true,slip:false,action:true,message:false},'before payment the student belongs to Collect Back and Action List, not Cards to Issue');
+paidStudent.due=1500;paidStudent.paidSlip=true;paidStudent.paymentKey='PAY-PARTIAL';
+assert.deepEqual(workflowCounts(paidStudent),{card:false,collect:true,slip:true,action:false,message:false},'a partial payment above the card limit creates the permission-slip task and leaves Action List');
+paidStudent.due=500;paidStudent.paidSlip=false;paidStudent.currentPermission=false;paidStudent.activePermission=false;
+assert.deepEqual(workflowCounts(paidStudent),{card:true,collect:false,slip:false,action:false,message:false},'a ₹9,500 payment against ₹10,000 leaves ₹500, moves into Cards to Issue and clears Collect Back, Action List and slip work');
+assert.equal(context.todayActionType(paidStudent),'CARD','the remaining primary task after the partial payment is the card');
+paidStudent.due=0;
+assert.deepEqual(workflowCounts(paidStudent),{card:true,collect:false,slip:false,action:false,message:false},'full payment leaves the student eligible for a card while no fee-related queue is contradictory');
+paidStudent.due=1500;paidStudent.paidSlip=true;paidStudent.paymentKey='PAY-PARTIAL';paidStudent.currentPermission=true;paidStudent.activePermission=true;
+assert.equal(context.todayActionType(paidStudent),'PERMISSION','a student above the card limit with a paid permission task has one slip primary action');
+paidStudent.due=500;paidStudent.paidSlip=true;paidStudent.permissionGivenToday=true;paidStudent.givenMessagePending=true;paidStudent.expiringMessagePending=true;
+assert.equal(context.todayActionType(paidStudent),'CARD','card eligibility takes precedence over messages that should no longer be needed');
+
+const zeroRoster=[{admission:'ZERO',due:0,tolerance:0,cardStatus:'ISSUED',activePermission:true,currentPermission:true,paidSlip:false,paymentKey:'',messagePending:false,messageSentToday:false,givenMessagePending:false,expiringMessagePending:false,expiredSlip:false,slipCollected:false}];
+for(const category of ['BIOMETRIC_TO_ISSUE','COLLECT_BACK_CARD','PERMISSION_TO_ISSUE_PAID','TODAY_ACTION_LIST','COLLECT_BACK_SLIP','PARENT_MESSAGES_TODAY'])assert.deepEqual(Array.from(context.inchargeWorkStudents(category,zeroRoster)),[],`${category} zero queue does not display a stale student`);
+const finalCard={admission:'FINAL',due:0,tolerance:0,cardStatus:'',activePermission:false,currentPermission:false,paidSlip:false,paymentKey:'',messagePending:false};
+assert.equal(context.inchargeWorkStudents('BIOMETRIC_TO_ISSUE',[finalCard]).length,1,'the final pending card is visible before completion');
+finalCard.cardStatus='ISSUED';
+assert.equal(context.inchargeWorkStudents('BIOMETRIC_TO_ISSUE',[finalCard]).length,0,'completing the final item updates the queue from one to zero');
+
+const selectStart=source.indexOf('function selectTodayWork('),selectEnd=source.indexOf('\nfunction ',selectStart+10);
+assert.ok(selectStart>=0&&selectEnd>selectStart,'queue-card click handler exists');
+let renderedQueue=[];
+const controls={permissionFilter:{value:'ALL'},feeStatus:{value:'ALL'},monthFilter:{value:'All'},dueFilter:{value:'ALL'},paidFilter:{value:'ALL'},search:{value:''},activeFilterSummary:{textContent:''}};
+const selectContext=vm.createContext({document:{getElementById:id=>controls[id],querySelector:()=>null,querySelectorAll:()=>[]},
+  inchargeWorkStudents:category=>category==='BIOMETRIC_TO_ISSUE'&&finalCard.cardStatus!=='ISSUED'?[finalCard]:[],
+  currentAccessGroup:()=> 'Test group',filtersApplied:false,rowLimit:100,monthGroupFilter:'ALL',sortState:{},filteredStudents:[],
+  renderRows(){renderedQueue=Array.from(selectContext.filteredStudents||[]);},
+});
+vm.runInContext(`${source.slice(selectStart,selectEnd)}\nthis.select=selectTodayWork`,selectContext);
+selectContext.select('BIOMETRIC_TO_ISSUE');
+assert.equal(renderedQueue.length,0,'clicking a zero-count queue renders no stale students');
+assert.equal(controls.permissionFilter.value,'BIOMETRIC_TO_ISSUE');
 console.log(`Queue property matrix passed: ${students.length} production-predicate combinations; all partition, count, no-overlap, and unique-row checks hold.`);

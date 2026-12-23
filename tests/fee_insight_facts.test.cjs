@@ -10,6 +10,9 @@ function block(startMarker, endMarker) {
   assert.ok(start >= 0 && end > start, `source helper exists: ${startMarker}`);
   return source.slice(start, end);
 }
+const motivation = block('function showInchargeMotivation(){', '\nfunction updateLoginRefreshTimer(');
+assert.match(motivation, /within the card limit/i, 'the tolerance-based group comparison names the card limit instead of claiming all balances are zero');
+assert.doesNotMatch(motivation, /have no dues/i, 'small balances within tolerance are not described as fee-free');
 const groups = [
   {group:'SSC KG',students:140,current:55,due:85,percentage:39},
   {group:'SSC 1-5',students:280,current:95,due:185,percentage:34},
@@ -43,11 +46,12 @@ const context = vm.createContext({
   isInChargeLogin:()=>false,
   currentAccessGroup:()=> 'All Groups',
   document:{getElementById:()=>({value:'All'})},
+  safe:value=>String(value??''),
   monthLabel:value=>String(value),
   pastDueMonthAmounts:student=>student.dueMonth?{[student.dueMonth]:100}:{},
   studentComponents:student=>student.components,
   latestPayment:student=>student.latest,
-  parseDate:value=>value?new Date(`${value}T12:00:00+05:30`):null,
+  parseDate:value=>{if(!value)return null;const parsed=new Date(`${value}T12:00:00+05:30`);return Number.isNaN(parsed.getTime())?null:parsed;},
   feeGroupPerformanceFacts:null,
   paymentInsightFacts:null,
   feeRosterFacts:null,
@@ -60,7 +64,11 @@ assert.equal(new Set(facts).size, facts.length, 'facts are deduplicated before r
 for (const phrase of ['highest share of students under the card limit','oldest month with fees due','Most payments are recorded on Monday','more than 60 days ago','Late payments were about','Cash is the most-used payment method','eligible cards are still waiting','parent messages remain','SEND and']) {
   assert.ok(facts.some(fact=>fact.includes(phrase)), `fact rotation includes the distinct idea: ${phrase}`);
 }
+// Manual meaning audit: 9 fee-clearance comparisons, 6 receipt-pattern facts,
+// 4 oldest-due/roster facts, and 6 actionable work facts. A changed school,
+// month, weekday or count does not create a new concept.
 const concepts = [
+  // Fee clearance and group comparison.
   /of 1745 students are under the card limit/i,
   /students are over the card limit/i,
   /highest share of students under the card limit/i,
@@ -70,16 +78,19 @@ const concepts = [
   /has the most students under the card limit/i,
   /has the most students over the card limit/i,
   /groups have a higher share under the card limit/i,
+  // Receipt timing and payment method.
   /most payments are recorded on monday/i,
   /more payments arrive from day/i,
   /has the most recorded payments/i,
   /most-used payment method/i,
   /most common late payment/i,
   /late payments were about/i,
+  // Outstanding-fee age and recent roster payments.
   /oldest month with fees due/i,
   /last 7 days/i,
   /last 30 days/i,
   /more than 60 days ago/i,
+  // Work staff can act on today.
   /eligible cards are still waiting/i,
   /students are in the card follow-up list/i,
   /permission slips still need to be issued/i,
@@ -90,5 +101,32 @@ const concepts = [
 assert.equal(concepts.length,25,'the fact rotation has 25 named concepts, not 25 group-name variations');
 const missingConcepts = concepts.filter(pattern=>!facts.some(fact=>pattern.test(fact)));
 assert.deepEqual(missingConcepts, [], 'each of the 25 distinct fact concepts is present with the synthetic verified data');
+const categoryPools=[
+  Array.from(context.feeGroupPerformanceFacts(groups)),
+  Array.from(context.paymentInsightFacts()),
+  Array.from(context.feeRosterFacts()),
+  Array.from(context.feeOperationalFacts()),
+];
+const factCategory=new Map();categoryPools.forEach((pool,index)=>pool.forEach(fact=>{if(!factCategory.has(fact))factCategory.set(fact,index);}));
+const categories=facts.map(fact=>factCategory.get(fact));
+assert.ok(categories.slice(0,4).every((category,index)=>category!==categories[index-1]),'the first four facts rotate across fee, payment, roster and work categories');
+assert.ok(categories.slice(1).every((category,index)=>category!==categories[index]),'adjacent facts do not repeat the same semantic source category while multiple categories have facts');
 assert.ok(facts.every(fact=>fact.length<180&&!/cohort|reconciliation|snapshot|payload|revision|cache/i.test(fact)), 'facts are short and avoid backend or analyst language');
-console.log(`Did You Know fact variety checks passed (${facts.length} distinct data-backed facts).`);
+
+assert.deepEqual(Array.from(context.feeGroupPerformanceFacts([])),[],'empty groups produce no comparison facts');
+const malformedGroups=Array.from(context.feeGroupPerformanceFacts([null,{group:'Bad',students:'not a count',current:Infinity},{group:'Valid',students:2,current:Infinity,due:NaN,percentage:Infinity}]));
+assert.ok(malformedGroups.length>0&&malformedGroups.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'malformed group counts are clamped or omitted without invalid values');
+context.loginPaymentInsights={reconciliation:{verified:true},weekdays:[null,{day:'',receipts:Infinity}],days:[null,{day:'bad',receipts:Infinity},{day:1,receipts:2}],months:[null,{month:'',receipts:5}],modes:[null,{mode:'',receipts:9},{mode:'Unknown',receipts:1}],paymentTiming:{late:Infinity,lateDaysTotal:Infinity,lateDaysHistogram:{Infinity:Infinity}}};
+const malformedPaymentFacts=Array.from(context.paymentInsightFacts());
+assert.ok(malformedPaymentFacts.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'bad dates, methods and timing values do not leak invalid analytics text');
+assert.ok(malformedPaymentFacts.every(fact=>!/^Unknown is the most-used payment method\./i.test(fact)),'unmapped payment methods do not become a misleading staff fact');
+context.currentWorkCounts={cardPending:Infinity,collectCardPending:'bad',slipPending:0,actionCount:-1,messagesPending:NaN,messagesSent:2,sendCount:Infinity,stopCount:0};
+const malformedWorkFacts=Array.from(context.feeOperationalFacts());
+assert.ok(malformedWorkFacts.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'work-card facts ignore malformed counts');
+students.push(null,{id:'malformed',dueMonth:'',latest:{date:'invalid'},components:[null,{dueDate:'invalid',dueTillDateAmount:Infinity}]});
+assert.doesNotThrow(()=>context.feeRosterFacts(),'unmapped and malformed roster rows do not crash fact generation');
+const emptyGroupsContext=vm.createContext({currentAccessGroups:()=>null,inchargeGroupProgress:[null,{group:'Invalid',progressVersion:5,students:Infinity,current:Infinity}],data:null,safe:value=>String(value??''),feeClearanceEligible:()=>false});
+vm.runInContext(`${block('function feeInsightGroups(){','\nfunction paymentInsightFacts(')}\nthis.read=feeInsightGroups`,emptyGroupsContext);
+assert.deepEqual(Array.from(emptyGroupsContext.read()),[],'invalid saved group records and an empty dashboard produce an empty group fact set');
+const zeroDenominator=Array.from(context.feeGroupPerformanceFacts([{group:'Empty',students:0,current:0},{group:'Bad',students:NaN,current:Infinity}]));
+assert.deepEqual(zeroDenominator,[],'zero or malformed populations do not create a denominator or NaN percentage');

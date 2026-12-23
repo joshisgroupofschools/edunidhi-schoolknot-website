@@ -13,6 +13,12 @@ assert.match(source, /function closeLedger\(\)\{activeLedgerAdmission='';/, 'clo
 assert.match(source, /if\(activeLedgerAdmission!==admission\)return;if\(!result\.ok\)/, 'late ledger responses must not reopen a closed or switched ledger');
 assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failures must only warn after repeated failures');
 assert.match(source, /Could not check the latest payments\.',\{state:'failed',retry:true\}/, 'staff receive one simple freshness warning with a retry action');
+assert.match(source, /if\(inchargeView\)\{if\(error\)setInchargeFreshnessNotice\('Could not complete that change\. Please try again\.'/,'backend error text is not passed to in-charge screens');
+assert.match(source, /No payment receipt was found for this student\./,'receipt empty states use plain staff-facing wording');
+assert.match(source, /Values marked ≈ are estimates because a receipt could not be split by fee type\./,'ledger explains an estimate without backend reconciliation terms');
+assert.match(source, /No valid parent mobile number is on file/,'message controls explain missing contact details in plain language');
+assert.match(source, /Could not check for newer receipts\./,'in-charge ledger errors avoid backend response details');
+assert.doesNotMatch(source, /No eligible SchoolKnot receipt|SchoolKnot allocations could not be reconciled|private data service did not respond/,'staff-facing data and payment error copy avoids technical terminology');
 assert.doesNotMatch(source, /Could not confirm newer figures|Showing saved students from/, 'technical freshness wording is not shown to staff');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
 assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified roster must render immediately');
