@@ -42,6 +42,41 @@ assert.equal(context.needsAction({...overdue, noPaymentSincePermission: false}),
 assert.equal(context.needsAction({...overdue, due: 0}), false, 'cleared dues exclude a student from the action list');
 assert.equal(context.needsAction({...overdue, tier: 'PERMISSION_SLIP'}), false, 'non SEND/STOP workflow states are excluded');
 
+// Exercise the same predicates used by the table and the action-card share
+// list against the permission dates visible in the reported screenshot.
+const actualParseDate = source.match(/function parseDate\(value\)\{[^\n]+\}/)?.[0];
+const actualToIsoDate = source.match(/function toIsoDate\(value\)\{[^\n]+\}/)?.[0];
+const actualEffectiveDate = source.match(/function effectivePermissionDate\(student\)\{[\s\S]*?\n\}/)?.[0];
+const actualMatchTodayWork = source.match(/function matchesTodayWork\(student,selected\)\{[^\n]+\}/)?.[0];
+const actualWorkStudents = source.match(/function inchargeWorkStudents\(category,source=allStudents\(\)\)\{[^\n]+\}/)?.[0];
+assert.ok(actualParseDate&&actualToIsoDate&&actualEffectiveDate&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
+const listContext = vm.createContext({
+  safe: value => String(value ?? ''),
+  indiaToday: () => new Date('2026-12-23T12:00:00+05:30'),
+  automaticPermissionDueDate: () => '',
+  pastDueTotal: student => Number(student.due || 0),
+  studentToleranceFor: student => Number(student.tolerance || 0),
+  noPaymentSincePermission: () => true,
+  studentTier: student => student.tier || 'STOP',
+  isInChargeLogin: () => true,
+  currentAccessGroup: () => 'CBSE 1-10',
+  studentMatchesAccessGroup: () => true,
+  biometricCardToIssue: () => false,
+  permissionToIssueToday: () => false,
+  cardToCollectBack: () => false,
+  slipExpiredToCollect: () => false,
+  parentMessageToday: () => false,
+  permissionGivenTodayToMessage: () => false,
+  specialGroupWorkCategory: () => false,
+  todayWorkCategory: () => '',
+});
+vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualEffectiveDate}; ${validPermission}; ${predicate}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents`, listContext);
+const screenshotRows = ['2026-12-30','2026-12-28','2026-12-31','2026-12-23'].map((permissionDate,index)=>({id:`permitted-${index}`,permissionDate,due:42652,tolerance:1000,tier:'STOP'}));
+const expiredRow = {id:'expired',permissionDate:'2026-12-22',due:42652,tolerance:1000,tier:'STOP'};
+for(const row of screenshotRows) assert.equal(listContext.matches(row,'TODAY_ACTION_LIST'), false, `${row.permissionDate} shown as Permission Till must not enter the 23-Dec Action List`);
+assert.equal(listContext.matches(expiredRow,'TODAY_ACTION_LIST'), true, 'a permission that expired before 23 Dec remains on the Action List');
+assert.deepEqual(Array.from(listContext.workStudents('TODAY_ACTION_LIST',[...screenshotRows,expiredRow]), student=>student.id), ['expired'], 'the actual Action List source filter excludes every still-valid permission row');
+
 const cbse = Array.from({length: 528}, (_, index) => ({due: index < 177 ? 0 : 2000, tolerance: 1000}));
 assert.equal(cbse.filter(context.biometricCardWorkEligible).length, 177, '177 of 528 students are currently card-eligible');
 assert.equal(cbse.filter(context.cardPopulation).length, 351, 'card collection population equals total strength minus currently card-eligible students');
