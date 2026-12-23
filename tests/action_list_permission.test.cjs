@@ -25,7 +25,7 @@ const context = vm.createContext({
   safe: value => String(value ?? ''),
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
-  effectivePermissionDate: student => student.permissionDate || student.expiry || '',
+  effectivePermissionDate: student => context.latestRecordedPermissionDate(student) || student.expiry || '',
   toIsoDate: value => value instanceof Date ? '2026-12-22' : value,
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
   bulkPermissionSlipKey: student => student.bulkKey || '',
@@ -34,7 +34,7 @@ const context = vm.createContext({
   currentYearPaymentWorkKey: student => student.paymentWorkKey || '',
   biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
 });
-vm.runInContext(`${latestPermission}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible; this.slipPending=permissionToIssueToday`, context);
+vm.runInContext(`${latestPermission}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; this.latestRecordedPermissionDate=latestRecordedPermissionDate; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible; this.slipPending=permissionToIssueToday`, context);
 
 const overdue = {due: 1000, tolerance: 0, expiry: '2026-12-21', tier: 'STOP'};
 assert.equal(context.needsAction(overdue), true, 'expired permission with no slip workflow belongs to Action List');
@@ -43,7 +43,8 @@ for(const date of ['2026-12-23','2026-12-28','2026-12-30','2026-12-31']){
   assert.equal(context.slipPopulation(permitted),true,`valid permission through ${date} is in the slip/permission population`);
   assert.equal(context.needsAction(permitted),false,`valid permission through ${date} excludes the student from Action List`);
 }
-assert.equal(context.slipPopulation({...overdue,permissionDate:'2026-12-20',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-22T11:00:00Z'}]}),false,'an expired current permission is not made valid by an older/newer history entry alone');
+assert.equal(context.slipPopulation({...overdue,permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-22T11:00:00Z'}]}),true,'a newer saved permission-history event wins over an older dashboard permission date');
+assert.equal(context.needsAction({...overdue,permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-22T11:00:00Z'}]}),false,'a newer valid permission history event always removes the student from Action List');
 assert.equal(context.slipPopulation({...overdue,paidSlip:true}),true,'a paid slip workflow belongs to the slip population');
 assert.equal(context.needsAction({...overdue,paidSlip:true}),false,'a paid slip workflow is excluded from Action List');
 assert.equal(context.needsAction({...overdue,due:0}),false,'students inside card eligibility are outside both follow-up populations');
@@ -52,11 +53,12 @@ assert.equal(context.needsAction({...overdue,due:0}),false,'students inside card
 // list against the permission dates visible in the reported screenshot.
 const actualParseDate = source.match(/function parseDate\(value\)\{[^\n]+\}/)?.[0];
 const actualToIsoDate = source.match(/function toIsoDate\(value\)\{[^\n]+\}/)?.[0];
+const actualLatestPermission = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
 const actualEffectiveDate = source.match(/function effectivePermissionDate\(student\)\{[\s\S]*?\n\}/)?.[0];
 const actualWorkQueueEligible = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const actualMatchTodayWork = source.match(/function matchesTodayWork\(student,selected\)\{[^\n]+\}/)?.[0];
 const actualWorkStudents = source.match(/function inchargeWorkStudents\(category,source=allStudents\(\)\)\{[^\n]+\}/)?.[0];
-assert.ok(actualParseDate&&actualToIsoDate&&actualEffectiveDate&&actualWorkQueueEligible&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
+assert.ok(actualParseDate&&actualToIsoDate&&actualLatestPermission&&actualEffectiveDate&&actualWorkQueueEligible&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
 const listContext = vm.createContext({
   safe: value => String(value ?? ''),
   indiaToday: () => new Date('2026-12-23T12:00:00+05:30'),
@@ -84,7 +86,7 @@ const listContext = vm.createContext({
   specialGroupWorkCategory: () => false,
   todayWorkCategory: () => '',
 });
-vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; ${actualWorkQueueEligible}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
+vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualLatestPermission}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; ${actualWorkQueueEligible}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
 const screenshotRows = ['2026-12-30','2026-12-28','2026-12-31','2026-12-23'].map((permissionDate,index)=>({id:`permitted-${index}`,permissionDate,due:42652,tolerance:1000,tier:'STOP'}));
 const expiredRow = {id:'expired',permissionDate:'2026-12-22',due:42652,tolerance:1000,tier:'STOP'};
 for(const row of screenshotRows){
@@ -98,6 +100,9 @@ for(const permissionDate of ['30 Dec 2026','28 Dec 2026','31 Dec 2026','2026-12-
 }
 assert.equal(listContext.matches(expiredRow,'TODAY_ACTION_LIST'), true, 'a permission that expired before 23 Dec remains on the Action List');
 assert.deepEqual(Array.from(listContext.workStudents('TODAY_ACTION_LIST',[...screenshotRows,expiredRow]), student=>student.id), ['expired'], 'the actual Action List source filter excludes every still-valid permission row');
+const staleAndNewerPermission={id:'newer-history-wins',due:42652,tolerance:1000,permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-22T11:00:00Z'}],tier:'STOP'};
+assert.equal(listContext.permissionActive(staleAndNewerPermission),true,'a newer permission history record is the effective current permission');
+assert.equal(listContext.matches(staleAndNewerPermission,'TODAY_ACTION_LIST'),false,'the newer valid permission wins over stale row state in the actual click filter');
 const slipKeyRow={id:'slip-key',permissionDate:'2026-12-30',due:42652,tolerance:1000,noPaymentSlipKey:'NO_PAYMENT|2026-12-30|2026-12-23'};
 const slipQueue=listContext.workStudents('PERMISSION_TO_ISSUE_PAID',[slipKeyRow,expiredRow]);
 const actionQueue=listContext.workStudents('TODAY_ACTION_LIST',[slipKeyRow,expiredRow]);

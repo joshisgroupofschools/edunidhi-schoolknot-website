@@ -37,14 +37,17 @@ assert.ok(actionPredicateSource, 'the action-list eligibility predicate exists')
 const latestPermissionSource = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
 const validPermissionSource = source.match(/function hasValidCurrentPermission\(student\)\{[^\n]+\}/)?.[0];
 const activePermissionSource = source.match(/function permissionIsActive\(student\)\{[^\n]+\}/)?.[0];
-assert.ok(latestPermissionSource&&validPermissionSource&&activePermissionSource, 'current permission helpers exist');
+const effectivePermissionStart = source.indexOf('function effectivePermissionDate(student){');
+const effectivePermissionEnd = source.indexOf('\nfunction permissionIsActive(', effectivePermissionStart);
+const effectivePermissionSource = effectivePermissionStart >= 0 && effectivePermissionEnd > effectivePermissionStart ? source.slice(effectivePermissionStart, effectivePermissionEnd) : '';
+assert.ok(latestPermissionSource&&validPermissionSource&&activePermissionSource&&effectivePermissionSource, 'current permission helpers exist');
 const cardPopulationSource = source.match(/function cardToCollectBackEligible\(student\)\{[^\n]+\}/)?.[0];
 const slipPopulationSource = source.match(/function permissionSlipPopulationEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(cardPopulationSource&&slipPopulationSource, 'the card return and complementary slip population predicates exist');
 const actionPredicateContext = vm.createContext({
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
-  effectivePermissionDate: student => student.permissionDate || student.expiry || '',
+  automaticPermissionDueDate: () => '',
   toIsoDate: value => value instanceof Date ? '2026-12-22' : String(value||''),
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
   noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
@@ -55,16 +58,18 @@ const actionPredicateContext = vm.createContext({
 });
 const slipEligibilitySource = source.match(/function permissionSlipEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(slipEligibilitySource, 'physical slip eligibility predicate exists');
-vm.runInContext(`${latestPermissionSource}; ${validPermissionSource}; ${activePermissionSource}; ${slipEligibilitySource}; ${actionPredicateSource}; ${cardPopulationSource}; ${slipPopulationSource}; this.actionNeeded=inchargeActionNeeded; this.slipPopulation=permissionSlipPopulationEligible`, actionPredicateContext);
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP'}), true, 'expired permission with dues and STOP remains in the action list');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-30',tier:'STOP'}), false, 'a student permitted through 30 Dec is excluded from the action list on 22 Dec');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-28',tier:'SEND'}), false, 'a student permitted through 28 Dec is excluded from the action list on 22 Dec');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-20',permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-21T10:00:00Z'}],tier:'STOP'}), true, 'the current permission date shown in the ledger remains the action-list source of truth');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP',paidSlip:true}), false, 'a student with a paid slip workflow is excluded from the action list');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-22',tier:'SEND'}), false, 'permission expiring today is not treated as expired');
-assert.equal(actionPredicateContext.actionNeeded({due:0,expiry:'2026-12-21',tier:'STOP'}), false, 'a payment that clears dues removes the action');
-assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'PERMISSION_SLIP',paidSlip:true}), false, 'a student in the slip workflow is not duplicated in the action list');
-const splitCohort = Array.from({length:398}, (_, index) => ({due:index<99?0:1000,tolerance:0,expiry:index>=99&&index<170?'2026-12-21':index>=170?'2026-12-30':'',permissionDate:index>=170?'2026-12-30':'',tier:index>=99&&index<170?'STOP':''}));
+vm.runInContext(`${latestPermissionSource}; ${effectivePermissionSource}; ${validPermissionSource}; ${activePermissionSource}; ${slipEligibilitySource}; ${actionPredicateSource}; ${cardPopulationSource}; ${slipPopulationSource}; this.latestRecordedPermissionDate=latestRecordedPermissionDate; this.actionNeeded=inchargeActionNeeded; this.slipPopulation=permissionSlipPopulationEligible`, actionPredicateContext);
+assert.equal(actionPredicateContext.latestRecordedPermissionDate({permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-21T10:00:00Z'}]}),'2026-12-30','latest permission helper chooses the newest timestamped history event');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-21',tier:'STOP'}), true, 'expired permission with dues and STOP remains in the action list');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-30',tier:'STOP'}), false, 'a student permitted through 30 Dec is excluded from the action list on 22 Dec');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-28',tier:'SEND'}), false, 'a student permitted through 28 Dec is excluded from the action list on 22 Dec');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-21T10:00:00Z'}],tier:'STOP'}), false, 'a later valid permission history event overrides an old dashboard field');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-20',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-21T10:00:00Z'}],tier:'STOP'}), false, 'a timestamped newer permission event wins even when the saved dashboard date has no timestamp');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-21',tier:'STOP',paidSlip:true}), false, 'a student with a paid slip workflow is excluded from the action list');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-22',tier:'SEND'}), false, 'permission expiring today is not treated as expired');
+assert.equal(actionPredicateContext.actionNeeded({due:0,permissionDate:'2026-12-21',tier:'STOP'}), false, 'a payment that clears dues removes the action');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,permissionDate:'2026-12-21',tier:'PERMISSION_SLIP',paidSlip:true}), false, 'a student in the slip workflow is not duplicated in the action list');
+const splitCohort = Array.from({length:398}, (_, index) => ({due:index<99?0:1000,tolerance:0,permissionDate:index>=99&&index<170?'2026-12-21':index>=170?'2026-12-30':'',tier:index>=99&&index<170?'STOP':''}));
 assert.equal(splitCohort.filter(student=>student.due<=student.tolerance).length,99,'card-issue population is 99 in the screenshot-sized example');
 assert.equal(splitCohort.filter(actionPredicateContext.actionNeeded).length,71,'action-list population is 71 in the screenshot-sized example');
 assert.equal(splitCohort.filter(actionPredicateContext.slipPopulation).length,228,'the slip population is every above-tolerance student outside the action list');

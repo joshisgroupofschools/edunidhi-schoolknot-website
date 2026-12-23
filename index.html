@@ -629,7 +629,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20000;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
     .incharge-update-overlay[hidden]{display:none!important}
     .incharge-update-overlay.login-stats-preview{background:#10223820;backdrop-filter:blur(1px);pointer-events:none;padding:12px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card{pointer-events:none;width:min(440px,100%);padding:16px;border-radius:15px;box-shadow:0 10px 32px #10223830}
+    .incharge-update-overlay.login-stats-preview .incharge-update-card{pointer-events:auto;width:min(440px,100%);padding:16px;border-radius:15px;box-shadow:0 10px 32px #10223830}
     .incharge-update-overlay.login-stats-preview .incharge-update-card h2{font-size:17px}
     .incharge-update-overlay.login-stats-preview .incharge-update-card>.incharge-update-message{font-size:12px}
     .incharge-update-overlay.login-stats-preview .incharge-update-stats-title{margin:10px 0 6px}
@@ -638,6 +638,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay.login-stats-preview .incharge-update-stat em{font-size:9px}
     .incharge-update-overlay.login-stats-preview .incharge-update-progress{height:5px}
     .incharge-update-overlay.login-stats-preview .incharge-update-timer{font-size:11px}
+    .incharge-facts-skip{display:block;margin:10px auto 0;padding:8px 12px;border:1px solid #c8d6e4;border-radius:8px;background:#fff;color:#304966;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
     .incharge-update-card{width:min(560px,100%);padding:24px 28px;border-radius:20px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:left}
     .incharge-update-card h2,.incharge-update-card>.incharge-update-message{text-align:center}.incharge-update-card h2{margin:0 0 6px;font-size:21px}.incharge-update-card p{margin:7px 0;color:#607894}.incharge-update-card>.incharge-update-message{font-size:15px}
     .incharge-update-spinner{width:34px;height:34px;margin:0 auto 12px;border:4px solid #dcebe4;border-top-color:#009b68;border-radius:50%;animation:incharge-spin .8s linear infinite}
@@ -886,7 +887,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
-  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Your student list will open as soon as it is ready.</p><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="incharge-update-stats" aria-live="polite"></div><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Still checking...</div></section></div>
+  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Your student list will open as soon as it is ready.</p><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="incharge-update-stats" aria-live="polite"></div><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Still checking...</div><button class="incharge-facts-skip" type="button" onclick="skipLoginFacts()">Skip facts</button></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
@@ -934,6 +935,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="pin-sub">Sign-in starts automatically after the fourth digit.</div>
     </section>
   </div>
-  <script src="app.js?v=2026-12-23-r250-one-work-queue"></script>
+  <script src="app.js?v=2026-12-23-r251-permission-messages-facts"></script>
 </body>
 </html>
