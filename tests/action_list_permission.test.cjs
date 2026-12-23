@@ -6,6 +6,9 @@ const vm = require('node:vm');
 const source = fs.readFileSync('app.js', 'utf8');
 const predicate = source.match(/function inchargeActionNeeded\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(predicate, 'action-list predicate exists');
+const latestPermission = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
+const validPermission = source.match(/function hasValidCurrentPermission\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(latestPermission&&validPermission, 'latest current permission helpers exist');
 const cardPredicate = source.match(/function cardToCollectBackEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(cardPredicate, 'card collection predicate exists');
 
@@ -15,17 +18,20 @@ const context = vm.createContext({
   effectivePermissionDate: student => student.expiry || '',
   toIsoDate: value => value instanceof Date ? '2026-12-22' : value,
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
-  permissionIsActive: student => Boolean(student.activePermission),
+  latestRecordedPermissionDate: student => student.expiry || '',
+  hasValidCurrentPermission: student => Boolean(student.expiry&&student.expiry>='2026-12-22'),
   noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
   biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
   studentTier: student => student.tier || '',
 });
-vm.runInContext(`${predicate}; ${cardPredicate}; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible`, context);
+vm.runInContext(`${latestPermission}; ${validPermission}; ${predicate}; ${cardPredicate}; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible`, context);
 
 const overdue = {due: 1000, tolerance: 0, expiry: '2026-12-21', tier: 'STOP'};
 assert.equal(context.needsAction(overdue), true, 'expired permission, unpaid dues and STOP still require follow-up');
-assert.equal(context.needsAction({...overdue, activePermission: true}), false, 'active permission always excludes a student from the action list');
+assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'active permission always excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-23'}), false, 'future permission excludes a student from the action list');
+assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'permission through 30 Dec excludes a student from the action list');
+assert.equal(context.needsAction({...overdue, expiry: '2026-12-28'}), false, 'permission through 28 Dec excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, noPaymentSincePermission: false}), false, 'payment after permission excludes a resolved follow-up');
 assert.equal(context.needsAction({...overdue, due: 0}), false, 'cleared dues exclude a student from the action list');
 assert.equal(context.needsAction({...overdue, tier: 'PERMISSION_SLIP'}), false, 'non SEND/STOP workflow states are excluded');

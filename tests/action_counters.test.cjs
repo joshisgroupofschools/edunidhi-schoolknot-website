@@ -34,27 +34,30 @@ assert.equal(cbseCohort.filter(context.cardToCollectBackEligible).length, 351, '
 assert.equal(cbseCohort.filter(context.cardToCollectBack).length, 351, 'card collection count equals group strength minus card-eligible students');
 const actionPredicateSource = source.match(/function inchargeActionNeeded\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(actionPredicateSource, 'the action-list eligibility predicate exists');
+const latestPermissionSource = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
+const validPermissionSource = source.match(/function hasValidCurrentPermission\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(latestPermissionSource&&validPermissionSource, 'current permission uses the latest saved date or history entry');
 const actionPredicateContext = vm.createContext({
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
   effectivePermissionDate: student => student.expiry || '',
-  permissionIsActive: student => Boolean(student.expiry&&student.expiry>='2026-12-22'),
-  noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
-  toIsoDate: value => value instanceof Date ? '2026-12-22' : value,
+  toIsoDate: value => value instanceof Date ? '2026-12-22' : String(value||''),
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
+  noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
   studentTier: student => student.tier || '',
 });
-vm.runInContext(`${actionPredicateSource}; this.actionNeeded=inchargeActionNeeded`, actionPredicateContext);
+vm.runInContext(`${latestPermissionSource}; ${validPermissionSource}; ${actionPredicateSource}; this.actionNeeded=inchargeActionNeeded`, actionPredicateContext);
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP'}), true, 'expired permission with dues and STOP remains in the action list');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-30',tier:'STOP'}), false, 'a student permitted through 30 Dec is excluded from the action list on 22 Dec');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-28',tier:'SEND'}), false, 'a student permitted through 28 Dec is excluded from the action list on 22 Dec');
+assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-20',permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-21T10:00:00Z'}],tier:'STOP'}), false, 'a newer valid permission in history overrides an older expired saved date');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP',noPaymentSincePermission:false}), false, 'a student with payment recorded after the permission is excluded from the action list');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-22',tier:'SEND'}), false, 'permission expiring today is not treated as expired');
 assert.equal(actionPredicateContext.actionNeeded({due:0,expiry:'2026-12-21',tier:'STOP'}), false, 'a payment that clears dues removes the action');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'PERMISSION_SLIP'}), false, 'a student routed to a slip task is not duplicated in the action list');
 assert.match(source, /if\(biometricCardWorkEligible\(student\)\)cardTotal\+\+;if\(permissionSlipEligible\(student\)\)slipTotal\+\+;if\(cardToCollectBackEligible\(student\)\)collectCardTotal\+\+/, 'card collection denominator is the full group outside card eligibility');
 assert.match(source, /function permissionSlipEligible\(student\)\{return Boolean\(bulkPermissionSlipKey\(student\)\)\|\|paidPermissionWorkEligible\(student\);\}/, 'slip eligibility uses the existing payment or bulk-slip eligibility rules');
-assert.match(source, /function inchargeActionNeeded\(student\)\{const expiry=effectivePermissionDate\(student\),today=toIsoDate\(indiaToday\(\)\),tier=studentTier\(student\);return pastDueTotal\(student\)>studentToleranceFor\(student\)&&Boolean\(expiry\)&&expiry<today&&!permissionIsActive\(student\)&&noPaymentSincePermission\(student\)&&\(tier==='STOP'\|\|tier==='SEND'\);\}/, 'the action list excludes active permissions and payments made after permission');
+assert.match(source, /function inchargeActionNeeded\(student\)\{const expiry=latestRecordedPermissionDate\(student\)\|\|effectivePermissionDate\(student\),today=toIsoDate\(indiaToday\(\)\),tier=studentTier\(student\);return pastDueTotal\(student\)>studentToleranceFor\(student\)&&Boolean\(expiry\)&&expiry<today&&!hasValidCurrentPermission\(student\)&&noPaymentSincePermission\(student\)&&\(tier==='STOP'\|\|tier==='SEND'\);\}/, 'the action list uses the latest permission and excludes paid or currently protected students');
 assert.match(source, /inchargeCardsCount:`\$\{cardPending\} \/ \$\{cardTotal\} pending`/, 'card queue shows pending over eligible');
 assert.match(source, /inchargeSlipsCount:`\$\{slipPending\} \/ \$\{slipTotal\} pending`/, 'slip queue shows pending over eligible');
 assert.match(source, /inchargeCollectCardsCount:collectCardPending\?`\$\{collectCardPending\} \/ \$\{collectCardTotal\} pending`:'No cards to collect'/, 'card collection shows a clear empty state when no previously issued card needs collection');
