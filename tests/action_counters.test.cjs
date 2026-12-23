@@ -77,7 +77,8 @@ assert.match(source, /inchargeCardsCount:`\$\{cardPending\} \/ \$\{cardTotal\} p
 assert.match(source, /inchargeSlipsCount:`\$\{slipPending\} \/ \$\{slipTotal\} pending`/, 'slip queue shows pending over eligible');
 assert.match(source, /inchargeCollectCardsCount:`\$\{collectCardTotal\} \/ \$\{collectCardTotal\} students`/, 'card collection card displays the complete outside-eligibility population');
 assert.match(source, /inchargeActionCount:`\$\{actionCount\} \/ \$\{collectCardTotal\} require action`/, 'action count uses the full collect-back population as denominator');
-const listStart = source.indexOf('function inchargeWorkStudents(');
+assert.match(source, /function selectTodayWork\(category\)\{[\s\S]*?filteredStudents=inchargeWorkStudents\(next\);renderRows\(\{refreshCounts:false,reuseFiltered:true,sortFiltered:true\}\)/, 'clicking a work card renders the exact queue used to calculate its count');
+const listStart = source.indexOf('function workQueueEligible(');
 const listEnd = source.indexOf('\nfunction matchesTodayWork(', listStart);
 const matchStart = listEnd + 1;
 const matchEnd = source.indexOf('\nfunction noPaymentSincePermission(', matchStart);

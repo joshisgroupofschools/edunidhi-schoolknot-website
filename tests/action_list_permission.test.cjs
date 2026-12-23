@@ -53,9 +53,10 @@ assert.equal(context.needsAction({...overdue,due:0}),false,'students inside card
 const actualParseDate = source.match(/function parseDate\(value\)\{[^\n]+\}/)?.[0];
 const actualToIsoDate = source.match(/function toIsoDate\(value\)\{[^\n]+\}/)?.[0];
 const actualEffectiveDate = source.match(/function effectivePermissionDate\(student\)\{[\s\S]*?\n\}/)?.[0];
+const actualWorkQueueEligible = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const actualMatchTodayWork = source.match(/function matchesTodayWork\(student,selected\)\{[^\n]+\}/)?.[0];
 const actualWorkStudents = source.match(/function inchargeWorkStudents\(category,source=allStudents\(\)\)\{[^\n]+\}/)?.[0];
-assert.ok(actualParseDate&&actualToIsoDate&&actualEffectiveDate&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
+assert.ok(actualParseDate&&actualToIsoDate&&actualEffectiveDate&&actualWorkQueueEligible&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
 const listContext = vm.createContext({
   safe: value => String(value ?? ''),
   indiaToday: () => new Date('2026-12-23T12:00:00+05:30'),
@@ -83,7 +84,7 @@ const listContext = vm.createContext({
   specialGroupWorkCategory: () => false,
   todayWorkCategory: () => '',
 });
-vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
+vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; ${actualWorkQueueEligible}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
 const screenshotRows = ['2026-12-30','2026-12-28','2026-12-31','2026-12-23'].map((permissionDate,index)=>({id:`permitted-${index}`,permissionDate,due:42652,tolerance:1000,tier:'STOP'}));
 const expiredRow = {id:'expired',permissionDate:'2026-12-22',due:42652,tolerance:1000,tier:'STOP'};
 for(const row of screenshotRows){
