@@ -36,6 +36,7 @@ assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'ac
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-23'}), false, 'future permission excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'permission through 30 Dec excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-28'}), false, 'permission through 28 Dec excludes a student from the action list');
+assert.equal(context.needsAction({...overdue, expiry: '2026-12-20', permissionDate: '2026-12-30'}), false, 'the saved permission date shown in the table takes priority over a stale derived deadline');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-30', permissionDate: '2026-12-30', permissionHistory: [{permissionDate:'2026-12-20',changedAt:'2026-12-22T11:00:00Z'}]}), false, 'a stale earlier history entry cannot override the current permission date shown to staff');
 assert.equal(context.needsAction({...overdue, noPaymentSincePermission: false}), false, 'payment after permission excludes a resolved follow-up');
 assert.equal(context.needsAction({...overdue, due: 0}), false, 'cleared dues exclude a student from the action list');
