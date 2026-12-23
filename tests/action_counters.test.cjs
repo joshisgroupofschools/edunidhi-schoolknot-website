@@ -36,14 +36,15 @@ const actionPredicateSource = source.match(/function inchargeActionNeeded\(stude
 assert.ok(actionPredicateSource, 'the action-list eligibility predicate exists');
 const latestPermissionSource = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
 const validPermissionSource = source.match(/function hasValidCurrentPermission\(student\)\{[^\n]+\}/)?.[0];
-assert.ok(latestPermissionSource&&validPermissionSource, 'current permission uses the latest saved date or history entry');
+const activePermissionSource = source.match(/function permissionIsActive\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(latestPermissionSource&&validPermissionSource&&activePermissionSource, 'current permission helpers exist');
 const cardPopulationSource = source.match(/function cardToCollectBackEligible\(student\)\{[^\n]+\}/)?.[0];
 const slipPopulationSource = source.match(/function permissionSlipPopulationEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(cardPopulationSource&&slipPopulationSource, 'the card return and complementary slip population predicates exist');
 const actionPredicateContext = vm.createContext({
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
-  effectivePermissionDate: student => student.expiry || '',
+  effectivePermissionDate: student => student.permissionDate || student.expiry || '',
   toIsoDate: value => value instanceof Date ? '2026-12-22' : String(value||''),
   indiaToday: () => new Date('2026-12-22T12:00:00+05:30'),
   noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
@@ -54,7 +55,7 @@ const actionPredicateContext = vm.createContext({
 });
 const slipEligibilitySource = source.match(/function permissionSlipEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(slipEligibilitySource, 'physical slip eligibility predicate exists');
-vm.runInContext(`${latestPermissionSource}; ${validPermissionSource}; ${slipEligibilitySource}; ${actionPredicateSource}; ${cardPopulationSource}; ${slipPopulationSource}; this.actionNeeded=inchargeActionNeeded; this.slipPopulation=permissionSlipPopulationEligible`, actionPredicateContext);
+vm.runInContext(`${latestPermissionSource}; ${validPermissionSource}; ${activePermissionSource}; ${slipEligibilitySource}; ${actionPredicateSource}; ${cardPopulationSource}; ${slipPopulationSource}; this.actionNeeded=inchargeActionNeeded; this.slipPopulation=permissionSlipPopulationEligible`, actionPredicateContext);
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-21',tier:'STOP'}), true, 'expired permission with dues and STOP remains in the action list');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-30',tier:'STOP'}), false, 'a student permitted through 30 Dec is excluded from the action list on 22 Dec');
 assert.equal(actionPredicateContext.actionNeeded({due:1000,expiry:'2026-12-28',tier:'SEND'}), false, 'a student permitted through 28 Dec is excluded from the action list on 22 Dec');
@@ -70,8 +71,8 @@ assert.equal(splitCohort.filter(actionPredicateContext.slipPopulation).length,22
 assert.equal(splitCohort.filter(actionPredicateContext.slipPopulation).length+splitCohort.filter(actionPredicateContext.actionNeeded).length,splitCohort.filter(context.cardToCollectBackEligible).length,'action list and slip populations exactly partition the card-return population');
 assert.match(source, /if\(biometricCardWorkEligible\(student\)\)cardTotal\+\+;if\(permissionSlipPopulationEligible\(student\)\)slipTotal\+\+;if\(cardToCollectBackEligible\(student\)\)collectCardTotal\+\+/, 'slip and action denominators partition the card-return population');
 assert.match(source, /function permissionSlipEligible\(student\)\{return Boolean\(bulkPermissionSlipKey\(student\)&&hasValidCurrentPermission\(student\)\)\|\|paidPermissionWorkEligible\(student\)\|\|Boolean\(permissionNoPaymentWorkKey\(student\)\);\}/, 'pending slip eligibility requires a current bulk permission, paid slip, or current no-payment slip key');
-assert.match(source, /function inchargeActionNeeded\(student\)\{return cardToCollectBackEligible\(student\)&&!permissionSlipPopulationEligible\(student\);\}/, 'Action List is exactly the complement of the independent slip/permission population');
-assert.match(source, /function permissionSlipPopulationEligible\(student\)\{return cardToCollectBackEligible\(student\)&&\(hasValidCurrentPermission\(student\)\|\|permissionSlipEligible\(student\)\);\}/, 'valid current permission and actual slip work define the slip-side population');
+assert.match(source, /function inchargeActionNeeded\(student\)\{return cardToCollectBackEligible\(student\)&&!permissionIsActive\(student\)&&!permissionSlipEligible\(student\);\}/, 'Action List uses the same effective current permission date shown in the student table');
+assert.match(source, /function permissionSlipPopulationEligible\(student\)\{return cardToCollectBackEligible\(student\)&&\(permissionIsActive\(student\)\|\|permissionSlipEligible\(student\)\);\}/, 'the displayed effective permission date and actual slip work define the slip-side population');
 assert.match(source, /inchargeCardsCount:`\$\{cardPending\} \/ \$\{cardTotal\} pending`/, 'card queue shows pending over eligible');
 assert.match(source, /inchargeSlipsCount:`\$\{slipPending\} \/ \$\{slipTotal\} pending`/, 'slip queue shows pending over eligible');
 assert.match(source, /inchargeCollectCardsCount:`\$\{collectCardTotal\} \/ \$\{collectCardTotal\} students`/, 'card collection card displays the complete outside-eligibility population');
