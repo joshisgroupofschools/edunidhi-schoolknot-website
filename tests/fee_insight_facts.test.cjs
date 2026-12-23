@@ -57,8 +57,37 @@ vm.runInContext(`${block('function feeGroupPerformanceFacts(groups){','\nfunctio
 const facts = Array.from(context.items);
 assert.ok(facts.length >= 25, `combined saved group, payment, roster and work data provides at least 25 useful facts (got ${facts.length})`);
 assert.equal(new Set(facts).size, facts.length, 'facts are deduplicated before rotation');
-for (const phrase of ['highest clear-fee rate','oldest unpaid month','Most payments are recorded on Monday','more than 60 days ago','Late payments were about','Cash is the most-used payment method','eligible cards are still waiting','parent messages remain','SEND and']) {
+for (const phrase of ['highest share eligible for cards','oldest unpaid month','Most payments are recorded on Monday','more than 60 days ago','Late payments were about','Cash is the most-used payment method','eligible cards are still waiting','parent messages remain','SEND and']) {
   assert.ok(facts.some(fact=>fact.includes(phrase)), `fact rotation includes the distinct idea: ${phrase}`);
 }
+const concepts = [
+  /of 1745 students are eligible for a card/i,
+  /students are not yet eligible for a card/i,
+  /highest share eligible for cards/i,
+  /lowest share eligible for cards/i,
+  /gap between the highest and lowest card-eligible shares/i,
+  /is the largest group/i,
+  /has the most students eligible for cards/i,
+  /has the most students outside card eligibility/i,
+  /groups are above the combined card-eligible rate/i,
+  /most payments are recorded on monday/i,
+  /more payments arrive from day/i,
+  /has the most recorded payments/i,
+  /most-used payment method/i,
+  /most common late payment/i,
+  /late payments were about/i,
+  /oldest unpaid month/i,
+  /last 7 days/i,
+  /last 30 days/i,
+  /more than 60 days ago/i,
+  /eligible cards are still waiting/i,
+  /students are in the card follow-up list/i,
+  /permission slips still need to be issued/i,
+  /students need a fee follow-up today/i,
+  /parent messages remain/i,
+  /send and .* stop follow-ups/i,
+];
+assert.equal(concepts.length,25,'the fact rotation has 25 named concepts, not 25 group-name variations');
+assert.ok(concepts.every(pattern=>facts.some(fact=>pattern.test(fact))), 'each of the 25 distinct fact concepts is present with the synthetic verified data');
 assert.ok(facts.every(fact=>fact.length<180&&!/cohort|reconciliation|snapshot|payload|revision|cache/i.test(fact)), 'facts are short and avoid backend or analyst language');
 console.log(`Did You Know fact variety checks passed (${facts.length} distinct data-backed facts).`);

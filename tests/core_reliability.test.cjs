@@ -58,9 +58,9 @@ const syntheticGroups = [
   {group:'Sri Gayatri School',students:55,current:21,due:34,percentage:38}
 ];
 const groupFacts = getGroupFacts(syntheticGroups);
-assert.ok(groupFacts.length >= 10, 'seven group summaries provide a useful range of data-derived facts without another API request');
-assert.ok(groupFacts.some(item => item.includes('EUROKIDS has the highest clear-fee rate')), 'group standings use a real highest clear-fee rate');
-assert.ok(groupFacts.some(item => item.includes('589 of 1745 students')), 'overall clear-fee counts use combined student records');
+assert.ok(groupFacts.length >= 9, 'seven group summaries provide a useful range of distinct data-derived facts without another API request');
+assert.ok(groupFacts.some(item => item.includes('EUROKIDS has the highest share eligible for cards')), 'group standings use the actual card-eligible population');
+assert.ok(groupFacts.some(item => item.includes('589 of 1745 students are eligible for a card')), 'overall card-eligible counts use combined student records');
 assert.ok(groupFacts.every(item => !/STOP|message sent|improved by/.test(item)), 'group facts do not reward STOP actions or claim unsupported change');
 
 console.log('Active Pages source reliability regression checks passed.');

@@ -9,7 +9,8 @@ const today = source.match(/function parentMessageToday\(student\)\{[^\n]+\}/)?.
 const sent = source.match(/function parentMessageSentToday\(student\)\{[^\n]+\}/)?.[0];
 const queue = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const count = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
-assert.ok(today && sent && queue && count, 'message queue predicates and count helper exist');
+const task = source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
 const context = vm.createContext({parentMessageTask: student => student.task});
 vm.runInContext(`${today}; ${sent}; ${queue}; ${count}; this.pending=parentMessageToday; this.sentToday=parentMessageSentToday; this.matches=workQueueEligible; this.target=todayMessageTarget`, context);
@@ -31,5 +32,20 @@ assert.match(source, /Messages sent today \(\$\{messageSent\}\).*PARENT_MESSAGES
 assert.ok(source.includes('inchargeGivenCount:`${messageTarget.pending} remaining`'), 'the card count says how many remain');
 assert.ok(source.includes('inchargeGivenShare:`${messageSent} sent today · ${messageTarget.target} due today'), 'the card separately shows how many were sent and the due-today total');
 assert.match(html, /data-work-card="PARENT_MESSAGES_TODAY"/, 'the parent-message card opens the remaining queue');
+
+const taskContext = vm.createContext({
+  toIsoDate: () => '2026-12-23', indiaToday: () => new Date('2026-12-23T12:00:00+05:30'),
+  permissionGivenToday: () => true, permissionGivenTodayMessageKey: () => 'GIVEN|2026-12-23',
+  effectivePermissionDate: () => '', inchargeActionNeeded: () => false,
+  permissionExpiringTomorrowWorkKey: () => '',
+  indiaDateKey: value => value ? String(value).slice(0,10) : '',
+});
+vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
+const oldSentWithoutTimestamp = taskContext.task({permissionGivenTodayMessageKey:'GIVEN|2026-12-23'});
+assert.equal(oldSentWithoutTimestamp.sent, true, 'a saved message key still records that a message was sent');
+assert.equal(oldSentWithoutTimestamp.due, false, 'without a saved send time, an old sent message is not falsely counted as sent today');
+assert.equal(taskContext.task({}).due, true, 'an unsent message remains in today’s actionable queue');
+assert.equal(taskContext.task({permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-23T09:00:00Z'}).due, true, 'a message sent today appears in the completed-today view');
+assert.equal(taskContext.task({permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-22T09:00:00Z'}).due, false, 'a message sent before today does not appear in today’s sent view');
 
 console.log('Parent-message remaining/sent queue partition checks passed.');
