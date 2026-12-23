@@ -4,6 +4,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('app.js', 'utf8');
+const savePermission = source.match(/function savePermissionDate\(student,input\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(savePermission, 'permission save handler exists');
+assert.match(savePermission, /student\.permissionDate=date[\s\S]*?invalidateStudentMetrics\(student\);closePermissionActions\(\);renderRows\(\{refreshCounts:true\}\)/, 'changing a permission immediately recalculates the visible work-list filter');
+assert.match(savePermission, /student\.permissionDate=previousDate[\s\S]*?invalidateStudentMetrics\(student\);renderRows\(\{refreshCounts:true\}\)/, 'a failed permission save restores the filtered list');
 const predicate = source.match(/function inchargeActionNeeded\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(predicate, 'action-list predicate exists');
 const latestPermission = source.match(/function latestRecordedPermissionDate\(student\)\{[^\n]+\}/)?.[0];
@@ -32,6 +36,7 @@ assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'ac
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-23'}), false, 'future permission excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-30'}), false, 'permission through 30 Dec excludes a student from the action list');
 assert.equal(context.needsAction({...overdue, expiry: '2026-12-28'}), false, 'permission through 28 Dec excludes a student from the action list');
+assert.equal(context.needsAction({...overdue, expiry: '2026-12-30', permissionDate: '2026-12-30', permissionHistory: [{permissionDate:'2026-12-20',changedAt:'2026-12-22T11:00:00Z'}]}), false, 'a stale earlier history entry cannot override the current permission date shown to staff');
 assert.equal(context.needsAction({...overdue, noPaymentSincePermission: false}), false, 'payment after permission excludes a resolved follow-up');
 assert.equal(context.needsAction({...overdue, due: 0}), false, 'cleared dues exclude a student from the action list');
 assert.equal(context.needsAction({...overdue, tier: 'PERMISSION_SLIP'}), false, 'non SEND/STOP workflow states are excluded');
