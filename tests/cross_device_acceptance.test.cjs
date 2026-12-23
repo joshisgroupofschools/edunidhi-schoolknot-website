@@ -49,6 +49,22 @@ assertMetricsInvalidated(deviceB.groups['SSC 1-5'][0]);
 change(deviceB, {type: 'actionState', admission: 'TEST-1', state: 'STOP', updatedAt: '2026-12-22T04:04:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].manualActionState, 'STOP');
 
+// The remaining work and parent-message states must also be visible after a
+// second client applies the same server delta.
+const shareWithSecondDevice = item => { change(deviceA, item); change(deviceB, item); };
+shareWithSecondDevice({type:'actionState',admission:'TEST-1',state:'SEND',updatedAt:'2026-12-22T04:05:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].manualActionState,'SEND');
+shareWithSecondDevice({type:'actionState',admission:'TEST-1',state:'CLEAR',updatedAt:'2026-12-22T04:06:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].manualActionState,'CLEAR');
+shareWithSecondDevice({type:'actionState',admission:'TEST-1',state:'STOP',cardStatus:'COLLECTED',updatedAt:'2026-12-22T04:07:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].cardStatus,'COLLECTED','card collection is reflected on the other client');
+shareWithSecondDevice({type:'workIssued',admission:'TEST-1',workType:'PERMISSION',paymentKey:'PAY-2',issuedAt:'2026-12-22T04:08:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].permissionWorkIssuedPaymentKey,'PAY-2','issued slip leaves the pending queue on the other client');
+shareWithSecondDevice({type:'workIssued',admission:'TEST-1',workType:'GIVEN_MESSAGE',paymentKey:'GIVEN|2026-12-22',issuedAt:'2026-12-22T04:09:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].permissionGivenTodayMessageKey,'GIVEN|2026-12-22','parent message sent state reaches the other client');
+shareWithSecondDevice({type:'workCleared',admission:'TEST-1',workType:'GIVEN_MESSAGE',updatedAt:'2026-12-22T04:10:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].permissionGivenTodayMessageKey,'','message undo is reflected on the other client');
+
 // A late response from an earlier fetch generation is rejected before it can
 // replace the newer roster with old balances or permission dates.
 const loader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';

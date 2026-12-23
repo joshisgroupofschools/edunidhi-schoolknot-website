@@ -50,6 +50,7 @@ const base = {
 };
 const recent = {...base, recent15DayPaidAmount:16076};
 const recentMessage = context.api.reminderText(recent);
+assert.equal(recentMessage, 'Dear Parent, our records show a recent fee payment of ₹16,076 for *M. SAI MANINDRA (Class 10)*. ₹30,600 remains pending from October till December. Your permission is extended up to 25/12/2026. Kindly clear the balance by then. Thank you.');
 assert.match(recentMessage, /recent fee payment of ₹16,076/);
 assert.match(recentMessage, /₹30,600 remains pending from October till December/);
 assert.match(recentMessage, /permission is extended up to 25\/12\/2026/);
@@ -59,6 +60,7 @@ assert.doesNotMatch(recentMessage, /₹0\b/);
 // message must never acknowledge it as a current payment or claim ₹0 received.
 const oldPayment = {...base, ledger:[{date:'2026-11-11',paymentTimestampMs:Date.parse('2026-11-11T12:00:00Z'),amount:16076,currentAcademicYear:true}]};
 const oldMessage = context.api.reminderText(oldPayment);
+assert.equal(oldMessage, 'Dear Parent, your fee payment permission for *M. SAI MANINDRA (Class 10)* is extended up to 25/12/2026. ₹30,600 remains pending from October till December. Kindly clear the balance by the permitted date. Thank you.');
 assert.doesNotMatch(oldMessage, /received|payment of ₹16,076|₹0\b/i);
 assert.match(oldMessage, /permission.*extended up to 25\/12\/2026/);
 assert.match(oldMessage, /₹30,600 remains pending from October till December/);
@@ -68,10 +70,12 @@ assert.doesNotMatch(noPaymentMessage, /received|partial payment|₹0\b/i);
 assert.match(noPaymentMessage, /extended up to 25\/12\/2026/);
 
 const expiredMessage = context.api.reminderText({...base, task:{category:'EXPIRED'}, expiry:'2026-12-22', active:false});
+assert.equal(expiredMessage, 'Dear Parent, the fee payment date recorded for *M. SAI MANINDRA (Class 10)* was 22/12/2026 and has passed. ₹30,600 remains pending from October till December. Kindly clear the balance as soon as possible. Thank you.');
 assert.match(expiredMessage, /payment date recorded.*22\/12\/2026 and has passed/);
 assert.doesNotMatch(expiredMessage, /received|permission is extended/i);
 
 const tomorrowMessage = context.api.reminderText({...base, task:{category:'EXPIRING_TOMORROW'}, expiry:'2026-12-24'});
+assert.equal(tomorrowMessage, 'Dear Parent, fee payment permission for *M. SAI MANINDRA (Class 10)* expires tomorrow, 24/12/2026. ₹30,600 remains pending from October till December. Kindly clear the balance by the permitted date. Thank you.');
 assert.match(tomorrowMessage, /permission.*expires tomorrow/);
 assert.match(tomorrowMessage, /₹30,600 remains pending/);
 

@@ -98,6 +98,38 @@ assert.equal(collectedCards.length,students.filter(collectBack).length,'collect-
 assert.equal(actionQueue.length,students.filter(actionList).length,'Action List count equals the production click-through predicate');
 for (const queue of [cardQueue,slipQueue,collectedCards,actionQueue]) assert.equal(new Set(queue.map(student=>student.admission)).size,queue.length,'each queue has no repeated admission number');
 
+// Transition fixtures prove membership and counters react to each new state,
+// rather than only proving that a static set is internally consistent.
+const membership = (student, category) => context.workQueueEligible(student, category);
+const populationCounts = student => ({
+  cards: Number(membership(student,'BIOMETRIC_TO_ISSUE')),
+  collect: Number(membership(student,'COLLECT_BACK_CARD')),
+  slips: Number(membership(student,'PERMISSION_TO_ISSUE_PAID')),
+  action: Number(membership(student,'TODAY_ACTION_LIST')),
+});
+const transitionStudent = {admission:'TRANSITION-1',due:1500,tolerance:1000,currentPermission:false,activePermission:false,paidSlip:false,paymentKey:'PAY-T1',permissionWorkIssuedPaymentKey:'',cardStatus:'',cardWorkIssuedPaymentKey:'',action:''};
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:0,action:1});
+transitionStudent.currentPermission = true;
+transitionStudent.activePermission = true;
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:0,action:0}, 'a newly valid permission moves the student out of Action List into protected work');
+transitionStudent.due = 500;
+assert.deepEqual(populationCounts(transitionStudent), {cards:1,collect:0,slips:0,action:0}, 'a payment under the limit removes collect-back and makes the card eligible');
+transitionStudent.cardStatus = 'ISSUED';
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:0,slips:0,action:0}, 'issuing an eligible card removes it from the pending issue queue');
+transitionStudent.due = 1500;
+transitionStudent.cardStatus = '';
+transitionStudent.paidSlip = true;
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:1,action:0});
+transitionStudent.permissionWorkIssuedPaymentKey = 'PAY-T1';
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:0,action:0}, 'issuing a slip removes only its pending issue count');
+transitionStudent.paidSlip = false;
+transitionStudent.activePermission = false;
+transitionStudent.currentPermission = false;
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:0,action:1}, 'permission expiry moves the student to Action List');
+transitionStudent.activePermission = true;
+transitionStudent.currentPermission = true;
+assert.deepEqual(populationCounts(transitionStudent), {cards:0,collect:1,slips:0,action:0}, 'a newer permission immediately removes the student from Action List');
+
 assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000}),true,'exact tolerance is eligible');
 assert.equal(context.biometricCardToIssue({due:1001,tolerance:1000}),false,'one rupee above tolerance is not eligible');
 assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000,cardStatus:'ISSUED'}),false,'issued status removes the card from pending issue');
