@@ -18,6 +18,7 @@ assert.match(html, /selectTodayWork\(this\.dataset\.category\)/, 'the priority b
 assert.match(html, /PARENT MESSAGES TODAY/, 'the daily message queue states what its count means');
 assert.match(html, /Did you know\?/, 'the collection insight is available outside the login overlay');
 assert.match(html, /@media\(max-width:1024px\)[\s\S]*?#studentRows>tr\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, 'student rows become readable cards at mobile widths');
+assert.match(html, /\.pin-card\{width:calc\(100vw - 32px\);max-width:440px;min-width:0;/, 'the passcode card is constrained to the actual phone viewport');
 
 const freshnessSource = ['function lastVerifiedDataTimestamp', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
   .map(name => source.slice(source.indexOf(name), source.indexOf('\n', source.indexOf(name))))

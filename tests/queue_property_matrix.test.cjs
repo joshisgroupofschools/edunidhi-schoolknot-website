@@ -1,0 +1,106 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('app.js', 'utf8');
+const names = [
+  'cardAlreadyIssued','biometricCardWorkEligible','biometricCardToIssue','permissionSlipEligible',
+  'permissionToIssueToday','permissionSlipPopulationEligible','inchargeActionNeeded',
+  'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork',
+];
+const definitions = names.map(name => {
+  const match = source.match(new RegExp(`function ${name}\\([^\\n]+`));
+  assert.ok(match, `production function ${name} exists`);
+  return match[0];
+}).join('\n');
+const context = vm.createContext({
+  pastDueTotal: student => student.due,
+  studentToleranceFor: student => student.tolerance,
+  bulkPermissionSlipKey: student => student.bulkKey || '',
+  hasValidCurrentPermission: student => Boolean(student.currentPermission),
+  paidPermissionWorkEligible: student => Boolean(student.paidSlip),
+  permissionNoPaymentWorkKey: student => student.noPaymentSlipKey || '',
+  currentYearPaymentWorkKey: student => student.paymentKey || '',
+  permissionIsActive: student => Boolean(student.activePermission),
+  slipExpiredToCollect: student => Boolean(student.expiredSlip && !student.slipCollected),
+  parentMessageToday: student => Boolean(student.messagePending),
+  parentMessageSentToday: student => Boolean(student.messageSentToday),
+  permissionGivenTodayToMessage: student => Boolean(student.givenMessagePending),
+  todayWorkCategory: student => student.todayCategory || '',
+  specialGroupWorkCategory: () => false,
+  isInChargeLogin: () => true,
+  currentAccessGroup: () => 'Test',
+  studentMatchesAccessGroup: () => true,
+});
+vm.runInContext(definitions, context);
+
+const dueStates = [0, 999, 1000, 1001, 50000];
+const cardStates = [
+  {name:'never issued',cardStatus:''},
+  {name:'issued',cardStatus:'ISSUED'},
+  {name:'collected',cardStatus:'COLLECTED'},
+  {name:'issued then collected',cardStatus:'COLLECTED',cardWorkIssuedPaymentKey:'old'},
+  {name:'stale historical issue',cardWorkIssuedPaymentKey:'old'},
+];
+const permissionStates = [
+  {name:'none'},
+  {name:'valid today',activePermission:true,currentPermission:true},
+  {name:'expires today',activePermission:true,currentPermission:true},
+  {name:'expires tomorrow',activePermission:true,currentPermission:true},
+  {name:'expired yesterday'},
+  {name:'expired long ago'},
+  {name:'old expired plus newer valid',activePermission:true,currentPermission:true},
+  {name:'multiple history with current valid',activePermission:true,currentPermission:true},
+  {name:'malformed or missing date'},
+];
+const paymentStates = [
+  {name:'none'},
+  {name:'today',paymentKey:'today'},
+  {name:'after permission',paymentKey:'after-permission'},
+  {name:'partial',paymentKey:'partial',paidSlip:true},
+  {name:'full',paymentKey:'full',paidSlip:true},
+  {name:'moves under tolerance',paymentKey:'clearing',paidSlip:true},
+];
+const actionStates = ['', 'SEND', 'STOP', 'cleared', 'historical SEND'];
+
+let id = 0;
+const students = [];
+for (const due of dueStates) for (const card of cardStates) for (const permission of permissionStates) for (const payment of paymentStates) for (const action of actionStates) {
+  const student = {
+    id:`state-${++id}`,admission:`A-${id}`,due,tolerance:1000,
+    ...card,...permission,...payment,action,
+    cardWorkIssuedPaymentKey:card.cardWorkIssuedPaymentKey || '',
+    permissionWorkIssuedPaymentKey:'',
+  };
+  student.bulkKey = student.currentPermission ? `bulk-${id}` : '';
+  students.push(student);
+}
+
+const cardEligible = student => context.biometricCardWorkEligible(student);
+const collectBack = student => context.cardToCollectBackEligible(student);
+const slipPopulation = student => context.permissionSlipPopulationEligible(student);
+const actionList = student => context.inchargeActionNeeded(student);
+const cardQueue = students.filter(student => context.workQueueEligible(student,'BIOMETRIC_TO_ISSUE'));
+const slipQueue = students.filter(student => context.workQueueEligible(student,'PERMISSION_TO_ISSUE_PAID'));
+const collectedCards = students.filter(student => context.workQueueEligible(student,'COLLECT_BACK_CARD'));
+const actionQueue = students.filter(student => context.workQueueEligible(student,'TODAY_ACTION_LIST'));
+
+for (const student of students) {
+  assert.notEqual(cardEligible(student), collectBack(student), `card populations partition ${student.id}`);
+  assert.equal(slipPopulation(student) || actionList(student), collectBack(student), `slips plus Action List cover collect-back for ${student.id}`);
+  assert.equal(slipPopulation(student) && actionList(student), false, `slips and Action List do not overlap for ${student.id}`);
+  assert.equal(Boolean(student.activePermission && actionList(student)), false, `valid permission excludes Action List for ${student.id}`);
+}
+assert.equal(cardQueue.length,students.filter(student=>context.biometricCardToIssue(student)).length,'card pending count equals the production click-through predicate');
+assert.equal(slipQueue.length,students.filter(student=>context.permissionToIssueToday(student)).length,'slip pending count equals the production click-through predicate');
+assert.equal(collectedCards.length,students.filter(collectBack).length,'collect-back count equals the production click-through predicate');
+assert.equal(actionQueue.length,students.filter(actionList).length,'Action List count equals the production click-through predicate');
+for (const queue of [cardQueue,slipQueue,collectedCards,actionQueue]) assert.equal(new Set(queue.map(student=>student.admission)).size,queue.length,'each queue has no repeated admission number');
+
+assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000}),true,'exact tolerance is eligible');
+assert.equal(context.biometricCardToIssue({due:1001,tolerance:1000}),false,'one rupee above tolerance is not eligible');
+assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000,cardStatus:'ISSUED'}),false,'issued status removes the card from pending issue');
+assert.equal(context.biometricCardToIssue({due:1000,tolerance:1000,cardStatus:'COLLECTED'}),true,'collected status permits a new card issue when eligible');
+
+console.log(`Queue property matrix passed: ${students.length} production-predicate combinations; all partition, count, no-overlap, and unique-row checks hold.`);

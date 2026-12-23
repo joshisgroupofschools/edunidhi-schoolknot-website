@@ -6,11 +6,22 @@ const source = fs.readFileSync('app.js', 'utf8');
 const start = source.indexOf('function applyWorkflowChangesToDashboard(');
 const end = source.indexOf('\nfunction renderPin(', start);
 assert.ok(start >= 0 && end > start, 'the client workflow-delta applier is present');
-const context = vm.createContext({invalidateStudentMetrics() {}});
-vm.runInContext(source.slice(start, end), context);
+const context = vm.createContext({
+  pastDueTotalCache:new WeakMap(), automaticPermissionDateCache:new WeakMap(),
+  studentTierCache:new WeakMap(), studentDueStatusCache:new WeakMap(), permissionRecordsCache:new WeakMap(),
+});
+const invalidation = source.match(/function invalidateStudentMetrics\(student\)\{[^\n]+\}/)?.[0] || '';
+assert.ok(invalidation, 'student-derived metrics have one production invalidation function');
+vm.runInContext(`${invalidation}\n${source.slice(start, end)}`, context);
 const makeDevice = () => ({groups: {'SSC 1-5': [{admission: 'TEST-1', permissionDate: '2026-12-15', permissionDateSource: 'MANUAL', permissionHistory: [], manualActionState: 'STOP'}]}});
 const deviceA = makeDevice();
 const deviceB = makeDevice();
+const primeMetrics = student => {
+  for (const name of ['pastDueTotalCache','automaticPermissionDateCache','studentTierCache','studentDueStatusCache','permissionRecordsCache']) context[name].set(student, 'old');
+};
+const assertMetricsInvalidated = student => {
+  for (const name of ['pastDueTotalCache','automaticPermissionDateCache','studentTierCache','studentDueStatusCache','permissionRecordsCache']) assert.equal(context[name].has(student), false, `${name} must be invalidated after a workflow update`);
+};
 const change = (device, item) => context.applyWorkflowChangesToDashboard(device, [item]);
 
 // Device A's confirmed permission extension is replayed to Device B from the
@@ -26,11 +37,15 @@ assert.equal(deviceB.groups['SSC 1-5'][0].permissionHistory.length, 1, 'the remo
 change(deviceB, {type: 'actionState', admission: 'TEST-1', state: 'SEND', updatedAt: '2026-12-22T04:01:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].manualActionState, 'SEND');
 change(deviceA, {type: 'workIssued', admission: 'TEST-1', workType: 'CARD', paymentKey: 'PAY-1', cardStatus: 'ISSUED', issuedAt: '2026-12-22T04:02:00Z'});
+primeMetrics(deviceB.groups['SSC 1-5'][0]);
 change(deviceB, {type: 'workIssued', admission: 'TEST-1', workType: 'CARD', paymentKey: 'PAY-1', cardStatus: 'ISSUED', issuedAt: '2026-12-22T04:02:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].cardWorkIssuedPaymentKey, 'PAY-1');
+assertMetricsInvalidated(deviceB.groups['SSC 1-5'][0]);
+primeMetrics(deviceB.groups['SSC 1-5'][0]);
 change(deviceB, {type: 'workCleared', admission: 'TEST-1', workType: 'CARD', updatedAt: '2026-12-22T04:03:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].cardWorkIssuedPaymentKey, '');
 assert.equal(deviceB.groups['SSC 1-5'][0].cardStatus, '');
+assertMetricsInvalidated(deviceB.groups['SSC 1-5'][0]);
 change(deviceB, {type: 'actionState', admission: 'TEST-1', state: 'STOP', updatedAt: '2026-12-22T04:04:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].manualActionState, 'STOP');
 

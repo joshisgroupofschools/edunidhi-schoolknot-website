@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-23-r251-permission-messages-facts';
+const APP_BUILD='2026-12-23-r252-stale-request-guards';
 let inchargeStatsFromCache=false,inchargeStatsSavedAt=0;
 let data=null,pollTimer=null,authTimer=null,sessionTimer=null,backgroundRefreshTimer=null,backgroundRefreshInFlight=false,backgroundRefreshFailures=0,warmConnectionTimer=null,warmConnectionInFlight=false,searchRenderTimer=null,sessionToken='',pinDigits='',authChallenge='',callbackNumber=0,pollInFlight=false,dataRequestGeneration=0,pendingLoginGroup='',filtersApplied=false,loginSubmitting=false,paymentAnalyticsSelectedGroups=[],paymentAnalyticsRequest=0,paymentAnalyticsSelectedMonths=[],paymentAnalyticsDraftMonths=null,selectedWorkMonth='',inchargeGroupProgress=null,inchargeProgressLoading=false,loginStatsPreviewActive=false,loginStatsDashboardReady=false,loginStatsLoaded=false,loginStatsPaymentCheckDone=false,loginStatsAwaitingDashboard=false,loginStatsStartedAt=0,loginStatsTimer=null,loginFactRotationTimer=null,loginFactRotationIndex=0,loginFactRotationActive=false,loginPaymentInsights=null,loginPaymentInsightsLoading=false,loginPaymentInsightsGroup='',loginPaymentDeltaInFlight=false,loginPaymentDeltaStarted=false,dashboardVersionVerificationAfterPayment=false,loginPaymentDeltaWarning='',loginPaymentDeltaTimer=null,loginPaymentDeltaBusyRetries=0,loginRefreshInProgress=false,loginRefreshVerified=false,loginRefreshStartedAt=0,loginRefreshTimer=null,loginBootstrapRefreshAttempted=false,activeLedgerAdmission='';
 let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardRetryCount=0,staleDashboardRetryTimer=null;
@@ -147,19 +147,19 @@ async function reconcileDashboardWorkflowChanges(dashboard,baseRevision,targetRe
   return appliedRevision;
 }
 
-async function fetchDashboardData({force=false}={}){
+async function fetchDashboardData({force=false,generation=dataRequestGeneration}={}){
   // A stale local copy must always re-read the server dashboard, even when its
   // lightweight revision matches. Otherwise a successful payment check with no
   // new receipts could leave this tab read-only forever.
   if(!force&&data?.dashboardRevision&&!data?.dashboardStale){
-    let version=null;try{version=await callApi('dashboardVersion');}catch(error){console.warn(`[Edunidhi ${APP_BUILD}] dashboard version check failed; trying the saved roster endpoint`,error);}
+    let version=null;try{version=await callApi('dashboardVersion');}catch(error){console.warn(`[Edunidhi ${APP_BUILD}] dashboard version check failed; trying the saved roster endpoint`,error);}if(generation!==dataRequestGeneration)return {ok:false,stale:true};
     if(version?.ok&&version.data?.revision){
       const targetWorkflowRevision=Number(version.data.workflowRevision||0),localWorkflowRevision=Number(data.workflowRevision||0);
       let appliedWorkflowChanges=false;
       if(targetWorkflowRevision>localWorkflowRevision){
-        const delta=await callApi('workflowChanges',{since:String(localWorkflowRevision)});
+        const delta=await callApi('workflowChanges',{since:String(localWorkflowRevision)});if(generation!==dataRequestGeneration)return {ok:false,stale:true};
         if(delta?.ok&&delta.data){
-          if(delta.data.reset)return fetchDashboardData({force:true});
+          if(delta.data.reset)return fetchDashboardData({force:true,generation});
           const changes=delta.data.changes||[];applyWorkflowChangesToDashboard(data,changes);appliedWorkflowChanges=true;
           data.workflowRevision=Number(delta.data.to??targetWorkflowRevision);
         }
@@ -172,9 +172,9 @@ async function fetchDashboardData({force=false}={}){
       if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
-  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0,plain.latestWorkflowRevision);}return plain;};
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(generation!==dataRequestGeneration)return {ok:false,stale:true};if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,plain.workflowRevision??plain.data?.workflowRevision??0,plain.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};}return plain;};
   let result;
-  try{result=await callApi('dashboard');}catch(error){try{return await loadPlainDashboard();}catch(ignored){throw error;}}
+  try{result=await callApi('dashboard');}catch(error){if(generation!==dataRequestGeneration)return {ok:false,stale:true};try{return await loadPlainDashboard();}catch(ignored){throw error;}}if(generation!==dataRequestGeneration)return {ok:false,stale:true};
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
     try{
       if(typeof DecompressionStream==='undefined')return await loadPlainDashboard();
@@ -184,7 +184,7 @@ async function fetchDashboardData({force=false}={}){
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0,result.latestWorkflowRevision);
+      const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,result.workflowRevision??dashboard.workflowRevision??0,result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(String(error?.message||'').includes('does not match this passcode')||String(error?.message||'').toLowerCase().includes('session expired'))throw error;return await loadPlainDashboard();}
   }
@@ -206,7 +206,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
       else if(change.workType==='SLIP_COLLECTED')student.slipCollectedKey=change.paymentKey;
       else if(change.workType==='SLIP_MESSAGE'){student.slipCollectedMessageKey=change.paymentKey;student.slipCollectedMessageSentAt=change.issuedAt||'';}
       else if(change.workType==='PERMISSION_MESSAGE')student.permissionSlipMessageKey=change.paymentKey;
-      else student.permissionWorkIssuedPaymentKey=change.paymentKey;return;
+      else student.permissionWorkIssuedPaymentKey=change.paymentKey;invalidateStudentMetrics(student);return;
     }
     if(change?.type==='workCleared'){
       if(change.workType==='CARD'){student.cardWorkIssuedPaymentKey='';student.cardStatus='';student.cardStatusUpdatedAt=change.updatedAt||'';student.manualActionState='STOP';}
@@ -215,7 +215,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
       else if(change.workType==='SLIP_COLLECTED')student.slipCollectedKey='';
       else if(change.workType==='SLIP_MESSAGE'){student.slipCollectedMessageKey='';student.slipCollectedMessageSentAt='';}
       else if(change.workType==='PERMISSION_MESSAGE')student.permissionSlipMessageKey='';
-      else student.permissionWorkIssuedPaymentKey='';return;
+      else student.permissionWorkIssuedPaymentKey='';invalidateStudentMetrics(student);return;
     }
     if(change?.type!=='permission')return;
     const date=String(change.permissionDate||''),previousDate=String(change.previousDate||''),previousSource=String(student.permissionDateSource||'').toUpperCase(),source=String(change.source||'MANUAL').toUpperCase();
@@ -300,7 +300,7 @@ function scheduleSessionLock(expiresAt){
 }
 
 function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
-  fetchDashboardData({force}).then(result=>{
+  fetchDashboardData({force,generation}).then(result=>{
     if(generation!==dataRequestGeneration)return;
     if(!result.ok)throw new Error(result.error||'Could not read saved dues.');
     const recoveringStaleDashboard=staleDashboardRetryCount>0;
@@ -388,7 +388,7 @@ function feeGroupPerformanceFacts(groups){
 function feeOperationalFacts(){const work=currentWorkCounts;if(!work)return[];const facts=[];if(work.cardPending)facts.push(`${work.cardPending} eligible cards are still waiting to be issued.`);if(work.collectCardPending)facts.push(`${work.collectCardPending} students are in the card follow-up list.`);if(work.slipPending)facts.push(`${work.slipPending} permission slips still need to be issued.`);if(work.actionCount)facts.push(`${work.actionCount} students need a fee follow-up today.`);if(work.messagesPending||work.messagesSent)facts.push(`${work.messagesPending} parent messages remain; ${work.messagesSent} are marked sent today.`);if(work.sendCount||work.stopCount)facts.push(`${work.sendCount} SEND and ${work.stopCount} STOP follow-ups are waiting.`);return facts;}
 function feeRosterFacts(){const allowed=isInChargeLogin()?(currentAccessGroups()||[currentAccessGroup()]):(()=>{const group=document.getElementById('groupFilter')?.value||'All';return group==='All'?null:[group];})(),students=allowed?allowed.flatMap(group=>Array.isArray(data?.groups?.[group])?data.groups[group]:[]):allStudents();if(!students.length)return[];const facts=[],oldestCounts=new Map(),weekdays=new Map(),now=Date.now(),recent7=new Set(),recent30=new Set();let noReceipt=0,oldDue=0;for(const student of students){const months=pastDueMonthAmounts(student),oldest=MONTH_ORDER.find(month=>Number(months[month]||0)>0);if(oldest)oldestCounts.set(oldest,(oldestCounts.get(oldest)||0)+1);if(studentComponents(student).some(item=>Number(item.dueTillDateAmount||0)>0&&parseDate(item.dueDate)?.getTime()<=now-60*86400000))oldDue++;const payment=latestPayment(student),date=parseDate(payment?.date);if(!date){noReceipt++;continue;}const day=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long'}).format(date);weekdays.set(day,(weekdays.get(day)||0)+1);const timestamp=Number(payment?.paymentTimestampMs)||date.getTime();if(timestamp<=now&&timestamp>=now-7*86400000)recent7.add(student);if(timestamp<=now&&timestamp>=now-30*86400000)recent30.add(student);}const mostCommonMonth=[...oldestCounts].sort((a,b)=>b[1]-a[1]||MONTH_ORDER.indexOf(a[0])-MONTH_ORDER.indexOf(b[0]))[0];if(mostCommonMonth)facts.push(`${mostCommonMonth[0][0]+mostCommonMonth[0].slice(1).toLowerCase()} is the oldest month with fees due for ${mostCommonMonth[1]} students.`);const weekday=[...weekdays].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];if(weekday)facts.push(`Students' latest payments most often fall on ${weekday[0]} (${weekday[1]} students).`);if(recent7.size)facts.push(`${recent7.size} students have a payment recorded in the last 7 days.`);if(recent30.size)facts.push(`${recent30.size} students have a payment recorded in the last 30 days.`);if(noReceipt)facts.push(`${noReceipt} students have no payment receipt on this list.`);if(oldDue)facts.push(`${oldDue} students have fees due from more than 60 days ago.`);return facts;}
 function feeInsightItems(){const paymentFacts=paymentInsightFacts(),rosterFacts=feeRosterFacts().filter(fact=>!paymentFacts.length||!(/latest payments most often|no payment receipt/.test(fact)));return [...new Set(feeGroupPerformanceFacts(feeInsightGroups()).slice(0,9).concat(paymentFacts,rosterFacts,feeOperationalFacts()))].slice(0,25);}
-function renderFeeInsightPanel(grid,title){if(!grid)return;const items=loginFactItemsCache||(loginFactItemsCache=feeInsightItems());loginFactRotationIndex=items.length?loginFactRotationIndex%items.length:0;grid.replaceChildren();if(title)title.hidden=!items.length;const card=document.createElement('div');card.className='incharge-update-stat fee-insight-card';const headline=document.createElement('strong');headline.textContent=items[loginFactRotationIndex]||'Loading saved fee figures?';card.append(headline);if(items.length>1){const position=document.createElement('small');position.className='fee-insight-position';position.textContent=`${loginFactRotationIndex+1} of ${items.length}`;card.append(position);}if(inchargeStatsFromCache){const note=document.createElement('small');note.textContent=`Saved group figures from ${inchargeStatsSavedAt?indiaDateTime(inchargeStatsSavedAt):'your last visit'}.`;card.append(note);}grid.append(card);}
+function renderFeeInsightPanel(grid,title){if(!grid)return;const items=loginFactItemsCache||(loginFactItemsCache=feeInsightItems());loginFactRotationIndex=items.length?loginFactRotationIndex%items.length:0;grid.replaceChildren();if(title)title.hidden=!items.length;if(!items.length)return;const card=document.createElement('div');card.className='incharge-update-stat fee-insight-card';const headline=document.createElement('strong');headline.textContent=items[loginFactRotationIndex];card.append(headline);if(items.length>1){const position=document.createElement('small');position.className='fee-insight-position';position.textContent=`${loginFactRotationIndex+1} of ${items.length}`;card.append(position);}if(inchargeStatsFromCache){const note=document.createElement('small');note.textContent=`Saved group figures from ${inchargeStatsSavedAt?indiaDateTime(inchargeStatsSavedAt):'your last visit'}.`;card.append(note);}grid.append(card);}
 function renderUpdateMotivationStats(){const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');renderFeeInsightPanel(grid,title);}
 function loginPreviewFacts(){return []}
 function startInchargeFactRotation(){if(loginFactRotationTimer)return;loginFactRotationActive=true;renderUpdateMotivationStats();loginFactRotationTimer=setInterval(()=>{if(!loginFactRotationActive)return;const items=loginFactItemsCache||(loginFactItemsCache=feeInsightItems());if(items.length<2)return;loginFactRotationIndex=(loginFactRotationIndex+1)%items.length;renderUpdateMotivationStats();if(loginStatsPreviewActive)renderLoginPreviewStat();},5000);}
@@ -514,7 +514,7 @@ function changeInchargeMonth(value){const index=Math.max(0,Math.min(11,Number(va
 const UNSCHEDULED_MONTH='UNSCHEDULED';
 const MONTH_LABELS={JUN:'JUNE',JUL:'JULY',AUG:'AUGUST',SEP:'SEPTEMBER',SEPT:'SEPTEMBER',OCT:'OCTOBER',NOV:'NOVEMBER',DEC:'DECEMBER',JAN:'JANUARY',FEB:'FEBRUARY',MAR:'MARCH',APR:'APRIL'};
 function componentMonth(label){const value=safe(label).trim().toUpperCase();if(MONTH_ORDER.includes(value))return value;return MONTH_LABELS[value]||'';}
-function parseDate(value){const text=safe(value).trim();if(!text)return null;let match=text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(match)return new Date(Number(match[1]),Number(match[2])-1,Number(match[3]),12);match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),12);const parsed=new Date(text);return Number.isNaN(parsed.getTime())?null:parsed;}
+function parseDate(value){const text=safe(value).trim();if(!text)return null;const strictDate=(year,month,day)=>{const date=new Date(year,month-1,day,12);return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day?date:null;};let match=text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(match)return strictDate(Number(match[1]),Number(match[2]),Number(match[3]));match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(match)return strictDate(Number(match[3]),Number(match[2]),Number(match[1]));const parsed=new Date(text);return Number.isNaN(parsed.getTime())?null:parsed;}
 function monthFromDate(value){const date=parseDate(value);return date?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][date.getMonth()]:componentMonth(value);}
 function dueMonth(item){const scheduled=monthFromDate(item.dueDate||item.due_date||item.dueMonth||item.due_month);if(scheduled)return scheduled;const text=safe(item.label||item.installment).toUpperCase(),matches=text.match(/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g);return matches?.length?componentMonth(matches[matches.length-1]):componentMonth(text)||UNSCHEDULED_MONTH;}
 function displayGroup(value){const name=safe(value).replace(/[\u2013\u2014]/g,'-').trim();return name.toUpperCase().startsWith('CBSE')?'CBSE 1-10':name;}
@@ -955,7 +955,7 @@ function reminderText(student){
   const dateText=expiry?`${String(expiry.getDate()).padStart(2,'0')}/${String(expiry.getMonth()+1).padStart(2,'0')}/${expiry.getFullYear()}`:'';
   const messageTask=parentMessageTask(student);
   if((selectedWork==='PARENT_MESSAGES_TODAY'||selectedWork==='TODAY_ACTION_LIST')&&messageTask){
-    if(messageTask.category==='GIVEN_TODAY'){const paidAmount=recentWorkPaidAmount(student);if(paidAmount>0)return `Dear Parent, our records show a recent fee payment of ${money(paidAmount)} for ${who}. ${amount} remains pending from ${pendingRange}. Fee payment permission has been given until ${dateText}. Kindly clear the balance by then. Thank you.`;return `Dear Parent, fee payment permission has been given for ${who} until ${dateText}. ${amount} remains pending from ${pendingRange}. Kindly clear the balance by the permitted date. Thank you.`;}
+    if(messageTask.category==='GIVEN_TODAY'){const paidAmount=recentWorkPaidAmount(student);if(paidAmount>0)return `Dear Parent, our records show a recent fee payment of ${money(paidAmount)} for ${who}. ${amount} remains pending from ${pendingRange}. Your permission is extended up to ${dateText}. Kindly clear the balance by then. Thank you.`;return `Dear Parent, your fee payment permission for ${who} is extended up to ${dateText}. ${amount} remains pending from ${pendingRange}. Kindly clear the balance by the permitted date. Thank you.`;}
     if(messageTask.category==='EXPIRED')return `Dear Parent, the fee payment date recorded for ${who} was ${dateText} and has passed. ${amount} remains pending from ${pendingRange}. Kindly clear the balance as soon as possible. Thank you.`;
     if(messageTask.category==='EXPIRING_TOMORROW')return `Dear Parent, fee payment permission for ${who} expires tomorrow, ${dateText}. ${amount} remains pending from ${pendingRange}. Kindly clear the balance by the permitted date. Thank you.`;
   }
