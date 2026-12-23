@@ -9,7 +9,7 @@ const end = source.indexOf('\nfunction applyWorkflowChangesToDashboard(', start)
 assert.ok(start >= 0 && end > start, 'production dashboard loader exists');
 const definition = source.slice(start, end);
 
-let resolveVersion;
+let resolveVersion,resolveChanges;
 let workflowCalls = 0;
 const student = {admission:'A-1',manualActionState:'STOP'};
 const context = vm.createContext({
@@ -17,7 +17,7 @@ const context = vm.createContext({
   data:{dashboardRevision:'same:g1',dashboardStale:false,workflowRevision:0,groups:{'SSC 1-5':[student]}},
   callApi(method){
     if(method==='dashboardVersion')return new Promise(resolve=>{resolveVersion=resolve;});
-    if(method==='workflowChanges'){workflowCalls++;return Promise.resolve({ok:true,data:{from:0,to:1,changes:[{admission:'A-1',state:'SEND',updatedAt:'2026-12-23T10:00:00Z',type:'actionState'}]}});}
+    if(method==='workflowChanges'){workflowCalls++;return new Promise(resolve=>{resolveChanges=resolve;});}
     throw Error(`Unexpected request: ${method}`);
   },
   dashboardSnapshotChanged:()=>false,
@@ -38,5 +38,15 @@ vm.runInContext(definition+'\nthis.fetch=fetchDashboardData',context);
   assert.equal(workflowCalls,0,'the old response never starts a workflow delta request');
   assert.equal(student.manualActionState,'STOP','the old response cannot mutate a newer shared roster');
 
-  console.log('Dashboard request generation guard rejected an obsolete response before shared-state mutation.');
+  const oldDeltaRequest=context.fetch({generation:2});
+  resolveVersion({ok:true,data:{revision:'same:g2',workflowRevision:1}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(workflowCalls,1,'the current request can proceed to fetch its workflow changes');
+  context.dataRequestGeneration=3;
+  resolveChanges({ok:true,data:{from:0,to:1,changes:[{admission:'A-1',state:'SEND',updatedAt:'2026-12-23T10:00:00Z',type:'actionState'}]}});
+  const deltaResult=await oldDeltaRequest;
+  assert.equal(deltaResult.stale,true,'a request invalidated during its workflow delta returns stale');
+  assert.equal(student.manualActionState,'STOP','a delayed older permission/action delta cannot overwrite newer local state');
+
+  console.log('Dashboard generation guards rejected obsolete version and workflow responses before shared-state mutation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
