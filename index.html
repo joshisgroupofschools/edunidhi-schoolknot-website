@@ -843,6 +843,38 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #statusPill{min-height:34px;padding:5px 8px;}
     body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   }
+</style>
+<style id="phase3-mobile-operational-polish">
+  /* Use colour and spacing to distinguish the live freshness state clearly. */
+  body.incharge-mode #inchargeSimpleNotice.is-current:not(:empty){color:#126348;background:#effaf5;border-color:#9bd9bd;font-weight:650}
+  body.incharge-mode #inchargeSimpleNotice.is-current:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#00a36c}
+  body.incharge-mode .incharge-work-card:focus-visible{outline:3px solid #3984e8;outline-offset:2px}
+  body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions button:focus-visible{outline:3px solid #3984e8;outline-offset:1px;z-index:1}
+  @media(max-width:760px){
+    body.incharge-mode .incharge-work-grid{gap:8px}
+    body.incharge-mode .incharge-work-card{min-height:82px;padding:10px 34px 10px 10px;gap:4px}
+    body.incharge-mode .incharge-work-card strong{font-size:clamp(9px,2.7vw,11px);line-height:1.25;overflow-wrap:anywhere}
+    body.incharge-mode .incharge-work-card span{font-size:clamp(13px,3.8vw,16px);line-height:1.2;overflow-wrap:anywhere}
+    body.incharge-mode .incharge-work-card small{font-size:clamp(9px,2.5vw,10px);line-height:1.3;overflow-wrap:anywhere}
+    body.incharge-mode .incharge-work-card .work-share{width:30px;height:30px;min-height:30px;right:5px;top:5px}
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;align-items:stretch}
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions button,
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions button.wa-btn{height:44px!important;min-height:44px!important;padding:3px 5px!important;border-radius:8px!important;gap:2px!important}
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions button span{font-size:clamp(9px,2.8vw,11px)!important;line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-align:center}
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions button svg{width:16px;height:16px;flex:0 0 auto}
+    body.incharge-mode #inchargeSimpleNotice{margin:5px 8px;padding:8px 10px;font-size:11px;line-height:1.3}
+    body.incharge-mode #toolbar{gap:6px!important}
+    body.incharge-mode #inchargeSelectedBalance{font-size:10px!important;text-align:center}
+  }
+  @media(max-width:360px){
+    body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 40px 58px!important;gap:4px!important;padding:6px!important}
+    body.incharge-mode #workHeaderTitle{font-size:11px!important}
+    body.incharge-mode .incharge-work{padding:7px!important}
+    body.incharge-mode .incharge-work-grid{gap:6px!important}
+    body.incharge-mode .incharge-work-card{min-height:78px;padding:9px 30px 9px 8px}
+    body.incharge-mode .incharge-month-labels{font-size:8px}
+    body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions{gap:4px!important}
+  }
 </style></head>
 <body>
   <header><div class="top">
