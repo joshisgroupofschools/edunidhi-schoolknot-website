@@ -1,0 +1,108 @@
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+
+GROUPS = ["SSC KG", "SSC 1-5", "SSC 6-10", "EUROKIDS", "CBSE 1-10", "Kakatiya School", "Sri Gayatri School"]
+
+
+class MobileTabletVisualSmoke(unittest.TestCase):
+    def test_operational_dashboard_at_mobile_tablet_and_desktop_widths(self):
+        root = Path(__file__).resolve().parents[1]
+        now = "2026-12-24T06:30:00.000Z"
+        student = {
+            "admission": "VISUAL-001", "group": "SSC 1-5", "name": "A Very Long Synthetic Student Name",
+            "className": "5 Sahas [SSC]", "isActive": True, "total": 12000, "totalPaid": 11000,
+            "due": 1000, "dueTillDate": 1000, "monthlyDues": {"DECEMBER": 1000},
+            "pastDueMonthAmounts": {"DECEMBER": 1000}, "components": [{"label": "December school fee", "month": "DECEMBER", "amount": 1000, "dueTillDateAmount": 1000, "dueDate": "2026-12-01"}],
+            "permissionDate": "2026-12-31", "permissionDateSource": "MANUAL", "manualActionState": "STOP",
+            "cardStatus": "NOT_ISSUED", "payments": [], "messageTasks": [], "status": "ACTIVE",
+        }
+        dashboard = {
+            "accessGroup": "All Groups", "groupNames": GROUPS,
+            "groups": {group: ([student] if group == "SSC 1-5" else []) for group in GROUPS},
+            "totalStudents": 1, "lastSuccess": now, "lastPaymentCheck": now,
+            "dashboardStale": False, "dashboardRevision": "visual-synthetic:g1", "workflowRevision": 0,
+        }
+        analytics = {
+            "dataAsOf": now, "uniqueStudents": 1, "receiptCount": 1, "uniqueReceiptStudents": 1,
+            "datedReceiptCount": 1, "undatedReceipts": 0, "outOfAcademicYearDateReceipts": 0,
+            "computationMs": 12, "servedFromCache": True, "uniqueOutstandingThroughNovember": 1,
+            "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
+            "comparisonSeries": [{"label": "SSC 1-5", "receiptCount": 1, "uniqueReceiptStudents": 1, "datedReceiptCount": 1,
+                "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
+                "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
+                "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
+                "outstandingByMonth": [{"month": "2026-12", "students": 1, "amount": 1000}]}],
+            "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
+            "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
+            "monthlyDues": [{"month": "December 2026", "outstandingStudents": 1}],
+            "uniqueOutstandingByFirstDueMonth": [{"month": "2026-12", "students": 1, "amount": 1000}],
+            "availableDueMonths": ["2026-12"],
+        }
+        class SiteHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def do_GET(self):
+                request_path = self.path.split("?", 1)[0]
+                path = root / request_path.lstrip("/")
+                if request_path == "/":
+                    path = root / "index.html"
+                if not path.is_file() or root not in path.resolve().parents:
+                    self.send_error(404)
+                    return
+                body = path.read_bytes()
+                if path.name == "app.js":
+                    source = body.decode("utf-8")
+                    fixture = json.dumps(dashboard, ensure_ascii=False)
+                    replacement = "buildPinKeypad();sessionToken='" + ("a" * 64) + "';sessionStorage.setItem('edunidhi_session',sessionToken);sessionStorage.setItem('edunidhi_login_group','All Groups');sessionStorage.setItem('edunidhi_session_expires_at',String(Date.now()+3600000));data=" + fixture + ";document.getElementById('pinOverlay').hidden=true;filtersApplied=true;prepareManagementLoginDefaults();applyAccessVisibility();renderData();status('Saved balances ready','Last updated synthetic test data.');"
+                    source, count = source.replace("buildPinKeypad();acceptLogin();startApiWarmup();", replacement), source.count("buildPinKeypad();acceptLogin();startApiWarmup();")
+                    if count != 1:
+                        self.send_error(500, "The synthetic UI fixture could not replace the app bootstrap.")
+                        return
+                    body = source.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8" if path.suffix == ".html" else "text/javascript; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        screenshots = Path(gettempdir()) / "edunidhi-responsive-check"
+        screenshots.mkdir(exist_ok=True)
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(headless=True)
+                for width, height in [(320, 700), (375, 812), (430, 932), (768, 1024), (1024, 768), (1366, 900)]:
+                    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+                    page.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+                    page.wait_for_selector("#studentRows tr")
+                    self.assertIn("A Very Long Synthetic Student Name", page.locator("#studentRows").inner_text())
+                    metrics = page.evaluate("({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,header:document.querySelector('header')?.getBoundingClientRect().height,rows:document.querySelector('#studentRows')?.getBoundingClientRect().width})")
+                    self.assertLessEqual(metrics["document"], width + 1, f"document overflow at {width}px: {metrics}")
+                    self.assertLessEqual(metrics["body"], width + 1, f"body overflow at {width}px: {metrics}")
+                    if width in (375, 768):
+                        page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
+                        page.evaluate("document.getElementById('paymentAnalyticsModal').hidden=false;renderPaymentAnalytics(" + json.dumps(analytics) + ")")
+                        page.wait_for_timeout(40)
+                        analytics_metrics = page.evaluate("({dialog:document.querySelector('.analytics-dialog').getBoundingClientRect().width,scroll:document.querySelector('.analytics-dialog').scrollWidth,client:document.querySelector('.analytics-dialog').clientWidth,body:document.querySelector('.analytics-body').scrollWidth,bodyClient:document.querySelector('.analytics-body').clientWidth})")
+                        self.assertLessEqual(analytics_metrics["scroll"], analytics_metrics["client"] + 1, f"analytics dialog overflow at {width}px: {analytics_metrics}")
+                        self.assertLessEqual(analytics_metrics["body"], analytics_metrics["bodyClient"] + 1, f"analytics body overflow at {width}px: {analytics_metrics}")
+                        page.screenshot(path=str(screenshots / f"analytics-{width}.png"), full_page=False)
+                    page.close()
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+        print(f"Synthetic dashboard screenshots saved to {screenshots}; responsive widths passed: 320, 375, 430, 768, 1024, 1366px.")
+
+
+if __name__ == "__main__":
+    unittest.main()
