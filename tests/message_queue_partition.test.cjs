@@ -8,7 +8,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const today = source.match(/function parentMessageToday\(student\)\{[^\n]+\}/)?.[0];
 const sent = source.match(/function parentMessageSentToday\(student\)\{[^\n]+\}/)?.[0];
 const queue = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
-const count = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
+const count = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
 const task = source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
@@ -27,9 +27,9 @@ assert.deepEqual(remaining.map(student => student.id), ['remaining-1','remaining
 assert.deepEqual(completed.map(student => student.id), ['sent-1'], 'sent-today messages have a separate completed view');
 assert.equal(remaining.length + completed.length, tasks.filter(student => student.task.due).length, 'remaining and sent partitions cover every task due today');
 assert.equal(remaining.some(student => completed.includes(student)), false, 'remaining and sent queues do not overlap');
-assert.deepEqual(JSON.parse(JSON.stringify(context.target(3, remaining.length))), {target:3,completed:1,pending:2}, 'card headline totals reconcile remaining and sent messages');
-assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,7))), {target:18,completed:11,pending:7});
-assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,6))), {target:18,completed:12,pending:6}, 'marking one message sent updates both sides of the card count');
+assert.deepEqual(JSON.parse(JSON.stringify(context.target(3, remaining.length, completed.length))), {target:3,completed:1,pending:2,sent:1,reconciled:true}, 'card headline totals reconcile remaining and sent messages');
+assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,7,11))), {target:18,completed:11,pending:7,sent:11,reconciled:true});
+assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,6,12))), {target:18,completed:12,pending:6,sent:12,reconciled:true}, 'marking one message sent updates both sides of the card count');
 assert.match(source, /Messages sent today \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
 assert.ok(source.includes('inchargeGivenCount:`${messageTarget.pending} remaining`'), 'the card count says how many remain');
 assert.ok(source.includes('inchargeGivenShare:`${messageSent} sent today · ${messageTarget.target} due today'), 'the card separately shows how many were sent and the due-today total');

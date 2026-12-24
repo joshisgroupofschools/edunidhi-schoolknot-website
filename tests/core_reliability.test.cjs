@@ -38,12 +38,12 @@ assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashb
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
 assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
 assert.match(html, /PARENT MESSAGES TODAY/, 'the operational card names its real daily parent-message target');
-const targetSource = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
+const targetSource = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
 assert.ok(targetSource, 'the daily target calculation has a testable definition');
 const getTodayMessageTarget = Function(`${targetSource}; return todayMessageTarget`)();
-assert.deepEqual(getTodayMessageTarget(12, 5), {target: 12, completed: 7, pending: 5}, 'today target is derived from real message records and saved completions');
-assert.deepEqual(getTodayMessageTarget(0, 0), {target: 0, completed: 0, pending: 0}, 'an empty daily target remains zero without manufacturing progress');
-assert.deepEqual(getTodayMessageTarget(4, 9), {target: 4, completed: 0, pending: 4}, 'pending cannot exceed the actual target');
+assert.deepEqual(getTodayMessageTarget(12, 5, 7), {target: 12, completed: 7, pending: 5, sent: 7, reconciled: true}, 'today target is derived from real message records and saved completions');
+assert.deepEqual(getTodayMessageTarget(0, 0, 0), {target: 0, completed: 0, pending: 0, sent: 0, reconciled: true}, 'an empty daily target remains zero without manufacturing progress');
+assert.deepEqual(getTodayMessageTarget(4, 9, 0), {target: 4, completed: -5, pending: 9, sent: 0, reconciled: false}, 'a queue mismatch remains visible instead of being clamped');
 assert.match(source, /const schoolGroups=new Set\(ALL_SCHOOL_GROUPS\)/, 'management group insights use all seven named schools, including KTS and Sri Gayatri');
 assert.match(source, /function currentAccessGroups\(\).*SSC 1-5.*SSC 6-10.*CBSE 1-10/, 'the combined school passcode maps to exactly SSC 1-5, SSC 6-10 and CBSE 1-10');
 assert.match(source, /function noCardWorkflowGroup\(group\).*SSC KG.*EUROKIDS.*KAKATIYA SCHOOL.*SRI GAYATRI SCHOOL/, 'SSC KG, EuroKids, Kakatiya and Sri Gayatri use the three no-card work categories');
