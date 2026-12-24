@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r270-group-scoped-workflow-readback';
+const APP_BUILD='2026-12-24-r271-slip-population-reconciliation';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -623,7 +623,7 @@ function permissionSlipEligible(student){if((typeof temporaryAuthorizationActive
 // current permission always protects a student from Action List, including
 // when an older history entry or derived deadline says it expired.
 function permissionSlipPopulationEligible(student){return cardToCollectBackEligible(student)&&(permissionIsActive(student)||permissionSlipEligible(student));}
-function permissionToIssueToday(student){const key=String(student.partialPaymentEventKey||'')||bulkPermissionSlipKey(student)||permissionNoPaymentWorkKey(student)||currentYearPaymentWorkKey(student);return permissionSlipEligible(student)&&Boolean(key)&&String(student.permissionWorkIssuedPaymentKey||'')!==key;}
+function permissionToIssueToday(student){const key=String(student.partialPaymentEventKey||'')||bulkPermissionSlipKey(student)||permissionNoPaymentWorkKey(student)||currentYearPaymentWorkKey(student);return cardToCollectBackEligible(student)&&permissionSlipEligible(student)&&Boolean(key)&&String(student.permissionWorkIssuedPaymentKey||'')!==key;}
 function permissionNoPaymentWorkKey(student){if(Object.prototype.hasOwnProperty.call(student,'permissionWorkNoPaymentKey'))return hasValidCurrentPermission(student)?safe(student.permissionWorkNoPaymentKey):'';const expiry=effectivePermissionDate(student),events=(student.permissionHistory||[]).filter(item=>!['BULK','MANUAL_BULK'].includes(String(item.source||'').toUpperCase())&&toIsoDate(item.permissionDate)===expiry&&item.changedAt).sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)),latest=events[events.length-1];if(!latest||!expiry||expiry<toIsoDate(indiaToday()))return '';const changed=parseDate(latest.changedAt);if(!changed||Date.now()-changed.getTime()>7*86400000||changed.getTime()>Date.now()||!noPaymentSincePermission(student))return '';return `NO_PAYMENT|${expiry}|${indiaDateKey(latest.changedAt)}`;}
 function permissionGivenTodayWorkKey(student){const event=permissionGivenTodayEvent(student);if(!event)return '';return permissionNoPaymentWorkKey(student)||`GIVEN_TODAY|${toIsoDate(event.permissionDate)}|${event.changedAt}`;}
 function permissionGivenTodayMessageKey(student){const event=permissionGivenTodayEvent(student);return event?`GIVEN_MESSAGE|${toIsoDate(event.permissionDate)}|${event.changedAt}`:'';}

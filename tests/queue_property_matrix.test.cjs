@@ -91,10 +91,14 @@ for (const student of students) {
   assert.notEqual(cardEligible(student), collectBack(student), `card populations partition ${student.id}`);
   assert.equal(slipPopulation(student) || actionList(student), collectBack(student), `slips plus Action List cover collect-back for ${student.id}`);
   assert.equal(slipPopulation(student) && actionList(student), false, `slips and Action List do not overlap for ${student.id}`);
+  assert.equal(context.permissionToIssueToday(student) && !slipPopulation(student), false, `slip issue work stays inside its displayed population for ${student.id}`);
   assert.equal(Boolean(student.activePermission && actionList(student)), false, `valid permission excludes Action List for ${student.id}`);
 }
 assert.equal(cardQueue.length,students.filter(student=>context.biometricCardToIssue(student)).length,'card pending count equals the production click-through predicate');
 assert.equal(slipQueue.length,students.filter(student=>context.permissionToIssueToday(student)).length,'slip pending count equals the production click-through predicate');
+const staleNoDuePermission={admission:'NO-DUE-STALE-SLIP',due:0,tolerance:1000,noPaymentSlipKey:'NO_PAYMENT|2026-12-25|2026-12-24',permissionWorkIssuedPaymentKey:''};
+assert.equal(context.permissionToIssueToday(staleNoDuePermission),false,'a stale no-payment permission marker cannot create a slip issue outside the outstanding-fee population');
+assert.equal(context.permissionSlipPopulationEligible(staleNoDuePermission),false,'the slip denominator and clickable queue share the same outstanding-fee population');
 assert.equal(collectedCards.length,students.filter(collectBack).length,'collect-back count equals the production click-through predicate');
 assert.equal(actionQueue.length,students.filter(actionList).length,'Action List count equals the production click-through predicate');
 for (const queue of [cardQueue,slipQueue,collectedCards,actionQueue]) assert.equal(new Set(queue.map(student=>student.admission)).size,queue.length,'each queue has no repeated admission number');
