@@ -17,9 +17,9 @@ class MobileTabletVisualSmoke(unittest.TestCase):
         now = "2026-12-24T06:30:00.000Z"
         student = {
             "admission": "VISUAL-001", "group": "SSC 1-5", "name": "A Very Long Synthetic Student Name",
-            "className": "5 Sahas [SSC]", "isActive": True, "total": 12000, "totalPaid": 11000,
-            "due": 1000, "dueTillDate": 1000, "monthlyDues": {"DECEMBER": 1000},
-            "pastDueMonthAmounts": {"DECEMBER": 1000}, "components": [{"label": "December school fee", "month": "DECEMBER", "amount": 1000, "dueTillDateAmount": 1000, "dueDate": "2026-12-01"}],
+            "className": "5 Sahas [SSC]", "isActive": True, "total": 1200000, "totalPaid": 200000,
+            "due": 1000000, "dueTillDate": 1000000, "monthlyDues": {"DECEMBER": 1000000},
+            "pastDueMonthAmounts": {"DECEMBER": 1000000}, "components": [{"label": "December school fee", "month": "DECEMBER", "amount": 1000000, "dueTillDateAmount": 1000000, "dueDate": "2026-12-01"}],
             "permissionDate": "2026-12-31", "permissionDateSource": "MANUAL", "manualActionState": "STOP",
             "cardStatus": "NOT_ISSUED", "payments": [], "messageTasks": [], "status": "ACTIVE",
         }
@@ -33,7 +33,7 @@ class MobileTabletVisualSmoke(unittest.TestCase):
             "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
             "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
             "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
-            "outstandingByMonth": [{"month": "2026-12", "students": 1, "amount": 1000}]} for group in GROUPS]
+            "outstandingByMonth": [{"month": "2026-12", "students": 1, "amount": 1000000}]} for group in GROUPS]
         cohorts.append({**cohorts[0], "label": "Overall"})
         analytics = {
             "dataAsOf": now, "uniqueStudents": 1, "receiptCount": 1, "uniqueReceiptStudents": 1,
@@ -44,7 +44,7 @@ class MobileTabletVisualSmoke(unittest.TestCase):
             "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
             "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
             "monthlyDues": [{"month": "December 2026", "outstandingStudents": 1}],
-            "uniqueOutstandingByFirstDueMonth": [{"month": "2026-12", "students": 1, "amount": 1000}],
+            "uniqueOutstandingByFirstDueMonth": [{"month": "2026-12", "students": 1, "amount": 1000000}],
             "availableDueMonths": ["2026-12"],
         }
         class SiteHandler(BaseHTTPRequestHandler):
@@ -90,10 +90,32 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                     metrics = page.evaluate("({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,header:document.querySelector('header')?.getBoundingClientRect().height,rows:document.querySelector('#studentRows')?.getBoundingClientRect().width})")
                     self.assertLessEqual(metrics["document"], width + 1, f"document overflow at {width}px: {metrics}")
                     self.assertLessEqual(metrics["body"], width + 1, f"body overflow at {width}px: {metrics}")
+                    if width == 375:
+                        for group in ("SSC KG", "EUROKIDS", "Sri Gayatri School"):
+                            page.evaluate("selectManagementGroup(" + json.dumps(group) + ")")
+                            self.assertFalse(page.locator("#nonCardGroupWorkGrid").is_hidden(), f"{group} should use the three fee-status work cards")
+                            self.assertTrue(page.locator("#standardWorkGrid").is_hidden(), f"{group} should not show card issue/return work")
+                            self.assertEqual(page.locator("[data-special-work-card]").count(), 3)
+                        page.evaluate("selectManagementGroup('Kakatiya School')")
+                        self.assertTrue(page.locator("#nonCardGroupWorkGrid").is_hidden(), "Kakatiya must use the standard card workflow")
+                        self.assertFalse(page.locator("#standardWorkGrid").is_hidden())
+                        page.evaluate("selectManagementGroup('All')")
                     if width in (375, 768):
                         page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
                         page.evaluate("document.getElementById('paymentAnalyticsModal').hidden=false;renderPaymentAnalytics(" + json.dumps(analytics) + ")")
                         page.wait_for_timeout(40)
+                        headings = page.locator(".analytics-section h3").all_text_contents()
+                        for title in (
+                            "Payment timing against fee due dates",
+                            "Which day of the month do payments arrive?",
+                            "Which month receives most payments?",
+                            "Which weekday do payments arrive?",
+                            "Which payment methods are used?",
+                            "When were payments made relative to fee due dates?",
+                            "Unique students by earliest outstanding due month",
+                            "Students with no dues or a small balance",
+                        ):
+                            self.assertIn(title, headings, f"analytics report family missing at {width}px")
                         analytics_metrics = page.evaluate("({dialog:document.querySelector('.analytics-dialog').getBoundingClientRect().width,scroll:document.querySelector('.analytics-dialog').scrollWidth,client:document.querySelector('.analytics-dialog').clientWidth,body:document.querySelector('.analytics-body').scrollWidth,bodyClient:document.querySelector('.analytics-body').clientWidth})")
                         self.assertLessEqual(analytics_metrics["scroll"], analytics_metrics["client"] + 1, f"analytics dialog overflow at {width}px: {analytics_metrics}")
                         self.assertLessEqual(analytics_metrics["body"], analytics_metrics["bodyClient"] + 1, f"analytics body overflow at {width}px: {analytics_metrics}")
