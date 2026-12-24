@@ -25,6 +25,7 @@ assert.ok(yearlyReceiptSource, 'the yearly receipt calculation exists');
 const yearlyReceiptAmount = Function('isExcludedLateFee', `${yearlyReceiptSource}; return yearlyReceiptAmount`)(item => /late/i.test(item.feeHead));
 assert.deepEqual(yearlyReceiptAmount({amount:75,allocationStatus:'allocation_unavailable',allocations:[]}), {amount:0,exact:false});
 assert.deepEqual(yearlyReceiptAmount({amount:110,allocationStatus:'reconciled',allocations:[{amount:100,fee_head:'School fee installment 1'},{amount:10,fee_head:'Late Fee'}]}), {amount:100,exact:true});
+assert.match(html, /@media\(max-width:800px\)[\s\S]*?\.ledger-table-wrap\{[^}]*overflow-x:auto[\s\S]*?\.ledger-table\{[^}]*min-width:/, 'the ledger remains scrollable instead of clipping its columns at 768px');
 assert.doesNotMatch(source, /No eligible SchoolKnot receipt|SchoolKnot allocations could not be reconciled|private data service did not respond/,'staff-facing data and payment error copy avoids technical terminology');
 assert.doesNotMatch(source, /Could not confirm newer figures|Showing saved students from/, 'technical freshness wording is not shown to staff');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
