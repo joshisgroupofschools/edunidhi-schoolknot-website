@@ -13,7 +13,7 @@ const context = vm.createContext({
 const invalidation = source.match(/function invalidateStudentMetrics\(student\)\{[^\n]+\}/)?.[0] || '';
 assert.ok(invalidation, 'student-derived metrics have one production invalidation function');
 vm.runInContext(`${invalidation}\n${source.slice(start, end)}`, context);
-const makeDevice = () => ({groups: {'SSC 1-5': [{admission: 'TEST-1', permissionDate: '2026-12-15', permissionDateSource: 'MANUAL', permissionHistory: [], manualActionState: 'STOP'}]}});
+const makeDevice = () => ({groups: {'SSC 1-5': [{admission: 'TEST-1', group:'SSC 1-5', permissionDate: '2026-12-15', permissionDateSource: 'MANUAL', permissionHistory: [], manualActionState: 'STOP'}]}});
 const deviceA = makeDevice();
 const deviceB = makeDevice();
 const primeMetrics = student => {
@@ -26,12 +26,21 @@ const change = (device, item) => context.applyWorkflowChangesToDashboard(device,
 
 // Device A's confirmed permission extension is replayed to Device B from the
 // server's workflow delta, then also reaches a second open tab on Device A.
-const extension = {type: 'permission', admission: 'TEST-1', previousDate: '2026-12-15', permissionDate: '2026-12-25', source: 'MANUAL', updatedAt: '2026-12-22T04:00:00Z'};
+const extension = {type: 'permission', admission: 'TEST-1', group:'SSC 1-5', previousDate: '2026-12-15', permissionDate: '2026-12-25', source: 'MANUAL', updatedAt: '2026-12-22T04:00:00Z'};
 change(deviceA, extension);
 change(deviceB, extension);
 assert.equal(deviceA.groups['SSC 1-5'][0].permissionDate, '2026-12-25');
 assert.equal(deviceB.groups['SSC 1-5'][0].permissionDate, '2026-12-25');
 assert.equal(deviceB.groups['SSC 1-5'][0].permissionHistory.length, 1, 'the remote device retains the confirmed permission event');
+
+// Equal admission values in different authoritative groups remain isolated.
+const collision = {groups:{'SSC 1-5':[{admission:'915',group:'SSC 1-5',permissionDate:'2026-12-15'}],'SSC 6-10':[{admission:'915',group:'SSC 6-10',permissionDate:'2026-12-15'}]}};
+change(collision,{type:'permission',admission:'915',group:'SSC 6-10',permissionDate:'2026-12-25'});
+assert.equal(collision.groups['SSC 1-5'][0].permissionDate,'2026-12-15','a same-number student in another group is untouched');
+assert.equal(collision.groups['SSC 6-10'][0].permissionDate,'2026-12-25','the group-scoped workflow delta updates its intended student');
+change(collision,{type:'permission',admission:'915',permissionDate:'2026-12-30'});
+assert.equal(collision.groups['SSC 1-5'][0].permissionDate,'2026-12-15','legacy unscoped deltas are ignored when admission is ambiguous');
+assert.equal(collision.groups['SSC 6-10'][0].permissionDate,'2026-12-25','legacy unscoped deltas cannot overwrite either duplicate');
 
 // SEND/STOP and issued/message state cross sessions, including undo/clear.
 change(deviceB, {type: 'actionState', admission: 'TEST-1', state: 'SEND', updatedAt: '2026-12-22T04:01:00Z'});
