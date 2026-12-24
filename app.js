@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r272-session-post-transport';
+const APP_BUILD='2026-12-24-r273-staged-pin-and-post-only';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -263,21 +263,21 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
 
 function renderPin(){
   const root=document.getElementById('pinDots');root.replaceChildren();
-  for(let i=0;i<4;i++){const dot=document.createElement('span');dot.className='pin-dot'+(i<pinDigits.length?' filled':'')+(i===pinDigits.length?' active':'');root.append(dot);}
+  for(let i=0;i<12;i++){const dot=document.createElement('span');dot.className='pin-dot'+(i<pinDigits.length?' filled':'')+(i===pinDigits.length?' active':'');root.append(dot);}
 }
 
 function buildPinKeypad(){
   const root=document.getElementById('pinKeypad');
-  [1,2,3,4,5,6,7,8,9,'Clear',0,'Delete'].forEach(value=>{
+  [1,2,3,4,5,6,7,8,9,'Clear',0,'Delete','Enter'].forEach(value=>{
     const button=document.createElement('button');button.type='button';button.textContent=String(value);
-    if(value==='Clear'||value==='Delete')button.className='subtle';
-    button.onclick=()=>{if(loginSubmitting)return;if(value==='Clear')pinDigits='';else if(value==='Delete')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<4)pinDigits+=String(value);renderPin();if(pinDigits.length===4)unlockWebsite();};
+    if(value==='Clear'||value==='Delete')button.className='subtle';if(value==='Enter')button.className='primary-button';
+    button.onclick=()=>{if(loginSubmitting)return;if(value==='Enter'){unlockWebsite();return;}if(value==='Clear')pinDigits='';else if(value==='Delete')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<12)pinDigits+=String(value);renderPin();};
     root.append(button);
   });renderPin();
 }
 
 function unlockWebsite(){
-  if(pinDigits.length!==4||loginSubmitting)return;loginSubmitting=true;
+  if(!/^(?:\d{4}|\d{6,12})$/.test(pinDigits)||loginSubmitting)return;loginSubmitting=true;
   document.getElementById('pinError').textContent='Checking passcode securely...';
   authChallenge=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   document.getElementById('loginPin').value=pinDigits;document.getElementById('loginChallenge').value=authChallenge;document.getElementById('pinForm').submit();
