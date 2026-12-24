@@ -598,6 +598,22 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(min-width:701px) and (max-width:1100px){.analytics-cohort-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:700px){.analytics-cohort-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.analytics-cohort-cards article{padding:7px 6px}.analytics-cohort-cards b{font-size:16px}.analytics-cohort-cards span,.analytics-cohort-cards small{font-size:9px}.analytics-cohort-note{font-size:10px}.analytics-month-filter .analytics-group-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
     @media(max-width:700px){.analytics-comparison-row{grid-template-columns:minmax(64px,82px) minmax(28px,1fr) minmax(88px,112px);gap:5px;padding:7px 6px}.analytics-comparison-track{height:7px}.analytics-comparison-values{grid-template-columns:repeat(4,minmax(0,1fr));font-size:9px}}
+    .analytics-matrix{display:grid;gap:5px;min-width:0}
+    .analytics-matrix-header,.analytics-matrix-row{display:grid;grid-template-columns:minmax(112px,150px) minmax(0,1fr);align-items:center;gap:9px}
+    .analytics-matrix-header{padding:7px 9px;border-radius:7px;background:#edf3f8;color:#526b80;font-size:11px}
+    .analytics-matrix-values{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;min-width:0}
+    .analytics-matrix-header .analytics-matrix-values strong{text-align:center;font-size:10px}
+    .analytics-matrix-row{padding:7px 9px;border-radius:7px;background:#f7f9fb}
+    .analytics-matrix-category{min-width:0;color:#304966;font-size:12px;overflow-wrap:anywhere}
+    .analytics-matrix-cell{display:flex;min-width:0;min-height:28px;align-items:center;justify-content:center;padding:4px 2px;border:1px solid #d9e8df;border-radius:6px;background:#eef7f1;color:#284b3d;font-size:11px;font-variant-numeric:tabular-nums}
+    .analytics-matrix-cell.is-neutral{border-color:#dbe4ec;background:#f0f4f7;color:#354b60}
+    .analytics-matrix-cell.is-overall{border-color:#b9ddca;background:#e9f7ef;color:#126b4a;font-weight:800}
+    .analytics-matrix-cell.is-magnitude-low:not(.is-overall){background:#f3f7f4}.analytics-matrix-cell.is-magnitude-mid:not(.is-overall){background:#eaf4ed}.analytics-matrix-cell.is-magnitude-high:not(.is-overall){border-color:#c9e2d2;background:#dff0e5;color:#1a6248}
+    .analytics-matrix-cell small{display:none}.analytics-matrix-cell b{font:inherit;font-weight:800}
+    .analytics-matrix-overall-meter{grid-column:2;height:5px;overflow:hidden;margin-top:-3px;border-radius:99px;background:#e4ebef}
+    .analytics-matrix-overall-meter i{display:block;height:100%;border-radius:inherit;background:#009b69}
+    .analytics-timing-card{min-width:0}.analytics-timing-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}.analytics-timing-value{display:flex;min-width:0;min-height:36px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border:1px solid #dbe6ed;border-radius:6px;background:#f5f8fa;text-align:center}.analytics-timing-value small{color:#61758a;font-size:9px}.analytics-timing-value strong{font-size:12px;font-variant-numeric:tabular-nums}.analytics-timing-value.is-good{border-color:#d1e8db;background:#f0f8f3;color:#176b4c}.analytics-timing-value.is-late{border-color:#ecdada;background:#fcf3f3;color:#9b4d52}.analytics-timing-value.is-neutral{color:#354b60}
+    @media(max-width:900px){.analytics-matrix{gap:7px}.analytics-matrix-header{display:none}.analytics-matrix-row{grid-template-columns:minmax(0,1fr);gap:5px;padding:7px}.analytics-matrix-category{font-size:12px}.analytics-matrix-values{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.analytics-matrix-cell{display:flex;flex-direction:column;gap:1px;min-height:33px;padding:3px 1px;font-size:11px}.analytics-matrix-cell small{display:block;color:#61758a;font-size:8px;line-height:1.1}.analytics-matrix-cell.is-overall small{color:#247550}.analytics-matrix-overall-meter{grid-column:1;margin-top:0}.analytics-timing-grid{grid-template-columns:1fr;gap:7px}.analytics-timing-values{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.analytics-timing-value{min-height:32px;padding:3px}.analytics-timing-value small{font-size:8px}.analytics-timing-value strong{font-size:11px}}
   </style>
   <style id="incharge-today-work">
     .header-menu>button[hidden]{display:none!important}
@@ -928,7 +944,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
-    <div class="month-pills"><button type="button" class="month-pill" id="onlyMonthPill" onclick="toggleBifurcationGroup('ONLY')">&#127793; <span id="onlyMonthCount">0 students</span><strong id="onlyMonthTotal"></strong></button><button type="button" class="month-pill other" id="otherMonthPill" onclick="toggleBifurcationGroup('OTHER')">&#128260; <span id="otherMonthCount">0 students</span><strong id="otherMonthTotal"></strong></button></div>
+    <div class="month-pills"><button type="button" class="month-pill other" id="tillMonthPill" onclick="toggleBifurcationGroup('TILL')"><span id="tillMonthCount">TILL MONTH: 0 students</span><strong id="tillMonthTotal"></strong></button><button type="button" class="month-pill" id="onlyMonthPill" onclick="toggleBifurcationGroup('ONLY')"><span id="onlyMonthCount">ONLY MONTH: 0 students</span><strong id="onlyMonthTotal"></strong></button><button type="button" class="month-pill other" id="allMonthPill" onclick="toggleBifurcationGroup('ALL')"><span id="allMonthCount">MONTH TOTAL: 0 students</span><strong id="allMonthTotal"></strong></button></div>
     <div class="summary-actions"><button class="show-all" type="button" onclick="openFilters()" id="summaryFiltersButton">FILTERS</button><button class="share-image-button" id="shareImageButton" type="button" onclick="openActionImage()" disabled>OPEN IMAGE</button></div>
     <div class="summary-meta"><div><span id="errorText" class="error" role="alert"></span></div><div>LAST SUCCESSFUL UPDATE<strong id="lastUpdated">Not updated yet</strong></div></div>
   </section>
@@ -993,6 +1009,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
     @media(prefers-reduced-motion:reduce){.incharge-update-spinner,.incharge-update-progress i{animation-duration:1.5s!important}}
   </style>
-  <script src="app.js?v=2026-12-24-r261-date-format-cache"></script>
+  <script src="app.js?v=2026-12-24-r262-analytics-matrix-month-filters"></script>
 </body>
 </html>
