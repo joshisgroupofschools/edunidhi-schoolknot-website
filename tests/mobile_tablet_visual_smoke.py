@@ -91,14 +91,34 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                     self.assertLessEqual(metrics["document"], width + 1, f"document overflow at {width}px: {metrics}")
                     self.assertLessEqual(metrics["body"], width + 1, f"body overflow at {width}px: {metrics}")
                     if width == 375:
+                        page.evaluate("""() => {
+                          const base = data.groups['SSC 1-5'][0];
+                          const make = (group, admission, due, permissionDate) => ({...base, group, admission, name: `${group} Synthetic Student`, due, dueTillDate: due, total: due, monthlyDues: due ? {DECEMBER: due} : {}, pastDueMonthAmounts: due ? {DECEMBER: due} : {}, components: due ? [{label:'December school fee',month:'DECEMBER',amount:due,dueTillDateAmount:due,dueDate:'2026-12-01'}] : [], permissionDate, permissionHistory:[], messageTasks:[]});
+                          data.groups['SSC KG'] = [make('SSC KG','VISUAL-KG',0,'')];
+                          data.groups.EUROKIDS = [make('EUROKIDS','VISUAL-EURO',6000,'2026-12-31')];
+                          data.groups['Sri Gayatri School'] = [make('Sri Gayatri School','VISUAL-SG',6000,'')];
+                          data.groups['Kakatiya School'] = [make('Kakatiya School','VISUAL-KTS',6000,'2026-12-31')];
+                          data.totalStudents = 5;
+                          renderData();
+                        }""")
                         for group in ("SSC KG", "EUROKIDS", "Sri Gayatri School"):
-                            page.evaluate("selectManagementGroup(" + json.dumps(group) + ")")
+                            page.evaluate("sessionStorage.setItem('edunidhi_login_group'," + json.dumps(group) + ");applyAccessVisibility();renderData()")
+                            self.assertFalse(page.locator("#inchargeWork").is_hidden(), f"{group} in-charge work panel should be visible")
                             self.assertFalse(page.locator("#nonCardGroupWorkGrid").is_hidden(), f"{group} should use the three fee-status work cards")
+                            special_rect = page.locator("#nonCardGroupWorkGrid").evaluate("element => ({width:element.getBoundingClientRect().width,height:element.getBoundingClientRect().height})")
+                            self.assertGreater(special_rect["height"], 0, f"{group} fee-status cards should occupy visible mobile layout space")
                             self.assertTrue(page.locator("#standardWorkGrid").is_hidden(), f"{group} should not show card issue/return work")
                             self.assertEqual(page.locator("[data-special-work-card]").count(), 3)
-                        page.evaluate("selectManagementGroup('Kakatiya School')")
+                            page.screenshot(path=str(screenshots / f"workflow-{group.lower().replace(' ', '-')}-375.png"), full_page=True)
+                        page.evaluate("sessionStorage.setItem('edunidhi_login_group','Kakatiya School');applyAccessVisibility();renderData()")
                         self.assertTrue(page.locator("#nonCardGroupWorkGrid").is_hidden(), "Kakatiya must use the standard card workflow")
                         self.assertFalse(page.locator("#standardWorkGrid").is_hidden())
+                        page.screenshot(path=str(screenshots / "workflow-kakatiya-card-375.png"), full_page=True)
+                        page.evaluate("sessionStorage.setItem('edunidhi_login_group','All Groups');applyAccessVisibility();renderData()")
+                        page.evaluate("openPermissionActions(data.groups['SSC KG'][0])")
+                        self.assertFalse(page.locator("#permissionActionModal").is_hidden(), "permission date review dialog opens for the selected synthetic student")
+                        page.screenshot(path=str(screenshots / "permission-date-dialog-375.png"), full_page=False)
+                        page.evaluate("closePermissionActions()")
                         page.evaluate("selectManagementGroup('All')")
                     if width in (375, 768):
                         page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
