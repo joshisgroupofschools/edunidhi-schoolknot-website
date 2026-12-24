@@ -23,7 +23,7 @@ class SessionTransportBrowserSimulation(unittest.TestCase):
         transport = transport.replace(
             "if(host!=='script.google.com'&&!/(?:^|[-.])script\\.googleusercontent\\.com$/.test(host))return;",
             "if(event.origin!==API_ORIGIN)return;",
-        ).replace("?12000:", "?100:").replace("?8000:", "?100:")
+        ).replace("?12000:", "?100:").replace("?8000:", "?100:").replace(":90000;", ":100;")
         state = {"site_origin": "", "evil_origin": "", "requests": []}
 
         class ApiHandler(BaseHTTPRequestHandler):
@@ -136,8 +136,11 @@ class SessionTransportBrowserSimulation(unittest.TestCase):
                 self.assertIn("session expired", expired["error"])
                 wrong_origin = page.evaluate("runApi('dashboardVersion',{mode:'evil-origin'}).catch(e=>({error:e.message}))")
                 self.assertIn("taking longer", wrong_origin["error"])
-                timed_out = page.evaluate("runApi('dashboardVersion',{mode:'slow'}).catch(e=>({error:e.message}))")
+                timed_out = page.evaluate("runApi('savePermission',{mode:'slow'}).catch(e=>({error:e.message,code:e.code,outcomeUnknown:e.outcomeUnknown}))")
                 self.assertIn("taking longer", timed_out["error"])
+                self.assertEqual(timed_out["error"], "The Google Sheet is taking longer than usual to respond.")
+                self.assertEqual(timed_out["code"], "API_RESPONSE_TIMEOUT")
+                self.assertTrue(timed_out["outcomeUnknown"], "a timed-out POST write must be read back before any retry")
                 self.assertEqual(page.evaluate("apiPostPending.size"), 0)
                 browser.close()
         finally:
