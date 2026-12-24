@@ -521,6 +521,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     }
   </style>
 
+  <style id="tablet-student-table-overflow-fix">
+    @media (min-width:701px) and (max-width:1024px){.table-scroll>table{width:100%!important;min-width:0!important;table-layout:auto!important}}
+  </style>
   <style id="permission-cell-actions-and-compact-stats">
     .permission-cell-button{cursor:pointer;user-select:none}
     .permission-action-label strong{display:block;font-size:14px;font-weight:900;line-height:1.15}
