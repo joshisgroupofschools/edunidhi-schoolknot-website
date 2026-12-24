@@ -8,6 +8,7 @@ function functionSource(name){const start=source.indexOf(`function ${name}(`),en
 async function pollFixture({newReceipts=0,changedReceipts=0,inFlightLoads=0}={}){
   let reloads=0,completedPreviews=0;
   const context=vm.createContext({
+    sessionToken:'synthetic-session',
     loginPaymentDeltaInFlight:true,loginPaymentDeltaStarted:true,loginPaymentDeltaTimer:1,
     loginPaymentDeltaWarning:'',loginDashboardLoadsInFlight:inFlightLoads,paymentDashboardRefreshPending:false,
     dashboardVersionVerificationAfterPayment:false,loginStatsAwaitingDashboard:false,loginStatsPaymentCheckDone:false,
@@ -36,5 +37,8 @@ async function pollFixture({newReceipts=0,changedReceipts=0,inFlightLoads=0}={})
   assert.equal(changed.context.consume(),true,'the pending check schedules one dashboard version check after the original load');
   assert.equal(changed.reloads(),1,'the changed receipt causes exactly one dashboard verification');
   assert.equal(changed.context.consume(),false,'the same receipt change cannot schedule a duplicate refresh');
+  changed.context.paymentDashboardRefreshPending=true;changed.context.sessionToken='';
+  assert.equal(changed.context.consume(),false,'a pending payment refresh cannot run after staff sign out');
+  assert.equal(changed.context.paymentDashboardRefreshPending,false,'sign-out clears the pending refresh safely');
   console.log('Payment refresh race passed: unchanged checks avoid reloads; changed checks wait for the in-flight dashboard and trigger one verification.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

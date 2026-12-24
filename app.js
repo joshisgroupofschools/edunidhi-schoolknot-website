@@ -288,7 +288,7 @@ window.addEventListener('message',receiveAuthResult);
 function lockWebsite(message=''){
   const tokenToRevoke=sessionToken||sessionStorage.getItem('edunidhi_session')||'';if(tokenToRevoke)callApi('logout').catch(()=>{});
   clearTimeout(sessionTimer);sessionTimer=null;
-  clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=null;loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;
+  clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=null;loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;paymentDashboardRefreshPending=false;dashboardVersionVerificationAfterPayment=false;loginStatsAwaitingDashboard=false;
   clearInterval(backgroundRefreshTimer);backgroundRefreshTimer=null;backgroundRefreshInFlight=false;
   sessionStorage.removeItem('edunidhi_session');sessionStorage.removeItem('edunidhi_session_expires_at');
   sessionStorage.removeItem('edunidhi_login_group');pendingLoginGroup='';
@@ -314,7 +314,7 @@ function scheduleSessionLock(expiresAt){
   sessionTimer=setTimeout(()=>lockWebsite('Your session expired. Enter the passcode again.'),remaining);
 }
 
-function consumePendingPaymentDashboardRefresh(){if(loginDashboardLoadsInFlight!==0||!paymentDashboardRefreshPending)return false;paymentDashboardRefreshPending=false;dashboardVersionVerificationAfterPayment=true;loadData();return true;}
+function consumePendingPaymentDashboardRefresh(){if(loginDashboardLoadsInFlight!==0||!paymentDashboardRefreshPending)return false;paymentDashboardRefreshPending=false;if(!sessionToken)return false;dashboardVersionVerificationAfterPayment=true;loadData();return true;}
 function finishDashboardLoad(generation,loadStartedAt,{force=false}={}){
   loginDashboardLoadsInFlight++;
   fetchDashboardData({force,generation}).then(result=>{
