@@ -523,6 +523,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 
   <style id="permission-cell-actions-and-compact-stats">
     .permission-cell-button{cursor:pointer;user-select:none}
+    .permission-action-label strong{display:block;font-size:14px;font-weight:900;line-height:1.15}
+    .permission-action-label small{display:block;margin-top:3px;font-size:11px;font-weight:500;line-height:1.2;white-space:normal}
     .permission-cell-button:hover{filter:brightness(.97);box-shadow:inset 0 0 0 1px #acc8df}
     .permission-action-dialog{width:min(420px,100%)}
     .permission-action-dialog label{display:block;margin:0 0 6px;font-weight:700;color:#536b85}
@@ -602,10 +604,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work[hidden]{display:none!important}
     .incharge-work{margin:0 0 10px;padding:12px;background:#fff;border:1px solid #d6e2ed;border-radius:12px}
     .incharge-work h2{margin:0 0 9px;font-size:16px;color:#172a43}
-    .today-work-priority{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 9px;padding:9px 11px;border:1px solid #cfe6da;border-radius:9px;background:#effaf5;color:#174b39;font-size:12px}
-    .today-work-priority>strong{font-size:9px;letter-spacing:.05em;color:#087b59}
-    .today-work-priority>span{font-weight:650}
-    .today-work-priority button,.today-work-insight button{min-height:30px;padding:4px 9px;border:1px solid #b8d9c9;border-radius:7px;background:#fff;color:#087b59;font-size:11px;font-weight:750}
     .today-work-insight{margin:8px 1px;color:#405b76;font-size:11px}
     .today-work-insight summary{cursor:pointer;font-weight:750;color:#087b59}
     .today-work-insight p{margin:6px 0;line-height:1.45}
@@ -644,7 +642,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     #inchargeSimpleNotice.is-updating{color:#805400;background:#fff8e7;border-color:#f0d58e}
     #inchargeSimpleNotice.is-failed{color:#8c1d2c;background:#fff0f1;border-color:#e8aab2}
     .incharge-freshness-retry{margin-left:auto;min-height:30px;padding:4px 10px;border:1px solid currentColor;border-radius:7px;background:#fff;color:inherit;font-weight:750}
-    @media(max-width:540px){.today-work-priority{grid-template-columns:auto minmax(0,1fr);gap:6px}.today-work-priority button{grid-column:2;justify-self:start}.incharge-freshness-retry{min-height:32px}}
+    @media(max-width:540px){.incharge-freshness-retry{min-height:32px}}
     .stale-actions-notice{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid #e8aab2;border-radius:7px;background:#fff0f1;color:#8c1d2c;font-weight:700;font-size:12px}
     .incharge-update-overlay{position:fixed;inset:0;z-index:20000;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
     .incharge-update-overlay[hidden]{display:none!important}
@@ -672,6 +670,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode #update,body.incharge-mode #logoutButton{display:inline-flex!important}
     body.incharge-mode #update{margin-left:auto}
     body.incharge-mode #studentRows>tr.work-pending>td{background-color:#fff2f3!important}
+    body.incharge-mode #studentRows>tr.partial-payment-review-required>td{background-color:#fff0d6!important}
+    body.incharge-mode #studentRows>tr.partial-payment-review-required>td:first-child{box-shadow:inset 4px 0 #df8b00}
     body.incharge-mode #studentRows>tr.work-issued>td{background-color:#eaf8f0!important}
     body.incharge-mode #studentRows>tr.work-stop>td{background-color:#fff7f2!important}
     body.incharge-mode #studentRows>tr.work-send>td{background-color:#fff0f2!important}
@@ -756,6 +756,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .audit-login-table tbody th{width:110px;color:#087b59;white-space:nowrap}
     .audit-login-table tbody td{line-height:1.5;overflow-wrap:anywhere}
     .slip-collection-actions,.slip-issue-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;white-space:normal}
+    .permission-review-btn{border-color:#e0a12d!important;background:#fff6df!important;color:#805400!important}
     .slip-collection-actions button,.slip-issue-actions button{width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;padding:3px 1px!important}
     .slip-collection-actions button span,.slip-issue-actions button span{font-size:8px!important;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-align:center}
     @media(max-width:760px){.incharge-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px}.incharge-work-card{min-height:76px;padding:9px 34px 9px 9px}.incharge-work-card strong{font-size:10px}.incharge-work-card span{font-size:13px}.incharge-work-card small{font-size:9px}.audit-login-table th,.audit-login-table td{padding:8px 7px}.audit-login-table tbody th{width:82px}.slip-collection-actions button,.slip-issue-actions button{height:42px!important;min-height:42px!important}}
@@ -872,7 +873,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <main>
   <section id="inchargeWork" class="incharge-work" hidden aria-label="Today's Work">
     <h2 id="inchargeWorkHeading">Today's Work</h2>
-    <div class="today-work-priority"><strong>START HERE</strong><span id="todayWorkPriorityText">Checking today's work…</span><button id="todayWorkPriorityButton" type="button" hidden onclick="selectTodayWork(this.dataset.category)">Open list</button></div>
     <div id="standardWorkGrid" class="incharge-work-grid">
 
       <div class="incharge-work-card" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')" role="button" tabindex="0"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('BIOMETRIC_TO_ISSUE')" aria-label="Share card list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
