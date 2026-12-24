@@ -29,4 +29,5 @@ assert.equal(till.reduce((sum,item)=>sum+context.through(item,'AUGUST'),0)+only.
 assert.match(source,/monthGroupFilter==='TILL'&&!hasKnownDueBeforeMonth/,'Till month button opens students with earlier known balances');
 assert.match(source,/monthGroupFilter==='ONLY'&&!monthExclusive/,'Only month button opens its exclusive student population');
 assert.match(source,/monthGroupFilter==='ALL'&&!hasDueThroughMonth/,'combined button opens the union without duplicate students');
+assert.match(source,/if\(!filtersApplied\)[^\n]+tillMonthPill'\)\.hidden=true[^\n]+allMonthPill'\)\.hidden=true/,'month summary pills stay hidden until filters are applied');
 console.log('Till/Only/combined month filter fixture passed: 2 students/$9,000 + 1 student/$3,000 = 3 unique students/$12,000.');
