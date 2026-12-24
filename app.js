@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r273-staged-pin-and-post-only';
+const APP_BUILD='2026-12-25-r274-safe-post-readback';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
