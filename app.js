@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r271-slip-population-reconciliation';
+const APP_BUILD='2026-12-24-r272-session-post-transport';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -13,6 +13,7 @@ let initialDashboardRetryCount=0,initialDashboardRetryTimer=null,staleDashboardR
 let loginStatsFactsSkipped=false,currentWorkCounts=null,loginFactItemsCache=null;
 let loginDashboardLoadsInFlight=0,paymentDashboardRefreshPending=false;
 window.__edunidhiJsonp=window.__edunidhiJsonp||{};
+const apiPostPending=new Map();
 
 const DATA_CACHE_DB='edunidhi-device-cache',DATA_CACHE_STORE='snapshots',DATA_CACHE_KEY='latest-verified-dashboard';
 const TABLE_COLUMNS=[['student','Student Details'],['lastPaid','Last Paid'],['dueTillDate','Due Till Date'],['permissionDate','Permission Till'],['actions','Actions']];
@@ -95,8 +96,19 @@ function cacheCurrentData(){if(!data)return;writeDeviceCache({savedAt:Date.now()
 
 const revisionCheckedWorkflowWrites=new Set(['savePermission','reviewPartialPayment','saveTemporaryAuthorization','revokeTemporaryAuthorization','saveActionState','saveWorkIssue']);
 function workflowWriteMatchesDashboard(action,payload,student){if(!student)return false;const normIdentity=value=>String(value??'').trim().toUpperCase().replace(/\s+/g,' ');if(!normIdentity(payload?.group)||normIdentity(payload.group)!==normIdentity(student.group)||String(payload?.admission??'').trim()!==String(student.admission??'').trim())return false;if(action==='savePermission')return String(student.permissionDate||'').slice(0,10)===String(payload.date||'');if(action==='reviewPartialPayment')return String(student.partialPaymentReviewDate||'').slice(0,10)===String(payload.date||'')&&!student.partialPaymentReviewPending;if(action==='saveTemporaryAuthorization'){const item=student.temporaryAuthorizations?.[payload.type];return Boolean(item&&!item.revokedAt&&String(item.expiresOn||'').slice(0,10)===String(payload.date||''));}if(action==='revokeTemporaryAuthorization'){const item=student.temporaryAuthorizations?.[payload.type];return Boolean(item?.revokedAt||student[payload.type==='MUST_HOLD_CARD'?'cardHoldAuthorization':'oneDayPermissionAuthorization']?.revokedAt);}if(action==='saveActionState')return payload.state==='CARD_ISSUED'?String(student.cardStatus||'').toUpperCase()==='ISSUED':payload.state==='CARD_COLLECTED'?String(student.cardStatus||'').toUpperCase()==='COLLECTED':String(student.manualActionState||'').toUpperCase()===String(payload.state||'').toUpperCase();if(action==='saveWorkIssue'){if(payload.paymentKey)return payload.workType==='CARD'?String(student.cardStatus||'').toUpperCase()==='ISSUED'||workTaskSavedKey(student,payload.workType)===String(payload.paymentKey):workTaskSavedKey(student,payload.workType)===String(payload.paymentKey);return !workTaskSavedKey(student,payload.workType);}return false;}
+function receiveApiPostResult(event){let host='';try{host=new URL(event.origin).hostname.toLowerCase();}catch(e){return;}if(host!=='script.google.com'&&!/(?:^|[-.])script\.googleusercontent\.com$/.test(host))return;const message=event.data;if(!message||message.type!=='edunidhi-api-result'||typeof message.requestId!=='string')return;const pending=apiPostPending.get(message.requestId);if(pending&&event.source===pending.frame.contentWindow)pending.finish(null,message.result);}
+window.addEventListener('message',receiveApiPostResult);
+function callApiPost(action,extraParams={},attempt=0){
+  const bytes=crypto.getRandomValues(new Uint8Array(16)),requestId=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  const frame=document.createElement('iframe'),form=document.createElement('form');frame.name=`edunidhi-api-${requestId}`;frame.title='Edunidhi secure response';frame.hidden=true;frame.referrerPolicy='no-referrer';form.method='POST';form.action=SCRIPT_URL;form.target=frame.name;form.hidden=true;
+  const payload={api:action,token:sessionToken,...extraParams};
+  [['action','websiteApi'],['requestId',requestId],['payload',JSON.stringify(payload)]].forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=String(value);form.append(input);});
+  const timeoutMs=action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'?12000:action==='data'?15000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
+  return new Promise((resolve,reject)=>{let settled=false;const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);apiPostPending.delete(requestId);form.remove();frame.remove();error?reject(error):resolve(value);};apiPostPending.set(requestId,{finish,frame});const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.retryable=true;finish(error);},timeoutMs);document.body.append(frame,form);try{form.submit();}catch(error){error.retryable=true;finish(error);}}).catch(error=>{if(error.retryable&&(action==='data'||action==='status')&&attempt<(action==='data'?1:2))return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApiPost(action,extraParams,attempt+1));throw error;});
+}
 function callApi(action,extraParams={},attempt=0){
   if(revisionCheckedWorkflowWrites.has(action)&&extraParams.expectedWorkflowRevision===undefined&&Number.isSafeInteger(Number(data?.workflowRevision)))extraParams={...extraParams,expectedWorkflowRevision:String(Number(data.workflowRevision))};
+  if(action!=='warm')return callApiPost(action,extraParams,attempt);
   return new Promise((resolve,reject)=>{
     const number=++callbackNumber,callbackName=`cb${number}`,callbackPath=`__edunidhiJsonp.${callbackName}`;
     const script=document.createElement('script');let settled=false;
@@ -104,7 +116,7 @@ function callApi(action,extraParams={},attempt=0){
     window.__edunidhiJsonp[callbackName]=result=>finish(null,result);
     script.referrerPolicy='no-referrer';
     script.onerror=()=>{const error=new Error('Private data service did not respond.');error.retryable=true;finish(error);};
-    const query=new URLSearchParams({api:action,callback:callbackPath,token:sessionToken,...extraParams,_:String(Date.now())});
+    const query=new URLSearchParams({api:action,callback:callbackPath,...extraParams,_:String(Date.now())});
     script.src=`${SCRIPT_URL}?${query.toString()}`;
     // A page read must fail promptly and leave the saved copy usable. The
     // 3-minute legacy timeout made a cold/unsupported browser look hung; cloud
