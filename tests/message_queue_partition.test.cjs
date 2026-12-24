@@ -42,7 +42,7 @@ const taskContext = vm.createContext({
   permissionGivenToday: student => student.given === true && student.givenDay === currentDay, permissionGivenTodayMessageKey: student => student.givenKey || '',
   effectivePermissionDate: student => student.expiry || '', inchargeActionNeeded: student => student.action === true,
   permissionExpiringTomorrowWorkKey: student => student.tomorrowKey || '',
-  indiaDateKey: value => value ? String(value).slice(0,10) : '',
+  indiaDateKey: value => value ? (value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10)) : '',
 });
 vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
 const oldSentWithoutTimestamp = taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23'});
@@ -68,13 +68,13 @@ currentDay = '2026-12-24';
 assert.deepEqual(countToday(), {remaining:0,sent:0}, 'yesterday’s sends are not counted in today’s message totals');
 
 const expiredTask = taskContext.task({action:true,expiry:'2026-12-22'});
-assert.equal(expiredTask.category,'EXPIRED');
+assert.equal(expiredTask.category,'PERMISSION_EXPIRED');
 assert.equal(expiredTask.due,true);
 const collisionTask = taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-24|collision',action:true,expiry:'2026-12-22',tomorrowKey:'EXPIRY|2026-12-25'});
-assert.equal(collisionTask.category,'GIVEN_TODAY', 'a permission issued today takes priority over expired and tomorrow-expiry reminders');
+assert.equal(collisionTask.category,'PERMISSION_GIVEN_TODAY', 'a permission issued today takes priority over expired and tomorrow-expiry reminders');
 assert.equal(collisionTask.workType,'GIVEN_MESSAGE', 'a student receives one deterministic message category');
 const tomorrowTask = taskContext.task({tomorrowKey:'EXPIRY|2026-12-25',expiringTomorrowMessageKey:'EXPIRY|2026-12-25',expiringTomorrowMessageSentAt:'2026-12-23T10:00:00+05:30'});
-assert.equal(tomorrowTask,null, 'a message sent yesterday for tomorrow’s expiry does not count as a task today');
-assert.deepEqual(JSON.parse(JSON.stringify(taskContext.task({tomorrowKey:'EXPIRY|2026-12-25'}))), {category:'EXPIRING_TOMORROW',workType:'MESSAGE',key:'EXPIRY|2026-12-25',sent:false,due:true});
+assert.equal(tomorrowTask.due,false, 'a message sent yesterday for tomorrow’s expiry does not count in today’s remaining or sent total');
+assert.deepEqual(JSON.parse(JSON.stringify(taskContext.task({tomorrowKey:'EXPIRY|2026-12-25'}))), {category:'PERMISSION_EXPIRING_TOMORROW',workType:'MESSAGE',key:'EXPIRY|2026-12-25',sent:false,due:true,messageType:'PERMISSION_EXPIRY'});
 
 console.log('Parent-message remaining/sent queue partition checks passed.');

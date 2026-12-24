@@ -65,6 +65,14 @@ assert.equal(deviceB.groups['SSC 1-5'][0].permissionGivenTodayMessageKey,'GIVEN|
 shareWithSecondDevice({type:'workCleared',admission:'TEST-1',workType:'GIVEN_MESSAGE',updatedAt:'2026-12-22T04:10:00Z'});
 assert.equal(deviceB.groups['SSC 1-5'][0].permissionGivenTodayMessageKey,'','message undo is reflected on the other client');
 
+const hold={type:'temporaryAuthorization',admission:'TEST-1',group:'SSC 1-5',authorization:{type:'MUST_HOLD_CARD',eventKey:'HOLD-1',expiresOn:'2026-12-31',revokedAt:''}};
+shareWithSecondDevice(hold);
+assert.equal(deviceB.groups['SSC 1-5'][0].cardHoldAuthorization.expiresOn,'2026-12-31','a dated card hold reaches the second device');
+shareWithSecondDevice({type:'temporaryAuthorizationRevoked',admission:'TEST-1',group:'SSC 1-5',authorizationType:'MUST_HOLD_CARD',eventKey:'HOLD-1',revokedAt:'2026-12-23T04:11:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].cardHoldAuthorization.revokedAt,'2026-12-23T04:11:00Z','hold revocation reaches the second device');
+shareWithSecondDevice({type:'temporaryAuthorization',admission:'TEST-1',group:'SSC 1-5',authorization:{type:'ONE_DAY_PERMISSION',eventKey:'ONE-DAY-1',expiresOn:'2026-12-23',originalAction:'STOP',commitmentConfirmed:true},updatedAt:'2026-12-23T04:12:00Z'});
+assert.equal(deviceB.groups['SSC 1-5'][0].messageTasks[0].messageType,'ONE_DAY_COMMITMENT','One Day Permission adds the durable message task on the second device');
+
 // A late response from an earlier fetch generation is rejected before it can
 // replace the newer roster with old balances or permission dates.
 const loader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
