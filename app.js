@@ -422,7 +422,7 @@ function showLoginStatsPreview(){
   document.getElementById('inchargeUpdateTitle').textContent='Checking latest payments';
   document.getElementById('inchargeUpdateMessage').textContent='Your student list will open as soon as it is ready.';
   const timer=document.getElementById('inchargeUpdateTimer'),tick=()=>{if(!loginStatsPreviewActive)return;const seconds=Math.floor((Date.now()-loginStatsStartedAt)/1000);if(timer)timer.textContent=seconds>=55?'Still checking. Your student list will open when ready.':`Checking latest payments · ${String(seconds).padStart(2,'0')} sec`;finishLoginStatsPreviewIfReady();};
-  tick();clearInterval(loginStatsTimer);loginStatsTimer=setInterval(tick,1000);startInchargeFactRotation();primeInchargeStatsFromDeviceCache();renderLoginPreviewStat();if(!isInChargeLogin())loadManagementLoginStats();
+  tick();clearInterval(loginStatsTimer);loginStatsTimer=setInterval(tick,1000);startInchargeFactRotation();primeInchargeStatsFromDeviceCache();if(isInChargeLogin())loadInchargeGroupProgress(true);renderLoginPreviewStat();if(!isInChargeLogin())loadManagementLoginStats();
 }
 function managementLoginFacts(){return [];}
 function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');if(loginStatsFactsSkipped){if(title)title.hidden=true;if(grid)grid.replaceChildren();return;}renderFeeInsightPanel(grid,title);}
