@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r266-legacy-delta-recovery';
+const APP_BUILD='2026-12-24-r267-ledger-financial-definitions';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -548,7 +548,7 @@ function liveRosterStudent(student){if(!student||typeof student!=='object')retur
 function allStudents(){const dashboard=data;if(!dashboard)return[];const names=Array.isArray(dashboard.groupNames)?dashboard.groupNames:[],seen=new Set(),students=[];for(const group of names){for(const student of Array.isArray(dashboard.groups?.[group])?dashboard.groups[group]:[]){if(!liveRosterStudent(student))continue;const groupKey=String(student.group||group).trim().toUpperCase(),admission=String(student.admission||'').trim().toUpperCase(),identity=`${groupKey}|${admission||String(student.name||'').trim().toUpperCase()}`;if(identity&&seen.has(identity))continue;if(identity)seen.add(identity);students.push(student);}}if(!isInChargeLogin())return students;return students.filter(student=>accessGroupHas(student.group));}
 function isExcludedLateFee(item){const head=safe(item.feeHead||item.fee_head).toLowerCase().replace(/[^a-z0-9]/g,'');return head.includes('schoolfeessclatefee')||head.includes('schoolfeelatefee');}
 function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Number(entry.amount)>0;}
-function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:Number(entry.amount||0),exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
+function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:0,exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
 function studentPayments(student){return (student.ledger||[]).filter(paymentCountsAsPaid);}
 function currentAcademicYearPayments(student){return studentPayments(student).filter(item=>item.currentAcademicYear!==false);}
 function latestPayment(student){const ledgerLatest=currentAcademicYearPayments(student).slice().sort((a,b)=>(Number(b.paymentTimestampMs)||parseDate(b.date)?.getTime()||0)-(Number(a.paymentTimestampMs)||parseDate(a.date)?.getTime()||0))[0]||null,saved=student.latestPayment;if(!saved)return ledgerLatest;if(!ledgerLatest)return saved;return (Number(ledgerLatest.paymentTimestampMs)||parseDate(ledgerLatest.date)?.getTime()||0)>(Number(saved.paymentTimestampMs)||parseDate(saved.date)?.getTime()||0)?ledgerLatest:saved;}
@@ -1111,7 +1111,7 @@ function openLedger(student){
   document.getElementById('ledgerSub').textContent='Admission No. '+safe(/^KTS::/i.test(String(student.displayAdmission||student.admission||''))?(student.rollNo||'Not listed'):(student.displayAdmission||student.admission))+' | '+safe(student.className);
   const list=document.getElementById('ledgerList');list.replaceChildren();
   const receipts=(student.ledger||[]).slice().sort((a,b)=>(parseDate(a.date)?.getTime()||0)-(parseDate(b.date)?.getTime()||0));
-  const annualReceipts=receipts.filter(entry=>entry.currentAcademicYear!==false&&paymentCountsAsPaid(entry)),annualPaymentAmounts=new Map(annualReceipts.map(entry=>[entry,yearlyReceiptAmount(entry)])),annualPaidForDue=[...annualPaymentAmounts.values()].reduce((sum,item)=>sum+item.amount,0),annualDue=outstandingTotal(student)+annualPaidForDue,annualAllocationsExact=[...annualPaymentAmounts.values()].every(item=>item.exact);let runningYearBalance=annualDue;
+  const annualReceipts=receipts.filter(entry=>entry.currentAcademicYear!==false&&paymentCountsAsPaid(entry)),annualPaymentAmounts=new Map(annualReceipts.map(entry=>[entry,yearlyReceiptAmount(entry)])),verifiedAnnualPayments=[...annualPaymentAmounts.values()].reduce((sum,item)=>sum+item.amount,0),annualDue=outstandingTotal(student),amountPayable=annualDue+verifiedAnnualPayments,annualAllocationsExact=[...annualPaymentAmounts.values()].every(item=>item.exact);let runningYearBalance=amountPayable;
   const tableWrap=document.createElement('div');tableWrap.className='ledger-table-wrap';
   const table=document.createElement('table');table.className='ledger-table';
   const thead=document.createElement('thead'),headRow=document.createElement('tr');
@@ -1149,13 +1149,14 @@ function openLedger(student){
       lateDaysTimesAmount+=days*cents;lateDaysAmount+=cents;lateDaysLinesMatched++;
     });
   });
-  const yearlyDue=(annualAllocationsExact?'':'≈ ')+money(annualDue);
+  const yearlyDue=money(annualDue);
   const averageDays=lateDaysAmount?lateDaysTimesAmount/lateDaysAmount:null,averageLate=averageDays===null?'Due dates not matched':averageDays>0?`${Math.round(averageDays)} days late`:averageDays<0?`${Math.round(Math.abs(averageDays))} days early`:'Paid on due date on average';
   const statsItems=[
     ['Due Till Date',money(pastDueTotal(student)),'Past-due fees through the selected date; late fees are not included.'],
     ['Total Paid This Academic Year',money(currentYearPaid),'Payments recorded during this school year.'],
     ['Latest Payment',latest?`${money(latest.amount)} · ${safe(latest.date)}`:'No eligible receipt','Latest payment recorded for this school year.'],
-    ['Total Yearly Due',yearlyDue,annualAllocationsExact?'Current outstanding plus recorded payments for this school year, excluding late fees.':'Current outstanding plus recorded payments. Values marked ≈ are estimates because a receipt could not be split by fee type.']
+    ['Total Yearly Due',yearlyDue,'Remaining annual fees still outstanding.'],
+    ['Total Amount Payable',money(amountPayable),annualAllocationsExact?'Remaining annual fees plus verified regular-fee payments; late fees are excluded.':'Remaining annual fees plus verified regular-fee payments. Unallocated receipts are not counted.']
   ];
   statsItems.forEach(([label,value,hint])=>{const card=document.createElement('article');card.className='ledger-stat';const title=document.createElement('span');title.textContent=label;const amount=document.createElement('strong');amount.textContent=value;const note=document.createElement('small');note.textContent=hint;card.append(title,amount,note);stats.append(card);});
   const permissionEvents=permissionRecords(student).map(item=>({issuedOn:parseDate(item.changedAt),issuedTill:item.date?parseDate(item.date):null})).filter(item=>item.issuedOn).sort((a,b)=>a.issuedOn-b.issuedOn);

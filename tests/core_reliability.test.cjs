@@ -15,9 +15,16 @@ assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failu
 assert.match(source, /Could not check the latest payments\.',\{state:'failed',retry:true\}/, 'staff receive one simple freshness warning with a retry action');
 assert.match(source, /if\(inchargeView\)\{if\(error\)setInchargeFreshnessNotice\('Could not complete that change\. Please try again\.'/,'backend error text is not passed to in-charge screens');
 assert.match(source, /No payment receipt was found for this student\./,'receipt empty states use plain staff-facing wording');
-assert.match(source, /Values marked ≈ are estimates because a receipt could not be split by fee type\./,'ledger explains an estimate without backend reconciliation terms');
 assert.match(source, /No valid parent mobile number is on file/,'message controls explain missing contact details in plain language');
 assert.match(source, /Could not check for newer receipts\./,'in-charge ledger errors avoid backend response details');
+assert.match(source, /annualDue=outstandingTotal\(student\)[\s\S]*?amountPayable=annualDue\+verifiedAnnualPayments/, 'yearly due means the remaining annual balance and payable adds only verified annual payments');
+assert.match(source, /\['Total Amount Payable',money\(amountPayable\)/, 'the ledger renders the requested amount-payable statistic');
+assert.match(source, /function yearlyReceiptAmount\(entry\)\{[\s\S]*?if\(!reconciled\)return \{amount:0,exact:false\}/, 'unallocated receipts do not count as verified regular-fee payments');
+const yearlyReceiptSource = source.match(/function yearlyReceiptAmount\(entry\)\{[^\n]+\}/)?.[0];
+assert.ok(yearlyReceiptSource, 'the yearly receipt calculation exists');
+const yearlyReceiptAmount = Function('isExcludedLateFee', `${yearlyReceiptSource}; return yearlyReceiptAmount`)(item => /late/i.test(item.feeHead));
+assert.deepEqual(yearlyReceiptAmount({amount:75,allocationStatus:'allocation_unavailable',allocations:[]}), {amount:0,exact:false});
+assert.deepEqual(yearlyReceiptAmount({amount:110,allocationStatus:'reconciled',allocations:[{amount:100,fee_head:'School fee installment 1'},{amount:10,fee_head:'Late Fee'}]}), {amount:100,exact:true});
 assert.doesNotMatch(source, /No eligible SchoolKnot receipt|SchoolKnot allocations could not be reconciled|private data service did not respond/,'staff-facing data and payment error copy avoids technical terminology');
 assert.doesNotMatch(source, /Could not confirm newer figures|Showing saved students from/, 'technical freshness wording is not shown to staff');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
@@ -70,3 +77,4 @@ assert.ok(groupFacts.some(item => item.includes('589 of 1745 students are under 
 assert.ok(groupFacts.every(item => !/STOP|message sent|improved by/.test(item)), 'group facts do not reward STOP actions or claim unsupported change');
 
 console.log('Active Pages source reliability regression checks passed.');
+
