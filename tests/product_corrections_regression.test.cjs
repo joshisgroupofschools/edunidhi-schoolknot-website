@@ -12,11 +12,11 @@ assert.match(source,/\},5000\)/,'fact rotation interval remains five seconds');
 const allStudentsSource=source.match(/function allStudents\(\)\{[^\n]+/)[0];
 const dashboard={groupNames:['SSC 1-5','SSC 6-10'],groups:{
   'SSC 1-5':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'A2',group:'SSC 1-5',active:false}],
-  'SSC 6-10':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'B3',group:'SSC 6-10',active:true}],
+  'SSC 6-10':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'0915',group:'SSC 6-10',active:true},{admission:'B3',group:'SSC 6-10',active:true}],
 }};
 const rosterContext=vm.createContext({data:dashboard,liveRosterStudent:student=>student.active===true,isInChargeLogin:()=>false});
 vm.runInContext(`${allStudentsSource}; this.allStudents=allStudents`,rosterContext);
-assert.deepEqual(Array.from(rosterContext.allStudents(),student=>student.admission),['0915','B3'],'duplicate admissions across combined groups and inactive records do not inflate queue populations');
+assert.deepEqual(Array.from(rosterContext.allStudents(),student=>`${student.group}:${student.admission}`),['SSC 1-5:0915','SSC 6-10:0915','SSC 6-10:B3'],'same-group duplicates and inactive records are excluded while equal admissions in different authoritative groups remain distinct');
 
 const currentPaymentKey=source.match(/function currentYearPaymentWorkKey\(student\)\{[^\n]+/)[0];
 const paidSlip=source.match(/function paidPermissionWorkEligible\(student\)\{[^\n]+/)[0];
