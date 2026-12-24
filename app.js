@@ -35,6 +35,7 @@ function retryInchargePaymentUpdate(){loginPaymentDeltaWarning='';loginPaymentDe
 function status(label,detail,error=false){
   const inchargeView=isInChargeLogin();
   if(inchargeView){if(error)setInchargeFreshnessNotice('Could not complete that change. Please try again.',{state:'failed'});else refreshInchargeFreshnessNotice();label='Payment status';detail='';error=false;}
+  if(inchargeView&&data?.workflowSyncWarning)setInchargeFreshnessNotice('A saved student change needs review. Retry the update or ask an administrator to check the student record.',{state:'failed',retry:true});
   const ktsStatus=data?.ktsFollowupStatus,ktsFailed=Array.isArray(ktsStatus?.failedSchools)?ktsStatus.failedSchools:[];
   if(ktsStatus?.status==='failure'&&ktsFailed.length){const schools=ktsFailed.map(id=>id==='KAKATIYA'?'Kakatiya School':id==='SRI_GAYATRI'?'Sri Gayatri School':id).join(' and ');label='School follow-up refresh failed';detail=`${schools} still show their last saved figures. Tap UPDATE NOW to retry.`;error=true;}
   if(inchargeView&&ktsStatus?.status==='failure'&&ktsFailed.length)setInchargeFreshnessNotice('Some school payment updates are delayed. Retry shortly.',{state:'failed',retry:true});
@@ -150,7 +151,7 @@ async function reconcileDashboardWorkflowChanges(dashboard,baseRevision,targetRe
     if(!Number.isFinite(target)){const latest=await callApi('dashboardVersion');if(!latest?.ok)return appliedRevision;target=Number(latest.data?.workflowRevision||0);}
     if(target<=appliedRevision)return appliedRevision;
     const delta=await callApi('workflowChanges',{since:String(appliedRevision)});
-    if(delta?.ok&&delta.data&&!delta.data.reset){applyWorkflowChangesToDashboard(dashboard,delta.data.changes||[]);appliedRevision=Number(delta.data.to??target);}
+    if(delta?.ok&&delta.data&&!delta.data.reset){const applied=applyWorkflowChangesToDashboard(dashboard,delta.data.changes||[]);if(applied.unresolved){dashboard.workflowSyncWarning=`${applied.unresolved} recent staff change${applied.unresolved===1?'':'s'} could not be matched to this student list. The update is still waiting to sync; refresh the list or ask an administrator to resolve the student record.`;}else{delete dashboard.workflowSyncWarning;appliedRevision=Number(delta.data.to??target);}}
   }catch(error){console.warn(`[Edunidhi ${APP_BUILD}] could not sync saved staff changes yet`,error);}
   return appliedRevision;
 }
@@ -168,8 +169,9 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
         const delta=await callApi('workflowChanges',{since:String(localWorkflowRevision)});if(generation!==dataRequestGeneration)return {ok:false,stale:true};
         if(delta?.ok&&delta.data){
           if(delta.data.reset)return fetchDashboardData({force:true,generation});
-          const changes=delta.data.changes||[];applyWorkflowChangesToDashboard(data,changes);appliedWorkflowChanges=true;
-          data.workflowRevision=Number(delta.data.to??targetWorkflowRevision);
+          const changes=delta.data.changes||[],applied=applyWorkflowChangesToDashboard(data,changes);
+          if(applied.unresolved){data.workflowSyncWarning=`${applied.unresolved} recent staff change${applied.unresolved===1?'':'s'} could not be matched to this student list. The update is still waiting to sync; refresh the list or ask an administrator to resolve the student record.`;}
+          else{delete data.workflowSyncWarning;appliedWorkflowChanges=true;data.workflowRevision=Number(delta.data.to??targetWorkflowRevision);}
         }
       }
       const oldSnapshot=String(data.dashboardRevision).split(':g')[0],newSnapshot=String(version.data.revision).split(':g')[0],snapshotChanged=oldSnapshot!==newSnapshot;
@@ -202,11 +204,11 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
 }
 
 function applyWorkflowChangesToDashboard(dashboard,changes){
-  const byIdentity=new Map(),byAdmission=new Map();Object.entries(dashboard?.groups||{}).forEach(([groupName,group])=>{if(!Array.isArray(group))return;group.forEach(student=>{if(!student||typeof student!=='object'||!String(student.admission||'').trim())return;const groupKey=String(student.group||groupName).trim().toUpperCase(),admission=String(student.admission).trim(),identity=`${groupKey}|${admission}`;byIdentity.set(identity,student);const matches=byAdmission.get(admission)||[];matches.push(student);byAdmission.set(admission,matches);});});
+  let appliedCount=0,unresolved=0;const byIdentity=new Map(),byAdmission=new Map();Object.entries(dashboard?.groups||{}).forEach(([groupName,group])=>{if(!Array.isArray(group))return;group.forEach(student=>{if(!student||typeof student!=='object'||!String(student.admission||'').trim())return;const groupKey=String(student.group||groupName).trim().toUpperCase(),admission=String(student.admission).trim(),identity=`${groupKey}|${admission}`;byIdentity.set(identity,student);const matches=byAdmission.get(admission)||[];matches.push(student);byAdmission.set(admission,matches);});});
   (Array.isArray(changes)?changes:[]).forEach(change=>{
     if(!change||typeof change!=='object')return;
-    if(change.type==='permissionBulk'){const items=(Array.isArray(change.items)?change.items:[]).filter(item=>item&&typeof item==='object').map(item=>({...item,type:'permission'}));if(items.length)applyWorkflowChangesToDashboard(dashboard,items);return;}
-    const admission=String(change.admission||'').trim(),group=String(change.group||'').trim().toUpperCase(),student=group?byIdentity.get(`${group}|${admission}`):(byAdmission.get(admission)||[]).length===1?byAdmission.get(admission)[0]:null;if(!student)return;
+    if(change.type==='permissionBulk'){const items=(Array.isArray(change.items)?change.items:[]).filter(item=>item&&typeof item==='object').map(item=>({...item,type:'permission'}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
+    const admission=String(change.admission||'').trim(),group=String(change.group||'').trim().toUpperCase(),matches=byAdmission.get(admission)||[],student=group?byIdentity.get(`${group}|${admission}`):matches.length===1?matches[0]:null;if(!student){unresolved++;return;}appliedCount++;
     if(change?.type==='actionState'){student.manualActionState=change.state;student.manualActionUpdatedAt=change.updatedAt||'';if(Object.hasOwn(change,'cardStatus'))student.cardStatus=change.cardStatus||'';invalidateStudentMetrics(student);return;}
     if(change?.type==='temporaryAuthorization'){student.temporaryAuthorizations=student.temporaryAuthorizations||{};student.temporaryAuthorizations[change.authorization?.type]=change.authorization;student.cardHoldAuthorization=student.temporaryAuthorizations.MUST_HOLD_CARD||null;student.oneDayPermissionAuthorization=student.temporaryAuthorizations.ONE_DAY_PERMISSION||null;if(change.authorization?.type==='ONE_DAY_PERMISSION'){student.messageTasks=Array.isArray(student.messageTasks)?student.messageTasks:[];if(!student.messageTasks.some(task=>task.eventKey===change.authorization.eventKey)){student.messageTasks.push({category:'PERMISSION_GIVEN_TODAY',eventKey:change.authorization.eventKey,status:'PENDING',createdAt:change.updatedAt,messageType:'ONE_DAY_COMMITMENT',commitmentDate:change.authorization.expiresOn});}}invalidateStudentMetrics(student);return;}
     if(change?.type==='temporaryAuthorizationRevoked'){student.temporaryAuthorizations=student.temporaryAuthorizations||{};const current=student.temporaryAuthorizations[change.authorizationType];if(current&&current.eventKey===change.eventKey)current.revokedAt=change.revokedAt||new Date().toISOString();student.cardHoldAuthorization=student.temporaryAuthorizations.MUST_HOLD_CARD||null;student.oneDayPermissionAuthorization=student.temporaryAuthorizations.ONE_DAY_PERMISSION||null;student.messageTasks=(student.messageTasks||[]).filter(task=>task.eventKey!==change.eventKey);invalidateStudentMetrics(student);return;}
@@ -241,6 +243,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
     delete student.permissionWorkNoPaymentKey;
     invalidateStudentMetrics(student);
   });
+  return {applied:appliedCount,unresolved};
 }
 
 function renderPin(){
