@@ -97,6 +97,9 @@ const operationalStart=source.indexOf('function feeOperationalFacts('),operation
 const insightStart=source.indexOf('function feeInsightItems('),insightEnd=source.indexOf('\nfunction ',insightStart+10);
 assert.ok(rosterFactsStart>=0&&rosterFactsEnd>rosterFactsStart&&operationalStart>=0&&operationalEnd>operationalStart&&insightStart>=0&&insightEnd>insightStart,'fact generation helpers exist');
 const insightContext=vm.createContext({
+  INDIA_DATE_KEY_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
+  INDIA_PAYMENT_WEEKDAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long'}),
+  INDIA_PAYMENT_DAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric'}),
   MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
   isInChargeLogin:()=>false,currentAccessGroup:()=> 'All Groups',document:{getElementById:()=>({value:'All'})},
   allStudents:()=>roster,pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate||0}),studentComponents:()=>[],latestPayment:()=>null,parseDate:value=>value?new Date(value):null,

@@ -22,13 +22,18 @@ class FixedDate extends Date {
 }
 const context = vm.createContext({
   Date:FixedDate,Intl,String,Number,Boolean,
+  INDIA_TODAY_PARTS_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
+  INDIA_DATE_KEY_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
+  INDIA_PAYMENT_WEEKDAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long'}),
+  INDIA_PAYMENT_DAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric'}),
+  indiaTodayCacheKey:'',indiaTodayCacheUntil:0,
   safe:value=>String(value??''),
   automaticPermissionDueDate:()=>'',
   pastDueTotal:student=>Number(student.due||0),
   studentToleranceFor:student=>Number(student.tolerance||0),
   noPaymentSincePermission:()=>true,
 });
-vm.runInContext(`${line('parseDate')}\n${line('indiaToday')}\n${line('indiaDateKey')}\n${line('toIsoDate')}\n${line('latestRecordedPermissionDate')}\n${block('effectivePermissionDate','permissionIsActive')}\n${line('permissionIsActive')}\n${line('permissionExpiresTomorrow')}\n${line('permissionExpiredYesterday')}\n${line('expiredPermissions')}\nthis.date={parseDate,indiaToday,indiaDateKey,toIsoDate,latestRecordedPermissionDate,effectivePermissionDate,permissionIsActive,permissionExpiresTomorrow,permissionExpiredYesterday,expiredPermissions}`, context);
+vm.runInContext(`${line('parseDate')}\n${line('indiaTodayKey')}\n${line('indiaToday')}\n${line('indiaDateKey')}\n${line('toIsoDate')}\n${line('latestRecordedPermissionDate')}\n${block('effectivePermissionDate','permissionIsActive')}\n${line('permissionIsActive')}\n${line('permissionExpiresTomorrow')}\n${line('permissionExpiredYesterday')}\n${line('expiredPermissions')}\nthis.date={parseDate,indiaTodayKey,indiaToday,indiaDateKey,toIsoDate,latestRecordedPermissionDate,effectivePermissionDate,permissionIsActive,permissionExpiresTomorrow,permissionExpiredYesterday,expiredPermissions}`, context);
 
 const date = value => context.date.toIsoDate(value);
 assert.equal(context.date.indiaDateKey(new Date('2026-12-23T18:29:59.000Z')), '2026-12-23', '23 Dec 11:59:59 PM IST remains 23 Dec');

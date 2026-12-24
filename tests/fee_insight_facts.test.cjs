@@ -38,6 +38,9 @@ const report = {
   paymentFrequency:{recent7Receipts:8,recent30Receipts:19},
 };
 const context = vm.createContext({
+  INDIA_DATE_KEY_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
+  INDIA_PAYMENT_WEEKDAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long'}),
+  INDIA_PAYMENT_DAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric'}),
   MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
   loginPaymentInsights: report,
   currentWorkCounts:{cardPending:12,collectCardPending:31,slipPending:9,actionCount:18,messagesPending:7,messagesSent:11,sendCount:5,stopCount:13},
