@@ -29,16 +29,18 @@ class MobileTabletVisualSmoke(unittest.TestCase):
             "totalStudents": 1, "lastSuccess": now, "lastPaymentCheck": now,
             "dashboardStale": False, "dashboardRevision": "visual-synthetic:g1", "workflowRevision": 0,
         }
+        cohorts = [{"label": group, "receiptCount": 1, "uniqueReceiptStudents": 1, "datedReceiptCount": 1,
+            "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
+            "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
+            "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
+            "outstandingByMonth": [{"month": "2026-12", "students": 1, "amount": 1000}]} for group in GROUPS]
+        cohorts.append({**cohorts[0], "label": "Overall"})
         analytics = {
             "dataAsOf": now, "uniqueStudents": 1, "receiptCount": 1, "uniqueReceiptStudents": 1,
             "datedReceiptCount": 1, "undatedReceipts": 0, "outOfAcademicYearDateReceipts": 0,
             "computationMs": 12, "servedFromCache": True, "uniqueOutstandingThroughNovember": 1,
             "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
-            "comparisonSeries": [{"label": "SSC 1-5", "receiptCount": 1, "uniqueReceiptStudents": 1, "datedReceiptCount": 1,
-                "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
-                "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
-                "paymentTiming": {"matchedAllocations": 1, "onTime": 1, "early": 0, "late": 0, "lateDaysTotal": 0, "lateDaysHistogram": {}},
-                "outstandingByMonth": [{"month": "2026-12", "students": 1, "amount": 1000}]}],
+            "comparisonSeries": cohorts,
             "days": [{"day": 24, "receipts": 1}], "months": [{"month": "2026-12", "receipts": 1}],
             "weekdays": [{"day": "Thursday", "receipts": 1}], "modes": [{"mode": "UPI", "receipts": 1}],
             "monthlyDues": [{"month": "December 2026", "outstandingStudents": 1}],
