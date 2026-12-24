@@ -137,7 +137,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(workContext.todayMessageTarget(0, 0, 
 assert.deepEqual(JSON.parse(JSON.stringify(workContext.todayMessageTarget(18, 19, 0))), {target: 18, completed: -1, pending: 19, sent: 0, reconciled: false}, 'a pending count above its denominator remains visible instead of being clamped');
 assert.equal(workContext.todayMessageTarget(18, 7, 12).reconciled, false, 'sent and pending partitions that exceed the due population are flagged');
 assert.equal(workContext.todayMessageTarget(-1, 0, 0).reconciled, false, 'negative queue populations are flagged instead of hidden');
-assert.ok(source.includes("if(!messageTarget.reconciled&&isInChargeLogin())setInchargeFreshnessNotice('Parent message counts need a refresh before staff continue.'"),'staff are told to refresh when queue counts disagree');
+assert.deepEqual(JSON.parse(JSON.stringify(workContext.reconcileSlipQueueCounts(276, 276))), {pending:276,total:276,reconciled:true}, 'slip queue counts reconcile for the same eligible population');
+assert.deepEqual(JSON.parse(JSON.stringify(workContext.reconcileSlipQueueCounts(280, 276))), {pending:280,total:276,reconciled:false}, 'a 280/276 slip mismatch preserves both raw counts for staff visibility');
+assert.equal(workContext.reconcileSlipQueueCounts(-1, 276).reconciled, false, 'invalid slip counts are not normalized into a false success');
+assert.match(source, /!slipCountsReconciled\|\|!messageTarget\.reconciled[\s\S]*?setInchargeFreshnessNotice\(`The \$\{issue\} need a refresh/,'staff are told to refresh when either queue count disagrees');
 assert.ok(source.includes('inchargeGivenCount:`${messageTarget.pending} remaining`'),'the visible queue count uses the raw pending total');
 assert.ok(source.includes('${messageTarget.target} due today'),'the visible queue denominator remains the raw due total');
+assert.match(source, /function workQueueReconciliationIssue\(category,counts=currentWorkCounts\)[\s\S]*?slipCountsReconciled===false[\s\S]*?messageCountsReconciled===false/, 'slip and parent-message queue mismatches have a shared guard');
+assert.match(source, /function selectTodayWork\(category\)\{[\s\S]*?issue=workQueueReconciliationIssue\(next\);if\(issue\)/, 'staff cannot enter an operational queue while its population counts disagree');
+assert.match(source, /function shareTodayWork\(category\)\{[\s\S]*?workQueueReconciliationIssue\(category\)/, 'staff cannot share an unverified operational queue');
+assert.match(source, /messageCountsReconciled:messageTarget\.reconciled/, 'parent-message partition validity is available to the queue click guard');
 console.log('Card-return counter eligibility and completion checks passed.');

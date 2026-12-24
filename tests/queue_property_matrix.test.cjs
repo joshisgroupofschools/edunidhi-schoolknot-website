@@ -158,12 +158,14 @@ assert.equal(context.inchargeWorkStudents('BIOMETRIC_TO_ISSUE',[finalCard]).leng
 finalCard.cardStatus='ISSUED';
 assert.equal(context.inchargeWorkStudents('BIOMETRIC_TO_ISSUE',[finalCard]).length,0,'completing the final item updates the queue from one to zero');
 
+const issueStart=source.indexOf('function workQueueReconciliationIssue('),issueEnd=source.indexOf('\nfunction ',issueStart+10);
 const selectStart=source.indexOf('function selectTodayWork('),selectEnd=source.indexOf('\nfunction ',selectStart+10);
 assert.ok(selectStart>=0&&selectEnd>selectStart,'queue-card click handler exists');
 let renderedQueue=[];
 const controls={permissionFilter:{value:'ALL'},feeStatus:{value:'ALL'},monthFilter:{value:'All'},dueFilter:{value:'ALL'},paidFilter:{value:'ALL'},search:{value:''},activeFilterSummary:{textContent:''}};
 const selectContext=vm.createContext({document:{getElementById:id=>controls[id],querySelector:()=>null,querySelectorAll:()=>[]},
   inchargeWorkStudents:category=>category==='BIOMETRIC_TO_ISSUE'&&finalCard.cardStatus!=='ISSUED'?[finalCard]:[],
+  workQueueReconciliationIssue:()=>'',
   currentAccessGroup:()=> 'Test group',filtersApplied:false,rowLimit:100,monthGroupFilter:'ALL',sortState:{},filteredStudents:[],
   renderRows(){renderedQueue=Array.from(selectContext.filteredStudents||[]);},
 });
@@ -171,4 +173,9 @@ vm.runInContext(`${source.slice(selectStart,selectEnd)}\nthis.select=selectToday
 selectContext.select('BIOMETRIC_TO_ISSUE');
 assert.equal(renderedQueue.length,0,'clicking a zero-count queue renders no stale students');
 assert.equal(controls.permissionFilter.value,'BIOMETRIC_TO_ISSUE');
+const mismatchControls={...controls,permissionFilter:{value:'ALL'}};let blockedNotice='';const mismatchContext=vm.createContext({document:{getElementById:id=>mismatchControls[id],querySelector:()=>null,querySelectorAll:()=>[]},currentWorkCounts:{slipCountsReconciled:false,messageCountsReconciled:true},showQueueReconciliationIssue:message=>{blockedNotice=message;},filtersApplied:false,rowLimit:100,monthGroupFilter:'ALL',sortState:{},filteredStudents:[],renderRows(){throw new Error('mismatched queue must not render');}});
+vm.runInContext(`${source.slice(issueStart,issueEnd)}\n${source.slice(selectStart,selectEnd)}\nthis.select=selectTodayWork`,mismatchContext);
+mismatchContext.select('PERMISSION_TO_ISSUE_PAID');
+assert.equal(mismatchControls.permissionFilter.value,'ALL','a slip-count mismatch does not switch staff into an unverified issue queue');
+assert.match(blockedNotice,/Slip counts need a refresh/,'staff receive a plain-language refresh instruction when the slip queue is inconsistent');
 console.log(`Queue property matrix passed: ${students.length} production-predicate combinations; all partition, count, no-overlap, and unique-row checks hold.`);

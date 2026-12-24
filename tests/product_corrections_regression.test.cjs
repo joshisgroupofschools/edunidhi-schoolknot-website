@@ -31,7 +31,7 @@ assert.equal(partialContext.pending(pendingPartial),false,'the new receipt event
 assert.match(source,/function saveWorkActionWithRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'stale action saves refresh verified data before one safe retry');
 assert.match(source,/partialPaymentReviewPending\?latestRecordedPermissionDate\(student\):effectivePermissionDate\(student\)/,'partial-payment review offers the recorded permission date without fabricating a replacement');
 assert.match(source,/workType==='PARTIAL_PAYMENT_MESSAGE'/,'reviewed partial payment creates an event-keyed parent-message task');
-assert.match(source,/if\(slipPending>slipTotal\)throw new Error/,'queue population inconsistencies are surfaced instead of hidden by clamping');
+assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*?left<=population/,'queue population inconsistencies retain raw counts and are flagged instead of hidden by clamping');
 
 const toleranceSource=source.match(/function updateToleranceButton\(\)\{[^\n]+/)[0];
 const elements={groupFilter:{value:'All'},toleranceButton:{},bulkPermissionButton:{}};
