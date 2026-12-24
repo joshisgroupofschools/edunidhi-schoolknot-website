@@ -40,4 +40,11 @@ vm.runInContext(`${toleranceSource}; updateToleranceButton()`,toleranceContext);
 assert.equal(elements.toleranceButton.textContent,'TOLERANCE','All Groups does not present one group tolerance as universal');
 
 assert.match(source,/workFilter==='TODAY_ACTION_LIST'&&actionLabel/,'SEND or STOP is rendered before the permission date in the action list');
+
+const pendingRange=source.match(/function pendingMonthRange\(student\)\{[^\n]+/)[0];
+const rangeContext=vm.createContext({MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'],UNSCHEDULED_MONTH:'UNSCHEDULED',pastDueMonthAmounts:student=>student.months});
+vm.runInContext(`${pendingRange};this.range=pendingMonthRange`,rangeContext);
+assert.equal(rangeContext.range({months:{OCTOBER:500,DECEMBER:700}}),'October and December','non-contiguous dues are named exactly and are not described as a continuous range');
+assert.equal(rangeContext.range({months:{OCTOBER:500,NOVEMBER:700,DECEMBER:700}}),'October, November and December','contiguous months remain clear without implying missing dues');
+assert.equal(rangeContext.range({months:{DECEMBER:700,UNSCHEDULED:200}}),'December, plus undated dues','undated dues remain distinct from dated months');
 console.log('Product correction regressions passed.');

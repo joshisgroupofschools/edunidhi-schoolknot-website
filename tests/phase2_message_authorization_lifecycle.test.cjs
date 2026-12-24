@@ -18,7 +18,7 @@ const frontFns=functions.slice(11).map(n=>extract(source,n));
 vm.runInContext(`${backendFns.join('\n')}\n${frontFns.join('\n')}\nthis.api={reconcileStudentMessageTasks_,studentMessageTasksByAdmission_,pendingMessageTaskExists_,messageTaskId_,temporaryAuthorizationKey_,activeTemporaryAuthorization_,messagePermissionEventKey_,upsertStudentMessageTask_,saveTemporaryAuthorization_,revokeTemporaryAuthorization_,pendingMessageTaskDeadline_,parentMessageTask,temporaryAuthorizationActive,oneDayPermissionActive,biometricCardWorkEligible,paidPermissionWorkEligible,permissionSlipEligible,cardToCollectBackEligible};`,context);
 const ss={getSheetByName:name=>name==='Student_Message_Tasks'?taskSheet:name==='Student_Temporary_Authorizations'?authSheet:null};
 context.openExistingWorkflowWorkbook_=()=>ss;context.readDashboardCache_=()=>({groups:{'SSC 1-5':[{admission:'A1',group:'SSC 1-5',manualActionState:'STOP'}]}});context.readLastGoodDashboardCache_=()=>null;
-const student={admission:'A1',group:'SSC 1-5',dueTillDate:500,due:500,tolerance:100,total:10000,totalPaid:9000,permissionDate:'2026-12-25',permissionDateUpdatedAt:'review-1',temporaryAuthorizations:{}};
+const student={admission:'A1',group:'SSC 1-5',dueTillDate:500,due:500,tolerance:100,total:10000,totalPaid:9000,permissionDate:'2026-12-25',permissionDateUpdatedAt:'2026-12-24T05:55:00Z',temporaryAuthorizations:{}};
 let mapped=context.api.reconcileStudentMessageTasks_(ss,[student],new Date('2026-12-24T06:00:00Z')).get('SSC 1-5|A1');
 assert.equal(mapped.length,2,'given-today confirmation and tomorrow expiry are distinct persisted tasks');
 assert.equal(mapped[0].category,'PERMISSION_GIVEN_TODAY');
