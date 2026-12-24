@@ -28,7 +28,8 @@ assert.equal(partialContext.paidSlip(pendingPartial),true,'a genuine positive pa
 assert.equal(partialContext.pending(pendingPartial),true,'a partial payment resets an old issued slip key into the pending queue');
 pendingPartial.permissionWorkIssuedPaymentKey=pendingPartial.partialPaymentEventKey;
 assert.equal(partialContext.pending(pendingPartial),false,'the new receipt event can be marked issued idempotently');
-assert.match(source,/function saveWorkActionWithRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'stale action saves refresh verified data before one safe retry');
+assert.match(source,/function refreshDashboardForWorkflowRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'uncertain and stale action saves reread authoritative dashboard state');
+assert.match(source,/function saveWorkActionWithRetry[\s\S]*refreshDashboardForWorkflowRetry\(payload\)/,'stale action saves verify the result before retrying');
 assert.match(source,/partialPaymentReviewPending\?latestRecordedPermissionDate\(student\):effectivePermissionDate\(student\)/,'partial-payment review offers the recorded permission date without fabricating a replacement');
 assert.match(source,/workType==='PARTIAL_PAYMENT_MESSAGE'/,'reviewed partial payment creates an event-keyed parent-message task');
 assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*?left<=population/,'queue population inconsistencies retain raw counts and are flagged instead of hidden by clamping');

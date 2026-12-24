@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
@@ -122,7 +122,7 @@ const failedTask={admission:'FAILED-SLIP',name:'Failed Slip',paymentKey:'PAY-FAI
 context.saveWork(failedTask,failedTaskButton,'PERMISSION');
 assert.equal(failedTask.permissionWorkIssuedPaymentKey,'PAY-FAIL','pending save is visibly optimistic');
 pending.at(-1).resolve({ok:false,error:'write rejected'});
-await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedTask.permissionWorkIssuedPaymentKey,'','failed work write removes the optimistic success marker');
 assert.equal(failedTaskButton.dataset.saved,'','failed work write is not left green or undoable');
 assert.equal(failedTaskButton.disabled,false,'failed work write restores an actionable control');
@@ -131,7 +131,7 @@ const failedMessage={admission:'FAILED-MESSAGE',name:'Failed Message',expiryKey:
 context.saveWork(failedMessage,failedMessageButton,'MESSAGE');
 assert.equal(failedMessage.expiringTomorrowMessageSentAt!=='',true,'pending message save is shown optimistically');
 pending.at(-1).reject(new Error('permission denied'));
-await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedMessage.expiringTomorrowMessageSentAt,'','failed parent-message save is not falsely marked sent');
 assert.equal(failedMessage.expiringTomorrowMessageKey,'','failed parent-message save removes its optimistic key');
 assert.equal(failedMessageButton.dataset.saved,'','failed parent-message save is not left green');
@@ -150,9 +150,24 @@ assert.equal(collectButton.disabled,true,'the stale Collect Card control stays d
 const failedCollect={admission:'FAILED-COLLECT',name:'Failed Collect',cardStatus:'ISSUED',manualActionState:'CARD_ISSUED'},failedCollectButton={disabled:false,textContent:'Collected'},failedCollectStart=pending.length;
 context.saveCollected(failedCollect,failedCollectButton);
 pending[failedCollectStart].reject(new Error('write unavailable'));
-await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedCollect.cardStatus,'ISSUED','failed Collect Card restores the prior card state');
 assert.equal(failedCollectButton.disabled,false,'failed Collect Card can be retried');
+
+const matcher=fn('workflowWriteMatchesDashboard'),retry=fn('saveWorkActionWithRetry');
+let uncertainCalls=0;
+const committed={group:'SSC 1-5',admission:'915',permissionDate:'2026-12-25',permissionDateSource:'INDIVIDUAL'};
+const uncertainContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{uncertainCalls++;return Promise.reject(new Error('The request timed out.'));},refreshDashboardForWorkflowRetry:async()=>({student:committed,workflowRevision:42}),publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${retry}\nthis.save=saveWorkActionWithRetry`,uncertainContext);
+const recovered=await uncertainContext.save('savePermission',{group:'SSC 1-5',admission:'915',date:'2026-12-25'});
+assert.equal(recovered.verifiedAfterUncertainWrite,true,'a committed write with a lost response is confirmed from authoritative state');
+assert.equal(uncertainCalls,1,'readback prevents a duplicate retry after a committed timeout');
+
+let conflictCalls=0;
+const conflictContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{conflictCalls++;return Promise.reject(new Error('Another staff member changed this student.'));},refreshDashboardForWorkflowRetry:async()=>({student:{...committed,permissionDate:'2026-12-30'},workflowRevision:43}),publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${retry}\nthis.save=saveWorkActionWithRetry`,conflictContext);
+await assert.rejects(conflictContext.save('savePermission',{group:'SSC 1-5',admission:'915',date:'2026-12-25'}),/Another staff member changed/,'a concurrent different value is not treated as a successful write or replayed');
+assert.equal(conflictCalls,1,'a stale conflicting write is not replayed over another staff member');
 
 const cardRace={admission:'CARD-RACE',name:'Card Race',cardStatus:'ISSUED',manualActionState:'CARD_ISSUED'},collectRaceButton={disabled:false,textContent:'Collected'},issueRaceButton=workButton(),cardRaceStart=pending.length;
 context.saveCollected(cardRace,collectRaceButton);
