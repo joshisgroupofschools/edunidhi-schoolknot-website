@@ -54,7 +54,8 @@ assert.deepEqual(getTodayMessageTarget(0, 0, 0), {target: 0, completed: 0, pendi
 assert.deepEqual(getTodayMessageTarget(4, 9, 0), {target: 4, completed: -5, pending: 9, sent: 0, reconciled: false}, 'a queue mismatch remains visible instead of being clamped');
 assert.match(source, /const schoolGroups=new Set\(ALL_SCHOOL_GROUPS\)/, 'management group insights use all seven named schools, including KTS and Sri Gayatri');
 assert.match(source, /function currentAccessGroups\(\).*SSC 1-5.*SSC 6-10.*CBSE 1-10/, 'the combined school passcode maps to exactly SSC 1-5, SSC 6-10 and CBSE 1-10');
-assert.match(source, /function noCardWorkflowGroup\(group\).*SSC KG.*EUROKIDS.*KAKATIYA SCHOOL.*SRI GAYATRI SCHOOL/, 'SSC KG, EuroKids, Kakatiya and Sri Gayatri use the three no-card work categories');
+assert.match(source, /function noCardWorkflowGroup\(group\).*SSC KG.*EUROKIDS.*SRI GAYATRI SCHOOL/, 'SSC KG, EuroKids and Sri Gayatri use the three no-card work categories');
+assert.doesNotMatch(source.match(/function noCardWorkflowGroup\(group\)\{[^\n]+/)?.[0]||'', /KAKATIYA SCHOOL/, 'Kakatiya stays in the standard card workflow');
 assert.match(source, /managementGroup\.hidden=!authenticated\|\|inCharge/, 'the all-groups management account retains its separate school switch');
 assert.match(html, /body\.management-mode #managementGroupSelect:not\(\[hidden\]\)\{display:block!important;grid-area:group/, 'the management school switch stays visible in the mobile header');
 const factsStart = source.indexOf('function feeGroupPerformanceFacts(groups){');

@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzp3xB9EVdSsgjizwUrGb6rRQG3baz_dbgpmfGI_OiedIGoyUhLaBy758YcJRXHLnVUuA/exec';
-const APP_BUILD='2026-12-24-r268-ledger-responsive';
+const APP_BUILD='2026-12-24-r269-kakatiya-card-workflow';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -642,7 +642,7 @@ function cardToCollectBack(student){return cardToCollectBackEligible(student);}
 function slipExpiredToCollectEligible(student){const expiry=effectivePermissionDate(student),tier=studentTier(student);return pastDueTotal(student)>studentToleranceFor(student)&&Boolean(expiry)&&expiry<toIsoDate(indiaToday())&&(tier==='STOP'||tier==='SEND');}
 function slipExpiredToCollect(student){const expiry=effectivePermissionDate(student);return slipExpiredToCollectEligible(student)&&String(student.slipCollectedKey||'')!==expiry;}
 function inchargeMonthMatches(student){if(!selectedWorkMonth)return true;const outstanding=monthAmounts(student),selectedIndex=MONTH_ORDER.indexOf(selectedWorkMonth);if(selectedIndex<0)return true;const earliestIndex=MONTH_ORDER.findIndex(month=>Number(outstanding[month]||0)>0);return earliestIndex>=selectedIndex;}
-function noCardWorkflowGroup(group){return ['SSC KG','EUROKIDS','KAKATIYA SCHOOL','SRI GAYATRI SCHOOL'].includes(String(group||'').toUpperCase());}
+function noCardWorkflowGroup(group){return ['SSC KG','EUROKIDS','SRI GAYATRI SCHOOL'].includes(String(group||'').toUpperCase());}
 function specialGroupWorkCategory(student,category){const due=pastDueTotal(student),hasDue=due>0,permission=permissionIsActive(student);if(category==='SPECIAL_NO_DUE')return !hasDue;if(category==='SPECIAL_WITH_PERMISSION')return hasDue&&permission;if(category==='SPECIAL_NO_PERMISSION')return hasDue&&!permission;return null;}
 function workQueueEligible(student,category){if(category.startsWith('SPECIAL_'))return specialGroupWorkCategory(student,category)===true;if(category==='BIOMETRIC_TO_ISSUE')return biometricCardToIssue(student);if(category==='PERMISSION_TO_ISSUE_PAID')return permissionToIssueToday(student);if(category==='TODAY_ACTION_LIST')return inchargeActionNeeded(student);if(category==='COLLECT_BACK_CARD')return cardToCollectBack(student);if(category==='COLLECT_BACK_SLIP')return slipExpiredToCollect(student);if(category==='PARENT_MESSAGES_TODAY')return parentMessageToday(student);if(category==='PARENT_MESSAGES_SENT_TODAY')return parentMessageSentToday(student);if(category==='PERMISSION_GIVEN_TODAY')return permissionGivenTodayToMessage(student);return todayWorkCategory(student)===category;}
 function inchargeWorkStudents(category,source=allStudents()){const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');return source.filter(student=>studentMatchesAccessGroup(student,group)&&workQueueEligible(student,category));}
