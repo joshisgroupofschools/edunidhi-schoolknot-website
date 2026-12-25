@@ -140,6 +140,41 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                         page.screenshot(path=str(screenshots / "permission-date-dialog-375.png"), full_page=False)
                         page.evaluate("closePermissionActions()")
                         page.evaluate("selectManagementGroup('All')")
+                        page.evaluate("""() => {
+                          const seed = data.groups['SSC 1-5'][0];
+                          const make = (admission, due, permissionDate, action='STOP') => ({...seed,group:'CBSE 1-10',admission,name:`Synthetic ${admission}`,className:'5 Scholars [CBSE]',isActive:true,total:due,totalPaid:0,due,dueTillDate:due,monthlyDues:due?{DECEMBER:due}:{},pastDueMonthAmounts:due?{DECEMBER:due}:{},components:due?[{label:'December school fee',month:'DECEMBER',amount:due,dueTillDateAmount:due,dueDate:'2026-12-01'}]:[],permissionDate,permissionDateSource:permissionDate?'MANUAL':'',permissionHistory:[],manualActionState:action,cardStatus:'NOT_ISSUED',cardWorkIssuedPaymentKey:'',permissionWorkIssuedPaymentKey:'',partialPaymentEventKey:'',partialPaymentReviewPending:false,latestPayment:null,ledger:[],payments:[],messageTasks:[]});
+                          const card=make('VISUAL-CARD',0,'');
+                          const partial=make('VISUAL-PARTIAL',6000,'2026-12-31');partial.partialPaymentEventKey='SYNTHETIC-PARTIAL-1';partial.partialPaymentReviewPending=true;partial.totalPaid=1000;partial.latestPayment={amount:1000,date:'2026-12-25',status:'2',receiptNumber:'SYNTHETIC-PARTIAL-1'};
+                          const action=make('VISUAL-ACTION',10000,'','STOP');
+                          const message=make('VISUAL-MESSAGE',10000,'2026-12-31');message.messageTasks=[{id:'synthetic-message-task',category:'PERMISSION_GIVEN_TODAY',eventKey:'GIVEN|2026-12-25|VISUAL-MESSAGE',status:'PENDING',createdAt:new Date().toISOString(),messageType:'PERMISSION_CONFIRMATION'}];message.fatherMobile='9876543210';
+                          data.groups['CBSE 1-10']=[card,partial,action,message];data.totalStudents=7;
+                        }""")
+                        page.evaluate("sessionStorage.setItem('edunidhi_login_group','CBSE 1-10');applyAccessVisibility();renderData()")
+                        page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('BIOMETRIC_TO_ISSUE')")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 1, "Cards to Issue opens only the eligible synthetic student")
+                        self.assertIn("Mark card issued", page.locator("#studentRows").inner_text())
+                        card_button = page.locator("#studentRows button[aria-label='Mark biometric card issued']")
+                        self.assertGreaterEqual(card_button.evaluate("element=>element.getBoundingClientRect().height"), 40, "card action remains a touch-sized control on mobile")
+                        page.screenshot(path=str(screenshots / "workflow-cards-to-issue-375.png"), full_page=True)
+                        page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('PERMISSION_TO_ISSUE_PAID')")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 1, "Slips to Issue opens the partial-payment student")
+                        self.assertIn("Review date", page.locator("#studentRows").inner_text())
+                        slip_button = page.locator("#studentRows button[aria-label='Mark this permission slip as issued']")
+                        self.assertTrue(slip_button.is_disabled(), "slip issuance remains blocked until the partial-payment permission date is reviewed")
+                        page.screenshot(path=str(screenshots / "workflow-partial-payment-review-375.png"), full_page=True)
+                        page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('COLLECT_BACK_CARD')")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 3, "Collect Back includes each above-tolerance synthetic student once")
+                        page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('TODAY_ACTION_LIST')")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 1, "Action List excludes students with permission or a partial-payment slip task")
+                        self.assertIn("VISUAL-ACTION", page.locator("#studentRows").inner_text())
+                        page.screenshot(path=str(screenshots / "workflow-action-list-375.png"), full_page=True)
+                        page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('PARENT_MESSAGES_TODAY')")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 2, "Parent Messages Today opens both the pending saved event and the current automatic reminder")
+                        self.assertIn("VISUAL-MESSAGE", page.locator("#studentRows").inner_text())
+                        self.assertIn("VISUAL-ACTION", page.locator("#studentRows").inner_text())
+                        self.assertEqual(page.locator("#inchargeGivenCount").inner_text(), "2 remaining", "the displayed parent-message count equals the clickable list")
+                        self.assertEqual(page.locator("#studentRows button[aria-label='Record that the parent message was sent']").count(), 2)
+                        page.screenshot(path=str(screenshots / "workflow-parent-messages-today-375.png"), full_page=True)
                     page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
                     if width in (375, 768):
                         page.evaluate("document.getElementById('paymentAnalyticsModal').hidden=false;renderPaymentAnalytics(" + json.dumps(analytics) + ")")
