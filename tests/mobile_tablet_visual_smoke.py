@@ -94,12 +94,14 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                         page.evaluate("""() => {
                           const base = data.groups['SSC 1-5'][0];
                           const make = (group, admission, due, permissionDate) => ({...base, group, admission, name: `${group} Synthetic Student`, due, dueTillDate: due, total: due, monthlyDues: due ? {DECEMBER: due} : {}, pastDueMonthAmounts: due ? {DECEMBER: due} : {}, components: due ? [{label:'December school fee',month:'DECEMBER',amount:due,dueTillDateAmount:due,dueDate:'2026-12-01'}] : [], permissionDate, permissionHistory:[], messageTasks:[]});
-                          data.groups['SSC KG'] = [make('SSC KG','VISUAL-KG',0,'')];
+                          data.groups['SSC KG'] = [make('SSC KG','VISUAL-KG',6000,'2026-12-31')];
                           data.groups.EUROKIDS = [make('EUROKIDS','VISUAL-EURO',6000,'2026-12-31')];
-                          data.groups['Sri Gayatri School'] = [make('Sri Gayatri School','VISUAL-SG',6000,'')];
+                          data.groups['Sri Gayatri School'] = [make('Sri Gayatri School','VISUAL-SG',6000,'2026-12-31')];
                           data.groups['Kakatiya School'] = [make('Kakatiya School','VISUAL-KTS',6000,'2026-12-31')];
-                          data.groups.EUROKIDS[0].fatherMobile = '9876543210';
-                          data.groups.EUROKIDS[0].messageTasks = [{id:'synthetic-permission-message',category:'PERMISSION_GIVEN_TODAY',eventKey:'GIVEN|2026-12-25|VISUAL-EURO',status:'PENDING',createdAt:new Date().toISOString(),messageType:'PERMISSION_CONFIRMATION'}];
+                          for (const [group, admission] of [['SSC KG','VISUAL-KG'],['EUROKIDS','VISUAL-EURO'],['Sri Gayatri School','VISUAL-SG']]) {
+                            data.groups[group][0].fatherMobile = '9876543210';
+                            data.groups[group][0].messageTasks = [{id:`synthetic-permission-${admission}`,category:'PERMISSION_GIVEN_TODAY',eventKey:`GIVEN|2026-12-25|${admission}`,status:'PENDING',createdAt:new Date().toISOString(),messageType:'PERMISSION_CONFIRMATION'}];
+                          }
                           data.totalStudents = 5;
                           renderData();
                         }""")
@@ -112,15 +114,14 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                             self.assertTrue(page.locator("#standardWorkGrid").is_hidden(), f"{group} should not show card issue/return work")
                             self.assertEqual(page.locator("[data-special-work-card]").count(), 3)
                             page.screenshot(path=str(screenshots / f"workflow-{group.lower().replace(' ', '-')}-375.png"), full_page=True)
-                            if group == "EUROKIDS":
-                                page.evaluate("selectTodayWork('SPECIAL_WITH_PERMISSION')")
-                                self.assertEqual(page.locator("#studentRows .parent-message-preview").count(), 1, "a pending permission message in the special-school queue gets its own message preview")
-                                preview = page.locator("#studentRows .parent-message-preview p").text_content()
-                                self.assertIn("is extended up to 31/12/2026", preview.lower(), "special-school message preview uses the saved permission event")
-                                self.assertTrue(page.locator("#studentRows .wa-btn").is_enabled(), "special-school WhatsApp preparation is available with a valid parent number")
-                                self.assertTrue(page.locator("#studentRows .sms-btn").is_enabled(), "special-school SMS preparation is available with a valid parent number")
-                                self.assertEqual(page.locator("#studentRows button[aria-label='Record that the parent message was sent']").count(), 1, "special-school staff can explicitly record message completion")
-                                page.screenshot(path=str(screenshots / "workflow-eurokids-parent-message-375.png"), full_page=True)
+                            page.evaluate("document.getElementById('permissionFilter').value='ALL';selectTodayWork('SPECIAL_WITH_PERMISSION')")
+                            self.assertEqual(page.locator("#studentRows .parent-message-preview").count(), 1, f"{group}: a pending permission message in the special-school queue gets its own message preview")
+                            preview = page.locator("#studentRows .parent-message-preview p").text_content()
+                            self.assertIn("is extended up to 31/12/2026", preview.lower(), f"{group}: message preview uses the saved permission event")
+                            self.assertTrue(page.locator("#studentRows .wa-btn").is_enabled(), f"{group}: WhatsApp preparation is available with a valid parent number")
+                            self.assertTrue(page.locator("#studentRows .sms-btn").is_enabled(), f"{group}: SMS preparation is available with a valid parent number")
+                            self.assertEqual(page.locator("#studentRows button[aria-label='Record that the parent message was sent']").count(), 1, f"{group}: staff can explicitly record message completion")
+                            page.screenshot(path=str(screenshots / f"workflow-{group.lower().replace(' ', '-')}-parent-message-375.png"), full_page=True)
                         page.evaluate("sessionStorage.setItem('edunidhi_login_group','Kakatiya School');applyAccessVisibility();renderData()")
                         self.assertTrue(page.locator("#nonCardGroupWorkGrid").is_hidden(), "Kakatiya must use the standard card workflow")
                         self.assertFalse(page.locator("#standardWorkGrid").is_hidden())
