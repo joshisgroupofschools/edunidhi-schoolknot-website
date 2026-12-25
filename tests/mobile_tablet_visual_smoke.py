@@ -25,8 +25,8 @@ class MobileTabletVisualSmoke(unittest.TestCase):
         }
         dashboard = {
             "accessGroup": "All Groups", "groupNames": GROUPS,
-            "groups": {group: ([student] if group == "SSC 1-5" else []) for group in GROUPS},
-            "totalStudents": 1, "lastSuccess": now, "lastPaymentCheck": now,
+            "groups": {group: ([student] if group == "SSC 1-5" else [{**student,"admission":"VISUAL-CBSE","group":"CBSE 1-10","name":"Synthetic CBSE Student","className":"5 Scholars [CBSE]"}] if group == "CBSE 1-10" else []) for group in GROUPS},
+            "totalStudents": 2, "lastSuccess": now, "lastPaymentCheck": now,
             "dashboardStale": False, "dashboardRevision": "visual-synthetic:g1", "workflowRevision": 0,
         }
         cohorts = [{"label": group, "receiptCount": 1, "uniqueReceiptStudents": 1, "datedReceiptCount": 1,
@@ -90,6 +90,14 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                     metrics = page.evaluate("({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,header:document.querySelector('header')?.getBoundingClientRect().height,rows:document.querySelector('#studentRows')?.getBoundingClientRect().width})")
                     self.assertLessEqual(metrics["document"], width + 1, f"document overflow at {width}px: {metrics}")
                     self.assertLessEqual(metrics["body"], width + 1, f"body overflow at {width}px: {metrics}")
+                    if width in (375, 768):
+                        group_switch = page.locator("#managementGroupSelect")
+                        self.assertTrue(group_switch.is_visible(), f"management group switch is visible at {width}px")
+                        group_switch.select_option("CBSE 1-10")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 1, "management selection filters to the chosen school")
+                        self.assertIn("VISUAL-CBSE", page.locator("#studentRows").inner_text())
+                        group_switch.select_option("All")
+                        self.assertEqual(page.locator("#studentRows tr").count(), 2, "returning to All Groups restores both authorized school rosters")
                     if width == 375:
                         page.evaluate("""() => {
                           const base = data.groups['SSC 1-5'][0];
@@ -102,7 +110,7 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                             data.groups[group][0].fatherMobile = '9876543210';
                             data.groups[group][0].messageTasks = [{id:`synthetic-permission-${admission}`,category:'PERMISSION_GIVEN_TODAY',eventKey:`GIVEN|2026-12-25|${admission}`,status:'PENDING',createdAt:new Date().toISOString(),messageType:'PERMISSION_CONFIRMATION'}];
                           }
-                          data.totalStudents = 5;
+                          data.totalStudents = 6;
                           renderData();
                         }""")
                         for group in ("SSC KG", "EUROKIDS", "Sri Gayatri School"):
