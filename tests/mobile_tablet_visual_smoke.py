@@ -82,7 +82,7 @@ class MobileTabletVisualSmoke(unittest.TestCase):
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(headless=True)
-                for width, height in [(320, 700), (375, 812), (430, 932), (768, 1024), (1024, 768), (1366, 900)]:
+                for width, height in [(320, 700), (360, 800), (375, 812), (390, 844), (412, 915), (430, 932), (768, 1024), (1024, 768), (1366, 900), (1440, 900)]:
                     page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
                     page.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
                     page.wait_for_selector("#studentRows tr")
@@ -98,6 +98,8 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                           data.groups.EUROKIDS = [make('EUROKIDS','VISUAL-EURO',6000,'2026-12-31')];
                           data.groups['Sri Gayatri School'] = [make('Sri Gayatri School','VISUAL-SG',6000,'')];
                           data.groups['Kakatiya School'] = [make('Kakatiya School','VISUAL-KTS',6000,'2026-12-31')];
+                          data.groups.EUROKIDS[0].fatherMobile = '9876543210';
+                          data.groups.EUROKIDS[0].messageTasks = [{id:'synthetic-permission-message',category:'PERMISSION_GIVEN_TODAY',eventKey:'GIVEN|2026-12-25|VISUAL-EURO',status:'PENDING',createdAt:new Date().toISOString(),messageType:'PERMISSION_CONFIRMATION'}];
                           data.totalStudents = 5;
                           renderData();
                         }""")
@@ -110,6 +112,15 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                             self.assertTrue(page.locator("#standardWorkGrid").is_hidden(), f"{group} should not show card issue/return work")
                             self.assertEqual(page.locator("[data-special-work-card]").count(), 3)
                             page.screenshot(path=str(screenshots / f"workflow-{group.lower().replace(' ', '-')}-375.png"), full_page=True)
+                            if group == "EUROKIDS":
+                                page.evaluate("selectTodayWork('SPECIAL_WITH_PERMISSION')")
+                                self.assertEqual(page.locator("#studentRows .parent-message-preview").count(), 1, "a pending permission message in the special-school queue gets its own message preview")
+                                preview = page.locator("#studentRows .parent-message-preview p").text_content()
+                                self.assertIn("is extended up to 31/12/2026", preview.lower(), "special-school message preview uses the saved permission event")
+                                self.assertTrue(page.locator("#studentRows .wa-btn").is_enabled(), "special-school WhatsApp preparation is available with a valid parent number")
+                                self.assertTrue(page.locator("#studentRows .sms-btn").is_enabled(), "special-school SMS preparation is available with a valid parent number")
+                                self.assertEqual(page.locator("#studentRows button[aria-label='Record that the parent message was sent']").count(), 1, "special-school staff can explicitly record message completion")
+                                page.screenshot(path=str(screenshots / "workflow-eurokids-parent-message-375.png"), full_page=True)
                         page.evaluate("sessionStorage.setItem('edunidhi_login_group','Kakatiya School');applyAccessVisibility();renderData()")
                         self.assertTrue(page.locator("#nonCardGroupWorkGrid").is_hidden(), "Kakatiya must use the standard card workflow")
                         self.assertFalse(page.locator("#standardWorkGrid").is_hidden())
@@ -120,8 +131,8 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                         page.screenshot(path=str(screenshots / "permission-date-dialog-375.png"), full_page=False)
                         page.evaluate("closePermissionActions()")
                         page.evaluate("selectManagementGroup('All')")
+                    page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
                     if width in (375, 768):
-                        page.screenshot(path=str(screenshots / f"dashboard-{width}.png"), full_page=True)
                         page.evaluate("document.getElementById('paymentAnalyticsModal').hidden=false;renderPaymentAnalytics(" + json.dumps(analytics) + ")")
                         page.wait_for_timeout(40)
                         headings = page.locator(".analytics-section h3").all_text_contents()
@@ -145,7 +156,7 @@ class MobileTabletVisualSmoke(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
-        print(f"Synthetic dashboard screenshots saved to {screenshots}; responsive widths passed: 320, 375, 430, 768, 1024, 1366px.")
+        print(f"Synthetic dashboard screenshots saved to {screenshots}; responsive widths passed: 320, 360, 375, 390, 412, 430, 768, 1024, 1366, 1440px.")
 
 
 if __name__ == "__main__":
