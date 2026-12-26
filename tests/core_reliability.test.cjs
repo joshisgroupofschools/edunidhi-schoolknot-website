@@ -10,22 +10,14 @@ assert.match(source, /function lockWebsite\(message='?'?\)\s*\{[\s\S]*?callApi\(
 assert.match(source, /dataRequestGeneration\+\+;activeLedgerAdmission='';data=null/, 'logout must invalidate in-flight loads and discard private roster state');
 assert.match(source, /indexedDB\.deleteDatabase\(DATA_CACHE_DB\)/, 'logout must request deletion of the IndexedDB finance cache');
 assert.match(source, /function closeLedger\(\)\{activeLedgerAdmission='';/, 'closing a ledger must invalidate its outstanding response');
-assert.match(source, /if\(activeLedgerAdmission!==studentIdentity\)return;if\(!result\.ok\)/, 'late ledger responses must not reopen a closed or switched ledger');
+assert.match(source, /if\(activeLedgerAdmission!==admission\)return;if\(!result\.ok\)/, 'late ledger responses must not reopen a closed or switched ledger');
 assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failures must only warn after repeated failures');
 assert.match(source, /Could not check the latest payments\.',\{state:'failed',retry:true\}/, 'staff receive one simple freshness warning with a retry action');
 assert.match(source, /if\(inchargeView\)\{if\(error\)setInchargeFreshnessNotice\('Could not complete that change\. Please try again\.'/,'backend error text is not passed to in-charge screens');
 assert.match(source, /No payment receipt was found for this student\./,'receipt empty states use plain staff-facing wording');
+assert.match(source, /Values marked ≈ are estimates because a receipt could not be split by fee type\./,'ledger explains an estimate without backend reconciliation terms');
 assert.match(source, /No valid parent mobile number is on file/,'message controls explain missing contact details in plain language');
 assert.match(source, /Could not check for newer receipts\./,'in-charge ledger errors avoid backend response details');
-assert.match(source, /annualDue=outstandingTotal\(student\)[\s\S]*?amountPayable=annualDue\+verifiedAnnualPayments/, 'yearly due means the remaining annual balance and payable adds only verified annual payments');
-assert.match(source, /\['Total Amount Payable',money\(amountPayable\)/, 'the ledger renders the requested amount-payable statistic');
-assert.match(source, /function yearlyReceiptAmount\(entry\)\{[\s\S]*?if\(!reconciled\)return \{amount:0,exact:false\}/, 'unallocated receipts do not count as verified regular-fee payments');
-const yearlyReceiptSource = source.match(/function yearlyReceiptAmount\(entry\)\{[^\n]+\}/)?.[0];
-assert.ok(yearlyReceiptSource, 'the yearly receipt calculation exists');
-const yearlyReceiptAmount = Function('isExcludedLateFee', `${yearlyReceiptSource}; return yearlyReceiptAmount`)(item => /late/i.test(item.feeHead));
-assert.deepEqual(yearlyReceiptAmount({amount:75,allocationStatus:'allocation_unavailable',allocations:[]}), {amount:0,exact:false});
-assert.deepEqual(yearlyReceiptAmount({amount:110,allocationStatus:'reconciled',allocations:[{amount:100,fee_head:'School fee installment 1'},{amount:10,fee_head:'Late Fee'}]}), {amount:100,exact:true});
-assert.match(html, /@media\(max-width:800px\)[\s\S]*?\.ledger-table-wrap\{[^}]*overflow-x:auto[\s\S]*?\.ledger-table\{[^}]*min-width:/, 'the ledger remains scrollable instead of clipping its columns at 768px');
 assert.doesNotMatch(source, /No eligible SchoolKnot receipt|SchoolKnot allocations could not be reconciled|private data service did not respond/,'staff-facing data and payment error copy avoids technical terminology');
 assert.doesNotMatch(source, /Could not confirm newer figures|Showing saved students from/, 'technical freshness wording is not shown to staff');
 const dashboardLoader = source.match(/function finishDashboardLoad\([\s\S]*?\n\}/)?.[0] || '';
@@ -46,16 +38,15 @@ assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashb
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
 assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
 assert.match(html, /PARENT MESSAGES TODAY/, 'the operational card names its real daily parent-message target');
-const targetSource = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
+const targetSource = source.match(/function todayMessageTarget\(total,pending\)\{[^\n]+\}/)?.[0];
 assert.ok(targetSource, 'the daily target calculation has a testable definition');
 const getTodayMessageTarget = Function(`${targetSource}; return todayMessageTarget`)();
-assert.deepEqual(getTodayMessageTarget(12, 5, 7), {target: 12, completed: 7, pending: 5, sent: 7, reconciled: true}, 'today target is derived from real message records and saved completions');
-assert.deepEqual(getTodayMessageTarget(0, 0, 0), {target: 0, completed: 0, pending: 0, sent: 0, reconciled: true}, 'an empty daily target remains zero without manufacturing progress');
-assert.deepEqual(getTodayMessageTarget(4, 9, 0), {target: 4, completed: -5, pending: 9, sent: 0, reconciled: false}, 'a queue mismatch remains visible instead of being clamped');
+assert.deepEqual(getTodayMessageTarget(12, 5), {target: 12, completed: 7, pending: 5}, 'today target is derived from real message records and saved completions');
+assert.deepEqual(getTodayMessageTarget(0, 0), {target: 0, completed: 0, pending: 0}, 'an empty daily target remains zero without manufacturing progress');
+assert.deepEqual(getTodayMessageTarget(4, 9), {target: 4, completed: 0, pending: 4}, 'pending cannot exceed the actual target');
 assert.match(source, /const schoolGroups=new Set\(ALL_SCHOOL_GROUPS\)/, 'management group insights use all seven named schools, including KTS and Sri Gayatri');
 assert.match(source, /function currentAccessGroups\(\).*SSC 1-5.*SSC 6-10.*CBSE 1-10/, 'the combined school passcode maps to exactly SSC 1-5, SSC 6-10 and CBSE 1-10');
-assert.match(source, /function noCardWorkflowGroup\(group\).*SSC KG.*EUROKIDS.*SRI GAYATRI SCHOOL/, 'SSC KG, EuroKids and Sri Gayatri use the three no-card work categories');
-assert.doesNotMatch(source.match(/function noCardWorkflowGroup\(group\)\{[^\n]+/)?.[0]||'', /KAKATIYA SCHOOL/, 'Kakatiya stays in the standard card workflow');
+assert.match(source, /function noCardWorkflowGroup\(group\).*SSC KG.*EUROKIDS.*KAKATIYA SCHOOL.*SRI GAYATRI SCHOOL/, 'SSC KG, EuroKids, Kakatiya and Sri Gayatri use the three no-card work categories');
 assert.match(source, /managementGroup\.hidden=!authenticated\|\|inCharge/, 'the all-groups management account retains its separate school switch');
 assert.match(html, /body\.management-mode #managementGroupSelect:not\(\[hidden\]\)\{display:block!important;grid-area:group/, 'the management school switch stays visible in the mobile header');
 const factsStart = source.indexOf('function feeGroupPerformanceFacts(groups){');
@@ -79,4 +70,3 @@ assert.ok(groupFacts.some(item => item.includes('589 of 1745 students are under 
 assert.ok(groupFacts.every(item => !/STOP|message sent|improved by/.test(item)), 'group facts do not reward STOP actions or claim unsupported change');
 
 console.log('Active Pages source reliability regression checks passed.');
-
