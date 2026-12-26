@@ -104,6 +104,22 @@ const concepts = [
 assert.equal(concepts.length,25,'the fact rotation has 25 named concepts, not 25 group-name variations');
 const missingConcepts = concepts.filter(pattern=>!facts.some(fact=>pattern.test(fact)));
 assert.deepEqual(missingConcepts, [], 'each of the 25 distinct fact concepts is present with the synthetic verified data');
+const motivationSource=source.match(/function inchargeMotivationFacts\(\)\{[^\n]+\}/)?.[0];
+assert.ok(motivationSource,'the in-charge quick insights are available');
+const motivationContext=vm.createContext({
+  document:{getElementById:()=>({value:'All'})},isInChargeLogin:()=>false,allStudents:()=>[
+    {months:{OCTOBER:200},clear:true,latest:{date:new Date().toISOString()},message:true},
+    {months:{DECEMBER:100},clear:false,latest:null,message:false},
+  ],MONTH_ORDER:['OCTOBER','NOVEMBER','DECEMBER'],
+  feeClearanceEligible:student=>student.clear,pastDueMonthAmounts:student=>student.months,
+  monthYear:month=>`${month} 2026`,latestPayment:student=>student.latest,
+  parseDate:value=>value?new Date(value):null,permissionGivenTodayToMessage:student=>student.message,
+});
+vm.runInContext(`${motivationSource};this.read=inchargeMotivationFacts`,motivationContext);
+const motivationFacts=Array.from(motivationContext.read());
+assert.ok(motivationFacts.some(fact=>fact.includes('50%)')),'quick fee facts include a useful percentage');
+assert.ok(motivationFacts.some(fact=>fact.includes('fees due from OCTOBER 2026')),'quick fee facts state the oldest month in simple words');
+assert.ok(motivationFacts.every(fact=>!/₹|\bINR\b|total of|balance of/i.test(fact)),'quick fee facts use counts and percentages without exposing fee amounts');
 const categoryPools=[
   Array.from(context.feeGroupPerformanceFacts(groups)),
   Array.from(context.paymentInsightFacts()),

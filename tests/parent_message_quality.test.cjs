@@ -39,6 +39,11 @@ const context = vm.createContext({
   currentAcademicYearPayments: student => student.ledger || [],
   document: { getElementById: () => ({value: 'PARENT_MESSAGES_TODAY'}) },
 });
+const monthContext=vm.createContext({MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],UNSCHEDULED_MONTH:'UNSCHEDULED_MONTH',pastDueMonthAmountsCache:new WeakMap(),studentComponents:student=>student.items||[],dueMonth:item=>item.month,Number});
+vm.runInContext(`${functionSource('pastDueMonthAmounts')}\n${functionSource('pendingMonthRange')}\nthis.range=pendingMonthRange`,monthContext);
+assert.equal(monthContext.range({items:[{dueTillDateAmount:7825,month:'OCTOBER'},{dueTillDateAmount:13950,month:'DECEMBER'}]}),'October and December','non-contiguous unpaid months must not be described as October till December');
+assert.equal(monthContext.range({items:[{dueTillDateAmount:100,month:'NOVEMBER'}]}),'November','one unpaid month is stated plainly');
+
 const reminderStart = source.indexOf('function reminderText(');
 const reminderEnd = source.indexOf('\nfunction normalizedIndianMobile(', reminderStart);
 assert.ok(reminderStart >= 0 && reminderEnd > reminderStart, 'production reminder generator exists');

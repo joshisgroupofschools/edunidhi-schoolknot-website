@@ -1,0 +1,38 @@
+name: Frontend regression tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, codex/queue-loading-facts-1435097]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-regression-tests:
+    name: frontend-regression-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out frontend source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run frontend-only regression fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test_file in tests/*.test.cjs; do
+            case "$test_file" in
+              tests/phase2_message_authorization_lifecycle.test.cjs|tests/partial_payment_queue_integration.test.cjs)
+                # These two tests load the private Apps Script source and remain
+                # in the locally coordinated middleware/frontend regression run.
+                continue
+                ;;
+            esac
+            node "$test_file"
+          done

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
@@ -122,7 +122,7 @@ const failedTask={admission:'FAILED-SLIP',name:'Failed Slip',paymentKey:'PAY-FAI
 context.saveWork(failedTask,failedTaskButton,'PERMISSION');
 assert.equal(failedTask.permissionWorkIssuedPaymentKey,'PAY-FAIL','pending save is visibly optimistic');
 pending.at(-1).resolve({ok:false,error:'write rejected'});
-await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedTask.permissionWorkIssuedPaymentKey,'','failed work write removes the optimistic success marker');
 assert.equal(failedTaskButton.dataset.saved,'','failed work write is not left green or undoable');
 assert.equal(failedTaskButton.disabled,false,'failed work write restores an actionable control');
@@ -131,7 +131,7 @@ const failedMessage={admission:'FAILED-MESSAGE',name:'Failed Message',expiryKey:
 context.saveWork(failedMessage,failedMessageButton,'MESSAGE');
 assert.equal(failedMessage.expiringTomorrowMessageSentAt!=='',true,'pending message save is shown optimistically');
 pending.at(-1).reject(new Error('permission denied'));
-await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedMessage.expiringTomorrowMessageSentAt,'','failed parent-message save is not falsely marked sent');
 assert.equal(failedMessage.expiringTomorrowMessageKey,'','failed parent-message save removes its optimistic key');
 assert.equal(failedMessageButton.dataset.saved,'','failed parent-message save is not left green');
@@ -150,9 +150,47 @@ assert.equal(collectButton.disabled,true,'the stale Collect Card control stays d
 const failedCollect={admission:'FAILED-COLLECT',name:'Failed Collect',cardStatus:'ISSUED',manualActionState:'CARD_ISSUED'},failedCollectButton={disabled:false,textContent:'Collected'},failedCollectStart=pending.length;
 context.saveCollected(failedCollect,failedCollectButton);
 pending[failedCollectStart].reject(new Error('write unavailable'));
-await Promise.resolve();await Promise.resolve();await Promise.resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(failedCollect.cardStatus,'ISSUED','failed Collect Card restores the prior card state');
 assert.equal(failedCollectButton.disabled,false,'failed Collect Card can be retried');
+
+const matcher=fn('workflowWriteMatchesDashboard'),uncertainClassifier=fn('isUncertainWriteTransportError'),retry=fn('saveWorkActionWithRetry');
+let uncertainCalls=0;
+const committed={group:'SSC 1-5',admission:'915',permissionDate:'2026-12-25',permissionDateSource:'INDIVIDUAL'};
+const timeoutError=()=>Object.assign(new Error('The Google Sheet is taking longer than usual to respond.'),{code:'API_RESPONSE_TIMEOUT',outcomeUnknown:true,retryable:true});
+const uncertainContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{uncertainCalls++;return Promise.reject(timeoutError());},refreshDashboardForWorkflowRetry:async()=>({student:committed,workflowRevision:42}),publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${uncertainClassifier}\n${retry}\nthis.save=saveWorkActionWithRetry`,uncertainContext);
+const recovered=await uncertainContext.save('savePermission',{group:'SSC 1-5',admission:'915',date:'2026-12-25'});
+assert.equal(recovered.verifiedAfterUncertainWrite,true,'a committed write with a lost response is confirmed from authoritative state');
+assert.equal(uncertainCalls,1,'the exact production timeout wording triggers authoritative readback and prevents a duplicate write');
+
+let uncommittedCalls=0,uncommittedReads=0;
+const uncommittedContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{uncommittedCalls++;if(uncommittedCalls===1)return Promise.reject(timeoutError());return Promise.resolve({ok:true,data:{permissionDateSource:'INDIVIDUAL',updatedAt:'retry-committed',workflowRevision:45}});},refreshDashboardForWorkflowRetry:async()=>{uncommittedReads++;return {student:{group:'SSC 1-5',admission:'916',permissionDate:'2026-12-15'},workflowRevision:44};},publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${uncertainClassifier}\n${retry}\nthis.save=saveWorkActionWithRetry`,uncommittedContext);
+const retried=await uncommittedContext.save('savePermission',{group:'SSC 1-5',admission:'916',date:'2026-12-25'});
+assert.equal(retried.ok,true,'an uncommitted write is retried only after authoritative readback shows the old value');
+assert.equal(uncommittedCalls,2,'one uncommitted timeout causes exactly one retry');
+assert.equal(uncommittedReads,1,'the uncommitted timeout is checked against authoritative state first');
+
+let repeatedTimeoutCalls=0,repeatedTimeoutReads=0;
+const repeatedTimeoutContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{repeatedTimeoutCalls++;return Promise.reject(timeoutError());},refreshDashboardForWorkflowRetry:async()=>{repeatedTimeoutReads++;return {student:repeatedTimeoutReads===1?{group:'SSC 1-5',admission:'917',permissionDate:'2026-12-15'}:{...committed,admission:'917'},workflowRevision:46};},publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${uncertainClassifier}\n${retry}\nthis.save=saveWorkActionWithRetry`,repeatedTimeoutContext);
+const recoveredAfterRetry=await repeatedTimeoutContext.save('savePermission',{group:'SSC 1-5',admission:'917',date:'2026-12-25'});
+assert.equal(recoveredAfterRetry.verifiedAfterUncertainWrite,true,'a timed-out retry is read back and confirmed if the retry committed');
+assert.equal(repeatedTimeoutCalls,2,'confirmation after a retry prevents a third duplicate write');
+assert.equal(repeatedTimeoutReads,2,'each ambiguous timeout is resolved with an authoritative read');
+
+let unverifiableCalls=0;
+const unverifiableContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{unverifiableCalls++;return Promise.reject(timeoutError());},refreshDashboardForWorkflowRetry:async()=>null,publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${uncertainClassifier}\n${retry}\nthis.save=saveWorkActionWithRetry`,unverifiableContext);
+await assert.rejects(unverifiableContext.save('savePermission',{group:'SSC 1-5',admission:'918',date:'2026-12-25'}),/outcome could not be verified/,'an ambiguous write is never replayed when authoritative readback is unavailable');
+assert.equal(unverifiableCalls,1,'failed readback prevents a potentially duplicate financial/workflow write');
+
+let conflictCalls=0;
+const conflictContext=vm.createContext({String,Boolean,Number,Promise,setTimeout,safe:value=>String(value??''),callApi:()=>{conflictCalls++;return Promise.reject(new Error('Another staff member changed this student.'));},refreshDashboardForWorkflowRetry:async()=>({student:{...committed,permissionDate:'2026-12-30'},workflowRevision:43}),publicActionError:error=>String(error.message||error)});
+vm.runInContext(`${matcher}\n${uncertainClassifier}\n${retry}\nthis.save=saveWorkActionWithRetry`,conflictContext);
+await assert.rejects(conflictContext.save('savePermission',{group:'SSC 1-5',admission:'915',date:'2026-12-25'}),/Another staff member changed/,'a concurrent different value is not treated as a successful write or replayed');
+assert.equal(conflictCalls,1,'a stale conflicting write is not replayed over another staff member');
 
 const cardRace={admission:'CARD-RACE',name:'Card Race',cardStatus:'ISSUED',manualActionState:'CARD_ISSUED'},collectRaceButton={disabled:false,textContent:'Collected'},issueRaceButton=workButton(),cardRaceStart=pending.length;
 context.saveCollected(cardRace,collectRaceButton);

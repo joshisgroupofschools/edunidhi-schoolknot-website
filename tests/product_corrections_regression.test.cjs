@@ -12,26 +12,27 @@ assert.match(source,/\},5000\)/,'fact rotation interval remains five seconds');
 const allStudentsSource=source.match(/function allStudents\(\)\{[^\n]+/)[0];
 const dashboard={groupNames:['SSC 1-5','SSC 6-10'],groups:{
   'SSC 1-5':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'A2',group:'SSC 1-5',active:false}],
-  'SSC 6-10':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'B3',group:'SSC 6-10',active:true}],
+  'SSC 6-10':[{admission:'0915',group:'SSC 1-5',active:true},{admission:'0915',group:'SSC 6-10',active:true},{admission:'B3',group:'SSC 6-10',active:true}],
 }};
 const rosterContext=vm.createContext({data:dashboard,liveRosterStudent:student=>student.active===true,isInChargeLogin:()=>false});
 vm.runInContext(`${allStudentsSource}; this.allStudents=allStudents`,rosterContext);
-assert.deepEqual(Array.from(rosterContext.allStudents(),student=>student.admission),['0915','B3'],'duplicate admissions across combined groups and inactive records do not inflate queue populations');
+assert.deepEqual(Array.from(rosterContext.allStudents(),student=>`${student.group}:${student.admission}`),['SSC 1-5:0915','SSC 6-10:0915','SSC 6-10:B3'],'same-group duplicates and inactive records are excluded while equal admissions in different authoritative groups remain distinct');
 
 const currentPaymentKey=source.match(/function currentYearPaymentWorkKey\(student\)\{[^\n]+/)[0];
 const paidSlip=source.match(/function paidPermissionWorkEligible\(student\)\{[^\n]+/)[0];
 const slipPending=source.match(/function permissionToIssueToday\(student\)\{[^\n]+/)[0];
-const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
+const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',cardToCollectBackEligible:s=>s.due>s.tolerance,permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
 vm.runInContext(`${currentPaymentKey};${paidSlip};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
 const pendingPartial={due:900,tolerance:100,totalPaid:25,partialPaymentEventKey:'R-NEW|HASH',permissionWorkIssuedPaymentKey:'OLD-KEY'};
 assert.equal(partialContext.paidSlip(pendingPartial),true,'a genuine positive partial receipt qualifies even outside the old seven-day window');
 assert.equal(partialContext.pending(pendingPartial),true,'a partial payment resets an old issued slip key into the pending queue');
 pendingPartial.permissionWorkIssuedPaymentKey=pendingPartial.partialPaymentEventKey;
 assert.equal(partialContext.pending(pendingPartial),false,'the new receipt event can be marked issued idempotently');
-assert.match(source,/function saveWorkActionWithRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'stale action saves refresh verified data before one safe retry');
+assert.match(source,/function refreshDashboardForWorkflowRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'uncertain and stale action saves reread authoritative dashboard state');
+assert.match(source,/function saveWorkActionWithRetry[\s\S]*refreshDashboardForWorkflowRetry\(payload\)/,'stale action saves verify the result before retrying');
 assert.match(source,/partialPaymentReviewPending\?latestRecordedPermissionDate\(student\):effectivePermissionDate\(student\)/,'partial-payment review offers the recorded permission date without fabricating a replacement');
 assert.match(source,/workType==='PARTIAL_PAYMENT_MESSAGE'/,'reviewed partial payment creates an event-keyed parent-message task');
-assert.match(source,/if\(slipPending>slipTotal\)throw new Error/,'queue population inconsistencies are surfaced instead of hidden by clamping');
+assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*?left<=population/,'queue population inconsistencies retain raw counts and are flagged instead of hidden by clamping');
 
 const toleranceSource=source.match(/function updateToleranceButton\(\)\{[^\n]+/)[0];
 const elements={groupFilter:{value:'All'},toleranceButton:{},bulkPermissionButton:{}};
