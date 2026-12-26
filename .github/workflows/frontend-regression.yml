@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, codex/queue-loading-facts-1435097]
+    branches: [main, codex/queue-loading-facts-1435097, rollback/*]
   workflow_dispatch:
 
 permissions:
