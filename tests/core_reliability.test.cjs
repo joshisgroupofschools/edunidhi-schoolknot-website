@@ -42,7 +42,7 @@ const getVerifiedTimestamp = Function(`${timestampSource}; return lastVerifiedDa
 assert.equal(getVerifiedTimestamp({lastSuccess:'2026-12-21T10:00:00Z',lastPaymentCheck:'2026-12-22T02:51:00Z',dashboardStale:false}), '2026-12-22T02:51:00Z', 'a completed payment refresh is shown as the latest verified update');
 assert.equal(getVerifiedTimestamp({lastSuccess:'2026-12-21T10:00:00Z',lastPaymentCheck:'2026-12-22T02:51:00Z',dashboardStale:true}), '2026-12-21T10:00:00Z', 'a pending or stale dashboard does not advertise an unverified payment refresh as current');
 assert.match(source, /if\(data\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a page automatically rechecks after a background cache rebuild is queued');
-assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashboardRetryCount>=8[\s\S]*?Math\.min\(60000,12000\*Math\.pow\(1\.5,staleDashboardRetryCount\)\)/, 'stale dashboard checks retry with bounded backoff instead of polling continuously');
+assert.match(source, /function scheduleStaleDashboardRetry\(\)[\s\S]*?staleDashboardRetryCount>=30[\s\S]*?Math\.min\(60000,12000\*Math\.pow\(1\.5,staleDashboardRetryCount\)\)/, 'stale dashboard checks retry with bounded backoff instead of polling continuously');
 assert.match(source, /const recoveringStaleDashboard=staleDashboardRetryCount>0[\s\S]*?dashboardVersionVerificationAfterPayment\|\|recoveringStaleDashboard/, 'stale dashboard retries do not start a duplicate payment check');
 assert.match(source, /recoverSavedData\(error\);if\(data\?\.dashboardStale\)scheduleStaleDashboardRetry\(\)/, 'a temporary dashboard read error does not stop the bounded stale-data retry');
 assert.match(html, /PARENT MESSAGES TODAY/, 'the operational card names its real daily parent-message target');
