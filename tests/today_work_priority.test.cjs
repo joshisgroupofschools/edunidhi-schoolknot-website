@@ -18,7 +18,7 @@ assert.match(touchTargets, /font-size:clamp\(9px,2\.7vw,11px\)!important/, 'phon
 assert.match(touchTargets, /max-width:360px[\s\S]*?font-size:9px!important/, 'narrow phones keep labels above the old 8px override');
 assert.match(touchTargets, /min-width:701px[\s\S]*?font-size:9px/, 'desktop action labels remain readable at compact table widths');
 
-const freshnessSource = ['function lastVerifiedDataTimestamp', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
+const freshnessSource = ['function lastVerifiedDataTimestamp', 'function shortDateTime', 'function feesUpdatedTill', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
   .map(name => source.slice(source.indexOf(name), source.indexOf('\n', source.indexOf(name))))
   .join('\n');
 const notice = {children: [], className: '', replaceChildren(){this.children=[];}, append(node){this.children.push(node);}};
@@ -28,19 +28,14 @@ const context = vm.createContext({
   isInChargeLogin: () => true,
   document: {getElementById: id => id === 'inchargeSimpleNotice' ? notice : null, createElement: tag => ({tag, textContent:'', className:'', setAttribute(){}, onclick:null})},
   retryInchargePaymentUpdate() {},
-  Date
+  Date, Number, Math
 });
 vm.runInContext(freshnessSource, context);
-context.data = {lastSuccess: new Date().toISOString(), dashboardStale:false};
-context.refreshInchargeFreshnessNotice();
-assert.match(notice.children[0].textContent, /Payments updated just now/);
-context.loginPaymentDeltaInFlight = true;
-context.refreshInchargeFreshnessNotice();
-assert.equal(notice.children[0].textContent, 'Updating latest payments…');
-context.loginPaymentDeltaInFlight = false;
-context.loginPaymentDeltaWarning = 'private backend detail';
-context.refreshInchargeFreshnessNotice();
-assert.match(notice.children[0].textContent, /Payments not updated/);
-assert.equal(notice.children[1].textContent, 'Retry');
-assert.doesNotMatch(notice.children[0].textContent, /cache|roster|saved|revision|fallback/i);
+context.data = {lastSuccess: '2026-12-27T19:23:17Z', lastPaymentCheck: '2026-12-27T19:19:28Z', dashboardStale:false};
+for (const state of [{}, {loginPaymentDeltaInFlight:true}, {loginPaymentDeltaInFlight:false, loginPaymentDeltaWarning:'private backend detail'}]) {
+  Object.assign(context, state);
+  context.refreshInchargeFreshnessNotice();
+  assert.equal(notice.children.length, 1);
+  assert.match(notice.children[0].textContent, /^Updated till 28 Dec, 12:49\sam$/, 'only the time the fees are updated till is shown');
+}
 console.log('Today’s work priority, queue routing, responsive action targets, and simple payment freshness checks passed.');
