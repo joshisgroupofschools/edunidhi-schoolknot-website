@@ -844,7 +844,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #managementGroupSelect:not([hidden]){display:block;grid-area:group;width:100%;min-width:0;}
     body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
     body.management-mode #statusPill{grid-area:status;width:100%;min-width:0;max-width:190px;min-height:40px;padding:6px 9px;overflow:hidden;}
-    body.management-mode #statusPill strong,body.management-mode #statusPill small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:normal;overflow-wrap:anywhere;}
     body.management-mode #update{grid-area:update;width:46px;min-width:46px;height:42px;min-height:42px;}
     body.management-mode #adminLogoutButton{grid-area:logout;width:82px;min-width:82px;height:42px;min-height:42px;}
   }
@@ -853,7 +853,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #managementGroupSelect:not([hidden]){display:block;grid-area:group;width:100%;}
     body.management-mode .management-header-actions{display:grid;grid-area:tools;grid-template-columns:repeat(4,minmax(0,1fr));}
     body.management-mode #statusPill{grid-area:status;min-height:38px;}
-    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:normal;overflow-wrap:anywhere;}
   }
   body.incharge-mode #statusPill{display:none!important}
   @media(max-width:760px){
@@ -862,7 +862,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #managementGroupSelect:not([hidden]){display:block!important;grid-area:group;width:100%;min-width:0;min-height:40px;visibility:visible;position:relative;z-index:1001}
     body.management-mode header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"worktitle mobile-menu" "group group" "status status";overflow:visible}
     body.management-mode #statusPill{min-height:34px;padding:5px 8px;}
-    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    body.management-mode #statusPill strong,body.management-mode #statusPill small{white-space:normal;overflow-wrap:anywhere;}
   }
 </style>
 <style id="phase3-mobile-operational-polish">
@@ -903,7 +903,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div id="workHeaderTitle" class="work-header-title" hidden>All Groups</div>
     <select id="managementGroupSelect" class="management-group-select" aria-label="Choose school group" onchange="selectManagementGroup(this.value)" hidden><option value="All">All Groups</option></select>
     <div class="spacer"></div>
-    <div id="statusPill" class="status-pill"><strong id="statusText">Connecting</strong><small id="statusDetail">Opening the private finance service…</small></div>
+    <div id="statusPill" class="status-pill"><strong id="statusText">Opening student list</strong><small id="statusDetail">Please wait a moment…</small></div>
     <button id="headerMenuToggle" class="header-menu-toggle" type="button" onclick="toggleHeaderMenu()" aria-expanded="false" aria-controls="headerMenu">&#9776; MENU</button>
     <button id="managementMobileMenuToggle" type="button" aria-expanded="false" aria-controls="managementMobileActions" onclick="toggleManagementMobileMenu()">&#9776; MENU</button>
     <div id="managementMobileActions" class="management-mobile-actions">
@@ -1014,6 +1014,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
     @media(prefers-reduced-motion:reduce){.incharge-update-spinner,.incharge-update-progress i{animation-duration:1.5s!important}}
   </style>
-  <script src="app.js?v=2026-12-27-live-recovery"></script>
+  <script src="app.js?v=2026-12-27-plain-status"></script>
 </body>
 </html>
