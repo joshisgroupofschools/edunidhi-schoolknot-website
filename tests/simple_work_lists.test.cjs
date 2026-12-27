@@ -13,7 +13,8 @@ for(const card of html.match(/data-work-card="[A-Z_]+"/g).map(text=>text.slice(1
 assert.match(counts,/special\?specialOptions:standardOptions/,'the KG, Eurokids and Sri Gayatri lists can stay selected too');
 
 // STOP or SEND counts only when staff chose it after the permission ended.
-const context=vm.createContext({oneDayPermissionActive:s=>Boolean(s.oneDay),indiaDateKey:v=>String(v||'').slice(0,10),effectivePermissionDate:s=>s.expiry||'',toIsoDate:v=>String(v||'').slice(0,10),parseDate:v=>v?new Date(v):null,bulkPermissionSlipKey:s=>s.bulk||'',noPaymentSincePermission:s=>s.unpaid!==false,currentYearPaymentWorkKey:s=>s.pay||'',invalidateStudentMetrics(){}});
+let today='2026-12-21';
+const context=vm.createContext({indiaToday:()=>today,oneDayPermissionActive:s=>Boolean(s.oneDay),indiaDateKey:v=>String(v||'').slice(0,10),effectivePermissionDate:s=>s.expiry||'',toIsoDate:v=>String(v||'').slice(0,10),parseDate:v=>v?new Date(v):null,bulkPermissionSlipKey:s=>s.bulk||'',noPaymentSincePermission:s=>s.unpaid!==false,currentYearPaymentWorkKey:s=>s.pay||'',invalidateStudentMetrics(){}});
 vm.runInContext(`${line('actionDecision')}\n${line('permissionSlipKey')}\n${block('applyWorkflowChangesToDashboard')}\nthis.api={actionDecision,permissionSlipKey,apply:applyWorkflowChangesToDashboard}`,context);
 const decide=context.api.actionDecision;
 assert.equal(decide({manualActionState:'STOP',expiry:'2026-12-20'}),'','the default STOP is not a choice');
@@ -21,6 +22,9 @@ assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-10'
 assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-21',expiry:'2026-12-20'}),'SEND');
 assert.equal(decide({manualActionState:'STOP',manualActionUpdatedAt:'2026-12-21'}),'STOP','a student with no date can be decided');
 assert.equal(decide({oneDay:true,manualActionState:'STOP',manualActionUpdatedAt:'2026-12-21'}),'ONE_DAY');
+
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-20',expiry:'2026-12-10'}),'','yesterday\'s choice is cleared at midnight');
+today='2026-12-27';
 
 // Collecting a card on another phone must not look like a STOP choice here.
 const student={admission:'1',group:'SSC 1-5',manualActionState:'STOP',expiry:'2026-12-20'};
@@ -43,5 +47,8 @@ assert.equal(slip({expiry:'2026-12-30'}),'SLIP|2026-12-30','an automatic date ca
 // Only the agreed buttons, and no Must Hold Card button in the lists.
 const buttons=block('buildWorkActions');
 assert.doesNotMatch(buttons,/Must hold/i);
-for(const label of ['Mark card issued','Collected back','Issued','Action taken','One day permission','WhatsApp','SMS','Message sent','Ledger'])assert.ok(buttons.includes(`'${label}'`),label);
+for(const label of ['Mark card issued','Collected back','Issued','STOPPED','SENT','One day permission','WhatsApp','SMS','Message sent','Ledger'])assert.ok(buttons.includes(`'${label}'`),label);
+assert.doesNotMatch(buttons,/Action taken/);
+assert.match(counts,/messageParts\[messageTask\.category\]\+\+/,'the message break-up counts the same messages as the total');
+assert.match(html,/id="messageBreakup"/);
 console.log('Simple work lists passed: selection survives saves, staff choices, slips and buttons.');
