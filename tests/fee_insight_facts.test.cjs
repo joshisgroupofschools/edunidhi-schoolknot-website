@@ -122,7 +122,7 @@ const motivationContext=vm.createContext({
   ],MONTH_ORDER:['OCTOBER','NOVEMBER','DECEMBER'],
   feeClearanceEligible:student=>student.clear,pastDueMonthAmounts:student=>student.months,
   monthYear:month=>`${month} 2026`,latestPayment:student=>student.latest,
-  parseDate:value=>value?new Date(value):null,permissionGivenTodayToMessage:student=>student.message,
+  paymentWeekFacts:()=>[],parseDate:value=>value?new Date(value):null,permissionGivenTodayToMessage:student=>student.message,
 });
 vm.runInContext(`${motivationSource};this.read=inchargeMotivationFacts`,motivationContext);
 const motivationFacts=Array.from(motivationContext.read());

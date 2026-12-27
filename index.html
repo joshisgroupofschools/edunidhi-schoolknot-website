@@ -941,7 +941,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="incharge-work-card" data-special-work-card="SPECIAL_WITH_PERMISSION" onclick="selectTodayWork('SPECIAL_WITH_PERMISSION')" role="button" tabindex="0"><strong>STUDENTS WITH PERMISSION</strong><span id="specialWithPermissionCount">Loading...</span><small>Permission date is still valid</small></div>
       <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_PERMISSION" onclick="selectTodayWork('SPECIAL_NO_PERMISSION')" role="button" tabindex="0"><strong>STUDENTS WITH NO PERMISSION</strong><span id="specialNoPermissionCount">Loading...</span><small>Fees due, no active permission</small></div>
     </div>
-    <details id="todayWorkInsight" class="today-work-insight" hidden ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><button type="button" onclick="nextTodayWorkInsight()">Next insight</button></details>
+    <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><button type="button" onclick="nextTodayWorkInsight()">Next</button></details>
     <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
   </section>
   <div id="inchargeSimpleNotice" aria-live="polite"></div>
@@ -960,7 +960,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
-  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Your student list will open as soon as it is ready.</p><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="incharge-update-stats" aria-live="polite"></div><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Still checking...</div><button class="incharge-facts-skip" type="button" onclick="skipLoginFacts()">Skip facts</button></section></div>
+  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Your student list will open as soon as it is ready.</p><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="incharge-update-stats" aria-live="off"></div><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Still checking...</div><button class="incharge-facts-skip" type="button" onclick="skipLoginFacts()">Skip facts</button></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
@@ -1038,8 +1038,14 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-card .work-percent{font-size:14px;font-weight:700;font-style:normal;opacity:.75;white-space:nowrap}
     .save-note{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#e3f7ee;color:#00694a;font-weight:800}.save-note.is-error{background:#fdeaea;color:#a51d1d}.save-note[hidden]{display:none}
     #toleranceList{list-style:none;margin:6px 0 0;padding:0}#toleranceList li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 8px;border-bottom:1px solid #e3eaf2;font-size:13px}#toleranceList small{grid-column:1/-1;color:#4d6480}#toleranceList li.just-saved{background:#e3f7ee}
+    @keyframes fact-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes fact-bar{from{width:0}}@keyframes fact-time{from{transform:scaleX(0)}}
+    .fact-number{font-weight:900;font-size:1.35em;color:#009b68;font-variant-numeric:tabular-nums}
+    .fact-bars{display:grid;gap:6px;margin-top:8px}.fact-bar{display:grid;grid-template-columns:minmax(86px,auto) 1fr;align-items:center;gap:8px}.fact-bar small{margin:0!important;font-size:11px!important;font-weight:700;color:#4d6480}.fact-bar i{display:block;height:10px;width:var(--share);border-radius:6px;background:#9fb4c9;animation:fact-bar .9s ease-out}.fact-bar:last-child i{background:#009b68}
+    .fee-insight-card{position:relative;animation:fact-in .45s ease-out}.fee-insight-card:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:#009b68;transform-origin:left;opacity:.55}.fee-insight-card:after{animation:fact-time 5s linear}
+    #todayWorkInsight{position:relative}#todayWorkInsight>button{position:absolute;right:0;top:-6px;min-height:30px;padding:3px 12px}#todayWorkInsightText{min-height:86px;font-size:14px;font-weight:650}#todayWorkInsightText.fact-in{animation:fact-in .45s ease-out}#todayWorkInsightText .fact-bars{max-width:520px}@media(max-width:760px){#todayWorkInsightText{min-height:108px}}.fee-insight-card{min-height:138px!important}
+    @media(prefers-reduced-motion:reduce){.fee-insight-card,.fee-insight-card:after,.fact-bar i,#todayWorkInsightText.fact-in{animation:none}}
     .permission-move-button.chosen{outline:3px solid #009b68;outline-offset:2px}
   </style>
-  <script src="app.js?v=2026-12-28-exceptions"></script>
+  <script src="app.js?v=2026-12-28-live-facts"></script>
 </body>
 </html>
