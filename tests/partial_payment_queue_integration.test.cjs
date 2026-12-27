@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('app.js','utf8');
 const backend=fs.readFileSync('../SchoolKnot-Middleware/appscript/Code.gs','utf8');
-const helpers=['paidPermissionWorkEligible','permissionSlipEligible','permissionSlipPopulationEligible','permissionToIssueToday','inchargeActionNeeded','cardToCollectBackEligible','biometricCardWorkEligible']
+const helpers=['paidPermissionWorkEligible','permissionSlipEligible','permissionSlipPopulationEligible','permissionSlipKey','permissionToIssueToday','inchargeActionNeeded','cardToCollectBackEligible','biometricCardWorkEligible']
   .map(name=>source.match(new RegExp(`function ${name}\\(student\\)\\{[^\\n]+`))?.[0]);
 assert.ok(helpers.every(Boolean),'payment-to-queue helpers exist');
 const context=vm.createContext({
@@ -22,6 +22,7 @@ const context=vm.createContext({
   hasValidCurrentPermission:()=>false,
   permissionNoPaymentWorkKey:()=>'',
   permissionIsActive:()=>false,
+  paymentReceivedInWorkWindow:()=>false,
 });
 vm.runInContext(`${helpers.join('\n')};this.queue={paidPermissionWorkEligible,permissionSlipEligible,permissionSlipPopulationEligible,permissionToIssueToday,inchargeActionNeeded,cardToCollectBackEligible,biometricCardWorkEligible}`,context);
 const has=(student,key)=>context.queue[key](student);

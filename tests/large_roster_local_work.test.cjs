@@ -56,10 +56,10 @@ assert.equal(networkCalls,0,'search does not issue per-query requests');
 
 const workSource=helper('workQueueEligible');
 const workContext=vm.createContext({
-  biometricCardToIssue:student=>student.due<=1000&&!student.issued,
-  permissionToIssueToday:student=>student.slipPending,
+  biometricCardWorkEligible:student=>student.due<=1000,
+  permissionSlipPopulationEligible:student=>student.slipPending,
   inchargeActionNeeded:student=>student.actionPending,
-  cardToCollectBack:student=>student.due>1000,
+  cardToCollectBackEligible:student=>student.due>1000,
   slipExpiredToCollect:student=>student.expiredSlip,
   parentMessageToday:student=>student.messagePending,
   parentMessageSentToday:student=>student.messageSent,

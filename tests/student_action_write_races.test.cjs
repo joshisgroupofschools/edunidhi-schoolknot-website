@@ -12,12 +12,12 @@ const context=vm.createContext({
   studentWriteEpochs,data:{workflowRevision:1},sessionToken:'session',
   requireFreshStudentData:()=>true,safe:value=>String(value??''),
   nextStudentWriteEpoch:null,isCurrentStudentWriteEpoch:null,
-  invalidateStudentMetrics(){},cacheCurrentData(){},renderRows(){},renderFeeTiers(){},renderPermissionActions(){},closePermissionActions(){},
+  invalidateStudentMetrics(){},cacheCurrentData(){},renderRows(){},renderRowsInPlace(){},renderFeeTiers(){},renderPermissionActions(){},closePermissionActions(){},
   status:(...args)=>statuses.push(args),
   document:{getElementById:()=>({textContent:'',classList:{remove(){},add(){}}})},
   callApi:(action,payload)=>{const d=deferred();pending.push({action,payload,...d});return d.promise;},
   queueStudentCacheWrite(){},queueWorkSummaryRefresh(){},isInChargeLogin:()=>false,loginPaymentDeltaWarning:false,
-  bulkPermissionSlipKey:()=>'',currentYearPaymentWorkKey:student=>student.paymentKey||'PAYMENT_KEY',permissionExpiringTomorrowWorkKey:student=>student.expiryKey||'',permissionGivenTodayMessageKey:student=>student.givenKey||'',effectivePermissionDate:student=>student.expiry||'',
+  permissionSlipKey:student=>student.paymentKey||'PAYMENT_KEY',bulkPermissionSlipKey:()=>'',currentYearPaymentWorkKey:student=>student.paymentKey||'PAYMENT_KEY',permissionExpiringTomorrowWorkKey:student=>student.expiryKey||'',permissionGivenTodayMessageKey:student=>student.givenKey||'',effectivePermissionDate:student=>student.expiry||'',
 });
 vm.runInContext(`${fn('nextStudentWriteEpoch')}\n${fn('isCurrentStudentWriteEpoch')}\n${fn('saveManualActionState')}\n${fn('saveWorkActionWithRetry')}\n${fn('savePermissionDate')}\n${fn('saveCardCollected')}\n${fn('savePermissionWorkIssued')}\nthis.saveManual=saveManualActionState;this.savePermission=savePermissionDate;this.saveCollected=saveCardCollected;this.saveWork=savePermissionWorkIssued`,context);
 const student={admission:'1001',name:'Test Student',manualActionState:'STOP'};

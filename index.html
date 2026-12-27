@@ -929,11 +929,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <div id="standardWorkGrid" class="incharge-work-grid">
 
       <div class="incharge-work-card" data-work-card="BIOMETRIC_TO_ISSUE" onclick="selectTodayWork('BIOMETRIC_TO_ISSUE')" role="button" tabindex="0"><strong>CARDS TO ISSUE</strong><span id="inchargeCardsCount">Loading...</span><small id="inchargeCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('BIOMETRIC_TO_ISSUE')" aria-label="Share card list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
+      <div class="incharge-work-card" data-work-card="COLLECT_BACK_CARD" onclick="selectTodayWork('COLLECT_BACK_CARD')" role="button" tabindex="0"><strong>CARDS TO COLLECT BACK</strong><span id="inchargeCollectCardsCount">Loading...</span><small id="inchargeCollectCardsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_CARD')" aria-label="Share card collection list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4 15.3 17.6"/></svg></button></div>
       <div class="incharge-work-card" data-work-card="PERMISSION_TO_ISSUE_PAID" onclick="selectTodayWork('PERMISSION_TO_ISSUE_PAID')" role="button" tabindex="0"><strong>SLIPS TO ISSUE</strong><span id="inchargeSlipsCount">Loading...</span><small id="inchargeSlipsShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('PERMISSION_TO_ISSUE_PAID')" aria-label="Share slip list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
-      <div class="incharge-work-card" data-work-card="COLLECT_BACK_CARD" onclick="selectTodayWork('COLLECT_BACK_CARD')" role="button" tabindex="0"><strong>CARDS TO COLLECT BACK</strong><span id="inchargeCollectCardsCount">Loading...</span><small>Only students who were issued a card and still owe fees</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('COLLECT_BACK_CARD')" aria-label="Share card collection list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4 15.3 17.6"/></svg></button></div>
-      <div class="incharge-work-card" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')" role="button" tabindex="0"><strong>VIEW ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">STOP 0 · SEND 0</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('TODAY_ACTION_LIST')" aria-label="Share action list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
+      <div class="incharge-work-card" data-work-card="TODAY_ACTION_LIST" onclick="selectTodayWork('TODAY_ACTION_LIST')" role="button" tabindex="0"><strong>ACTION LIST</strong><span id="inchargeActionCount">Loading...</span><small id="inchargeActionShare">—</small><button class="work-share" type="button" onclick="event.stopPropagation();shareTodayWork('TODAY_ACTION_LIST')" aria-label="Share action list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg></button></div>
 
-      <div class="incharge-work-card" data-work-card="PARENT_MESSAGES_TODAY" onclick="selectTodayWork('PARENT_MESSAGES_TODAY')" role="button" tabindex="0"><strong>PARENT MESSAGES TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">Expired permissions · given today · expires tomorrow</small></div>
+      <div class="incharge-work-card" data-work-card="PARENT_MESSAGES_TODAY" onclick="selectTodayWork('PARENT_MESSAGES_TODAY')" role="button" tabindex="0"><strong>PARENT MESSAGES TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">—</small></div>
 
     </div>
     <div id="nonCardGroupWorkGrid" class="incharge-work-grid non-card-group-work-grid" hidden aria-label="Fee follow-up status">
@@ -1014,6 +1014,29 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
     @media(prefers-reduced-motion:reduce){.incharge-update-spinner,.incharge-update-progress i{animation-duration:1.5s!important}}
   </style>
-  <script src="app.js?v=2026-12-27-plain-status"></script>
+  <style id="simple-work-lists">
+    html body .incharge-work-card>span{font-size:26px!important;line-height:1.1!important;font-weight:900}
+    html body .incharge-work-card>small{font-size:12px!important;line-height:1.3!important;overflow-wrap:normal!important}
+    html body .incharge-work-card>strong{font-size:12px!important;line-height:1.25!important}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:6px!important;width:100%}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn{flex:1 1 78px;width:auto!important;min-width:0;max-width:190px;height:auto!important;min-height:50px!important;padding:5px 4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px!important;border-radius:9px!important}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn span{font-size:12px!important;font-weight:800;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;text-align:center}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn svg{width:16px!important;height:16px!important;flex:0 0 auto}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn.is-issued{background:#009b68!important;color:#fff!important;border-color:#009b68!important;opacity:1}
+    .work-reason{flex:1 0 100%;margin:0;font-size:12px;font-weight:800;color:#33506f;text-align:center}
+    .one-day-btn{border-color:#e0a12d!important;background:#fff6df!important;color:#7a5200!important}
+    html body #studentRows>tr>td .permission-action-label{display:block!important;width:100%;text-align:center!important;white-space:normal!important}
+    html body #studentRows>tr>td .permission-action-label strong{display:block;font-size:18px!important;line-height:1.1!important;font-weight:900!important;text-align:center!important;white-space:normal!important}
+    html body #studentRows>tr>td .permission-action-label small{display:block;margin-top:3px;font-size:11px!important;font-weight:600!important;text-align:center!important;color:#4d6480}
+    @media(max-width:760px){html body #studentRows>tr>td .permission-action-label strong{font-size:16px!important}html body #standardWorkGrid>[data-work-card="PARENT_MESSAGES_TODAY"]{grid-column:1/-1}}
+    @media(min-width:1000px){html body #standardWorkGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+    .permission-action-dialog.choose-only .permission-action-buttons{margin-top:0;flex-wrap:nowrap}
+    .permission-action-dialog.choose-only .permission-move-button{flex:1 1 0}
+    .permission-cell.permission-choose-cell{background:#eef4fb!important;color:#23527f!important}
+    .permission-action-dialog.choose-only label,.permission-action-dialog.choose-only #permissionActionDate,.permission-action-dialog.choose-only #savePermissionDateButton,.permission-action-dialog.choose-only #permissionOneDayButton{display:none}
+    .permission-action-dialog.choose-only .permission-move-button{min-height:60px;font-size:20px;font-weight:900}
+    .permission-move-button.chosen{outline:3px solid #009b68;outline-offset:2px}
+  </style>
+  <script src="app.js?v=2026-12-27-simple-cards"></script>
 </body>
 </html>
