@@ -19,4 +19,8 @@ assert.equal(cell.children[0].textContent, 'CHECK RECORD');
 assert.equal(cell.attributes.role, undefined, 'conflicted permission is not presented as editable');
 assert.equal(cell.onclick, undefined);
 assert.match(cell.title, /No permission date was selected/);
+const lastPaid = context.createCell('lastPaid', {name: 'Test Student', financialRecordConflict: true});
+assert.equal(lastPaid.children.length, 0);
+assert.equal(lastPaid.textContent, 'CHECK PAYMENT');
+assert.match(lastPaid.title, /could not be safely assigned/);
 console.log('permission conflict cell tests passed');
