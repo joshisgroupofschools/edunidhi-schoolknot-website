@@ -39,7 +39,7 @@ const toleranceSource=source.match(/function updateToleranceButton\(\)\{[^\n]+/)
 const elements={groupFilter:{value:'All'},toleranceButton:{},bulkPermissionButton:{}};
 const toleranceContext=vm.createContext({document:{getElementById:id=>elements[id]},studentToleranceType:()=> 'amount',studentTolerance:()=>1000,money:value=>`₹${value}`,toleranceSettingsFor:()=>({}),defaultWorkMonth:()=> 'DECEMBER',studentTolerancePercent:()=>0,isInChargeLogin:()=>false,currentAccessGroup:()=> 'All Groups',data:{}});
 vm.runInContext(`${toleranceSource}; updateToleranceButton()`,toleranceContext);
-assert.equal(elements.toleranceButton.textContent,'TOLERANCE','All Groups does not present one group tolerance as universal');
+assert.equal(elements.toleranceButton.textContent,'Tolerance','All Groups does not present one group tolerance as universal');
 
 assert.match(source,/workFilter==='TODAY_ACTION_LIST'\)\{const decision=decided/,'SEND or STOP is rendered before the permission date in the action list');
 

@@ -180,16 +180,15 @@ class MobileTabletVisualSmoke(unittest.TestCase):
                     if width in (375, 768):
                         page.evaluate("document.getElementById('paymentAnalyticsModal').hidden=false;renderPaymentAnalytics(" + json.dumps(analytics) + ")")
                         page.wait_for_timeout(40)
-                        headings = page.locator(".analytics-section h3").all_text_contents()
+                        headings = page.locator(".an-card h3").all_text_contents()
                         for title in (
-                            "Payment timing against fee due dates",
-                            "Which day of the month do payments arrive?",
-                            "Which month receives most payments?",
-                            "Which weekday do payments arrive?",
-                            "Which payment methods are used?",
-                            "When were payments made relative to fee due dates?",
-                            "Unique students by earliest outstanding due month",
-                            "Students with no dues or a small balance",
+                            "Payments each month",
+                            "How do parents pay?",
+                            "Fees pending from which month?",
+                            "Which day of the week?",
+                            "Students paying each week",
+                            "Which dates of the month?",
+                            "Compare groups",
                         ):
                             self.assertIn(title, headings, f"analytics report family missing at {width}px")
                         analytics_metrics = page.evaluate("({dialog:document.querySelector('.analytics-dialog').getBoundingClientRect().width,scroll:document.querySelector('.analytics-dialog').scrollWidth,client:document.querySelector('.analytics-dialog').clientWidth,body:document.querySelector('.analytics-body').scrollWidth,bodyClient:document.querySelector('.analytics-body').clientWidth})")

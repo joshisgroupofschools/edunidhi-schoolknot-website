@@ -29,7 +29,7 @@ const students = [
   {id:'d', dueMonth:'', dueDate:'', latest:null, components:[]},
 ];
 const report = {
-  reconciliation:{verified:true}, datedReceiptCount:100, receiptCount:120, uniqueReceiptStudents:80,
+  reconciliation:{verified:true}, datedReceiptCount:100, timingReceipts:80, receiptCount:120, uniqueReceiptStudents:80,
   weekdays:[{day:'Monday',receipts:40},{day:'Tuesday',receipts:20}],
   days:Array.from({length:31},(_,index)=>({day:index+1,receipts:index>=9&&index<14?8:1})),
   months:[{month:'2026-11',receipts:60},{month:'2026-12',receipts:40}],
@@ -50,7 +50,7 @@ const context = vm.createContext({
   currentAccessGroup:()=> 'All Groups',
   document:{getElementById:()=>({value:'All'})},
   safe:value=>String(value??''),
-  monthLabel:value=>String(value),
+  analyticsMonthName:value=>String(value),
   pastDueMonthAmounts:student=>student.dueMonth?{[student.dueMonth]:100}:{},
   studentComponents:student=>student.components,
   latestPayment:student=>student.latest,
@@ -60,7 +60,7 @@ const context = vm.createContext({
   feeRosterFacts:null,
   feeOperationalFacts:null,
 });
-vm.runInContext(`${block('function feeGroupPerformanceFacts(groups){','\nfunction feeOperationalFacts(')}\n${block('function paymentInsightFacts(){','\nfunction feeGroupPerformanceFacts(')}\n${block('function feeOperationalFacts(){','\nfunction feeInsightItems(')}\n${block('function feeRosterFacts(){','\nfunction feeInsightItems(')}\n${block('function feeInsightItems(){','\nfunction renderFeeInsightPanel(')}\nthis.items=feeInsightItems()`, context);
+vm.runInContext(`${block('function feeGroupPerformanceFacts(groups){','\nfunction feeOperationalFacts(')}\n${block('function paymentTimingCovered(','\nfunction feeGroupPerformanceFacts(')}\n${block('function feeOperationalFacts(){','\nfunction feeInsightItems(')}\n${block('function feeRosterFacts(){','\nfunction feeInsightItems(')}\n${block('function feeInsightItems(){','\nfunction renderFeeInsightPanel(')}\nthis.items=feeInsightItems()`, context);
 const facts = Array.from(context.items);
 assert.ok(facts.length >= 25, `combined saved group, payment, roster and work data provides at least 25 useful facts (got ${facts.length})`);
 assert.equal(new Set(facts).size, facts.length, 'facts are deduplicated before rotation');
@@ -84,7 +84,7 @@ const concepts = [
   // Receipt timing and payment method.
   /most payments are recorded on monday/i,
   /more payments arrive from day/i,
-  /has the most recorded payments/i,
+  /most payments this year came in/i,
   /most-used payment method/i,
   /most common late payment/i,
   /late payments were about/i,
@@ -105,7 +105,7 @@ assert.equal(concepts.length,25,'the fact rotation has 25 named concepts, not 25
 const missingConcepts = concepts.filter(pattern=>!facts.some(fact=>pattern.test(fact)));
 assert.deepEqual(missingConcepts, [], 'each of the 25 distinct fact concepts is present with the synthetic verified data');
 const insightGroupsStart=source.indexOf('function feeInsightGroups(){');
-const insightGroupsEnd=source.indexOf('\nfunction paymentInsightFacts(){',insightGroupsStart);
+const insightGroupsEnd=source.indexOf('\nfunction paymentTimingCovered(',insightGroupsStart);
 const fallbackInsightContext=vm.createContext({
   data:{financialDataUnavailable:true,groups:{'SSC 1-5':[{dueTillDate:250,components:[]}] }},
   inchargeGroupProgress:[{group:'SSC 1-5',progressVersion:5,students:1754,current:584}],
@@ -122,7 +122,7 @@ const motivationContext=vm.createContext({
   ],MONTH_ORDER:['OCTOBER','NOVEMBER','DECEMBER'],
   feeClearanceEligible:student=>student.clear,pastDueMonthAmounts:student=>student.months,
   monthYear:month=>`${month} 2026`,latestPayment:student=>student.latest,
-  paymentWeekFacts:()=>[],parseDate:value=>value?new Date(value):null,permissionGivenTodayToMessage:student=>student.message,
+  paymentWeekFacts:()=>[],factCohort:()=>null,feeInsightGroups:()=>[],feeGroupPerformanceFacts:()=>[],classFacts:()=>[],feeRosterFacts:()=>[],parseDate:value=>value?new Date(value):null,permissionGivenTodayToMessage:student=>student.message,
 });
 vm.runInContext(`${motivationSource};this.read=inchargeMotivationFacts`,motivationContext);
 const motivationFacts=Array.from(motivationContext.read());
@@ -145,6 +145,7 @@ assert.deepEqual(Array.from(context.feeGroupPerformanceFacts([])),[],'empty grou
 const malformedGroups=Array.from(context.feeGroupPerformanceFacts([null,{group:'Bad',students:'not a count',current:Infinity},{group:'Valid',students:2,current:Infinity,due:NaN,percentage:Infinity}]));
 assert.ok(malformedGroups.length>0&&malformedGroups.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'malformed group counts are clamped or omitted without invalid values');
 context.loginPaymentInsights={reconciliation:{verified:true},weekdays:[null,{day:'',receipts:Infinity}],days:[null,{day:'bad',receipts:Infinity},{day:1,receipts:2}],months:[null,{month:'',receipts:5}],modes:[null,{mode:'',receipts:9},{mode:'Unknown',receipts:1}],paymentTiming:{late:Infinity,lateDaysTotal:Infinity,lateDaysHistogram:{Infinity:Infinity}}};
+context.loginPaymentInsights={...report,timingReceipts:49};assert.ok(!Array.from(context.paymentInsightFacts()).some(fact=>/late/i.test(fact)),'nothing is said about late payments when under half were checked');
 const malformedPaymentFacts=Array.from(context.paymentInsightFacts());
 assert.ok(malformedPaymentFacts.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'bad dates, methods and timing values do not leak invalid analytics text');
 assert.ok(malformedPaymentFacts.every(fact=>!/^Unknown is the most-used payment method\./i.test(fact)),'unmapped payment methods do not become a misleading staff fact');
@@ -154,7 +155,7 @@ assert.ok(malformedWorkFacts.every(fact=>!/NaN|Infinity|undefined/.test(fact)),'
 students.push(null,{id:'malformed',dueMonth:'',latest:{date:'invalid'},components:[null,{dueDate:'invalid',dueTillDateAmount:Infinity}]});
 assert.doesNotThrow(()=>context.feeRosterFacts(),'unmapped and malformed roster rows do not crash fact generation');
 const emptyGroupsContext=vm.createContext({currentAccessGroups:()=>null,inchargeGroupProgress:[null,{group:'Invalid',progressVersion:5,students:Infinity,current:Infinity}],data:null,safe:value=>String(value??''),feeClearanceEligible:()=>false});
-vm.runInContext(`${block('function feeInsightGroups(){','\nfunction paymentInsightFacts(')}\nthis.read=feeInsightGroups`,emptyGroupsContext);
+vm.runInContext(`${block('function feeInsightGroups(){','\n// Most payments arrive')}\nthis.read=feeInsightGroups`,emptyGroupsContext);
 assert.deepEqual(Array.from(emptyGroupsContext.read()),[],'invalid saved group records and an empty dashboard produce an empty group fact set');
 const zeroDenominator=Array.from(context.feeGroupPerformanceFacts([{group:'Empty',students:0,current:0},{group:'Bad',students:NaN,current:Infinity}]));
 assert.deepEqual(zeroDenominator,[],'zero or malformed populations do not create a denominator or NaN percentage');
