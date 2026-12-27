@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+const start = source.indexOf('function createCell(');
+const end = source.indexOf('\nfunction reminderText(', start);
+assert(start >= 0 && end > start, 'actual createCell function is present');
+
+class Element {
+  constructor(tag) { this.tagName = tag; this.dataset = {}; this.attributes = {}; this.children = []; this.classList = {add: value => { this.className = `${this.className || ''} ${value}`.trim(); }}; }
+  append(...items) { this.children.push(...items); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+}
+const context = {document: {createElement: tag => new Element(tag)}, latestPayment: () => null, safe: value => String(value ?? '')};
+vm.runInNewContext(source.slice(start, end), context);
+const cell = context.createCell('permissionDate', {name: 'Test Student', permissionRecordConflict: true});
+assert.match(cell.className, /permission-record-conflict/);
+assert.equal(cell.children[0].textContent, 'CHECK RECORD');
+assert.equal(cell.attributes.role, undefined, 'conflicted permission is not presented as editable');
+assert.equal(cell.onclick, undefined);
+assert.match(cell.title, /No permission date was selected/);
+console.log('permission conflict cell tests passed');
