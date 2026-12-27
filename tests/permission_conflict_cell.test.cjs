@@ -11,7 +11,7 @@ class Element {
   append(...items) { this.children.push(...items); }
   setAttribute(name, value) { this.attributes[name] = value; }
 }
-const context = {document: {createElement: tag => new Element(tag)}, latestPayment: () => null, safe: value => String(value ?? '')};
+const context = {document: {createElement: tag => new Element(tag)}, latestPayment: () => null, safe: value => String(value ?? ''), data: {financialDataUnavailable: false}};
 vm.runInNewContext(source.slice(start, end), context);
 const cell = context.createCell('permissionDate', {name: 'Test Student', permissionRecordConflict: true});
 assert.match(cell.className, /permission-record-conflict/);
@@ -23,4 +23,11 @@ const lastPaid = context.createCell('lastPaid', {name: 'Test Student', financial
 assert.equal(lastPaid.children.length, 0);
 assert.equal(lastPaid.textContent, 'CHECK PAYMENT');
 assert.match(lastPaid.title, /could not be safely assigned/);
+context.data.financialDataUnavailable = true;
+const unavailablePermission = context.createCell('permissionDate', {name: 'Test Student'});
+assert.equal(unavailablePermission.textContent, 'READ ONLY');
+assert.equal(unavailablePermission.onclick, undefined);
+const unavailablePaid = context.createCell('lastPaid', {name: 'Test Student', lastPaidUnavailable: true});
+assert.equal(unavailablePaid.textContent, 'CHECK PAYMENT');
+assert.match(unavailablePaid.title, /reconciliation is incomplete/);
 console.log('permission conflict cell tests passed');
