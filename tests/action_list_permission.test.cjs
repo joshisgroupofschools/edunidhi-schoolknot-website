@@ -31,12 +31,14 @@ const context = vm.createContext({
   bulkPermissionSlipKey: student => student.bulkKey || '',
   paidPermissionWorkEligible: student => Boolean(student.paidSlip),
   permissionNoPaymentWorkKey: student => student.noPaymentSlipKey || '',
+  noPaymentSincePermission: student => student.noPaymentSincePermission !== false,
+  studentTier: student => student.paidSlip ? 'PERMISSION_SLIP' : student.tier || 'STOP',
   currentYearPaymentWorkKey: student => student.paymentWorkKey || '',
   biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
 });
 vm.runInContext(`${latestPermission}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; this.latestRecordedPermissionDate=latestRecordedPermissionDate; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible; this.slipPending=permissionToIssueToday`, context);
 
-const overdue = {due: 1000, tolerance: 0, expiry: '2026-12-21', tier: 'STOP'};
+const overdue = {due: 1000, tolerance: 0, permissionDate: '2026-12-21', tier: 'STOP'};
 assert.equal(context.needsAction(overdue), true, 'expired permission with no slip workflow belongs to Action List');
 for(const date of ['2026-12-23','2026-12-28','2026-12-30','2026-12-31']){
   const permitted={...overdue,permissionDate:date};
@@ -66,7 +68,7 @@ const listContext = vm.createContext({
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
   noPaymentSincePermission: () => true,
-  studentTier: student => student.tier || 'STOP',
+  studentTier: student => student.paidSlip ? 'PERMISSION_SLIP' : student.tier || 'STOP',
   isInChargeLogin: () => true,
   currentAccessGroup: () => 'CBSE 1-10',
   studentMatchesAccessGroup: () => true,
@@ -76,10 +78,10 @@ const listContext = vm.createContext({
   currentYearPaymentWorkKey: student => student.paymentWorkKey || '',
   biometricCardToIssue: student => Number(student.due || 0) <= Number(student.tolerance || 0) && !student.issued,
   permissionToIssueToday: student => {
-    const key = student.bulkKey || student.noPaymentSlipKey || student.paymentWorkKey || '';
-    return Boolean((student.bulkKey && listContext?.validPermission?.(student)) || student.paidSlip || student.noPaymentSlipKey) && Boolean(key) && student.issuedSlipKey !== key;
+    const key = student.bulkKey || student.paymentWorkKey || '';
+    return Boolean((student.bulkKey && listContext?.validPermission?.(student)) || student.paidSlip) && Boolean(key) && student.issuedSlipKey !== key;
   },
-  cardToCollectBack: student => Number(student.due || 0) > Number(student.tolerance || 0),
+  cardToCollectBack: student => Number(student.due || 0) > Number(student.tolerance || 0) && student.cardStatus === 'ISSUED',
   slipExpiredToCollect: () => false,
   parentMessageToday: () => false,
   permissionGivenTodayToMessage: () => false,
@@ -103,10 +105,10 @@ assert.deepEqual(Array.from(listContext.workStudents('TODAY_ACTION_LIST',[...scr
 const staleAndNewerPermission={id:'newer-history-wins',due:42652,tolerance:1000,permissionDate:'2026-12-20',permissionDateUpdatedAt:'2026-12-20T10:00:00Z',permissionHistory:[{permissionDate:'2026-12-30',changedAt:'2026-12-22T11:00:00Z'}],tier:'STOP'};
 assert.equal(listContext.permissionActive(staleAndNewerPermission),true,'a newer permission history record is the effective current permission');
 assert.equal(listContext.matches(staleAndNewerPermission,'TODAY_ACTION_LIST'),false,'the newer valid permission wins over stale row state in the actual click filter');
-const slipKeyRow={id:'slip-key',permissionDate:'2026-12-30',due:42652,tolerance:1000,noPaymentSlipKey:'NO_PAYMENT|2026-12-30|2026-12-23'};
+const slipKeyRow={id:'slip-key',permissionDate:'2026-12-30',due:42652,tolerance:1000,permissionDateSource:'BULK',permissionDateUpdatedAt:'2026-12-23T10:00:00Z',bulkKey:'BULK_PERMISSION|2026-12-30|2026-12-23T10:00:00Z'};
 const slipQueue=listContext.workStudents('PERMISSION_TO_ISSUE_PAID',[slipKeyRow,expiredRow]);
 const actionQueue=listContext.workStudents('TODAY_ACTION_LIST',[slipKeyRow,expiredRow]);
-assert.deepEqual(Array.from(slipQueue,student=>student.id),['slip-key'],'clicking Slips to Issue returns exactly its pending physical-slip rows');
+assert.deepEqual(Array.from(slipQueue,student=>student.id),['slip-key'],'clicking Slips to Issue returns exactly its pending bulk-permission slip rows');
 assert.deepEqual(Array.from(actionQueue,student=>student.id),['expired'],'clicking Action List returns exactly its complementary students');
 assert.equal(slipQueue.filter(student=>actionQueue.includes(student)).length,0,'slip and Action List queues have zero overlap');
 const relevant=[...screenshotRows,expiredRow,slipKeyRow],collectBack=relevant.filter(listContext.cardPopulation),slips=relevant.filter(listContext.slipPopulation),actions=relevant.filter(listContext.needsAction);
@@ -117,18 +119,18 @@ const cbse = Array.from({length: 528}, (_, index) => ({due: index < 177 ? 0 : 20
 assert.equal(cbse.filter(context.biometricCardWorkEligible).length, 177, '177 of 528 students are currently card-eligible');
 assert.equal(cbse.filter(context.cardPopulation).length, 351, 'card collection population equals total strength minus currently card-eligible students');
 assert.equal(cbse.filter(context.cardPopulation).length, 528 - cbse.filter(context.biometricCardWorkEligible).length, 'collection formula reconciles');
-const fullCohort=Array.from({length:528},(_,index)=>({id:`student-${index}`,due:index<177?0:2000,tolerance:1000,permissionDate:index>=177&&index<377?'2026-12-30':'',paidSlip:index>=377&&index<427,paymentWorkKey:index>=377&&index<427?`PAY-${index}`:'',noPaymentSlipKey:index>=427&&index<457?`NO_PAYMENT|2026-12-30|${index}`:'',cardStatus:index%5===0?'COLLECTED':''}));
+const fullCohort=Array.from({length:528},(_,index)=>({id:`student-${index}`,due:index<177?0:2000,tolerance:1000,permissionDate:index>=177&&index<407?'2026-12-30':index>=457?'2026-12-20':'',permissionDateSource:index>=177&&index<407?'BULK':'',permissionDateUpdatedAt:index>=177&&index<407?'2026-12-23T10:00:00Z':'',bulkKey:index>=177&&index<407?`BULK_PERMISSION|2026-12-30|${index}`:'',paidSlip:index>=407&&index<457,paymentWorkKey:index>=407&&index<457?`PAY-${index}`:'',cardStatus:index>177&&index%10===1?'ISSUED':index%5===0?'COLLECTED':''}));
 const cardIssueQueue=fullCohort.filter(student=>listContext.matches(student,'BIOMETRIC_TO_ISSUE'));
 const cardReturnQueue=listContext.workStudents('COLLECT_BACK_CARD',fullCohort);
 const fullSlipPopulation=fullCohort.filter(listContext.slipPopulation);
 const fullActionQueue=listContext.workStudents('TODAY_ACTION_LIST',fullCohort);
 const fullSlipQueue=listContext.workStudents('PERMISSION_TO_ISSUE_PAID',fullCohort);
 assert.equal(cardIssueQueue.length,177,'Card to Issue click result matches its synthetic count');
-assert.equal(cardReturnQueue.length,351,'Cards to Collect Back click returns every student outside eligibility, including prior collected status rows');
-assert.equal(fullSlipPopulation.length,280,'valid permissions and slips form the 280-student protected/slip population');
+assert.equal(cardReturnQueue.length,fullCohort.filter(student=>student.due>student.tolerance&&student.cardStatus==='ISSUED').length,'Cards to Collect Back click returns only issued, uncollected cards still above tolerance');
+assert.equal(fullSlipPopulation.length,280,'valid permissions and paid-slip work form the 280-student protected/slip population');
 assert.equal(fullActionQueue.length,71,'Action List click returns exactly the 71-student complement');
-assert.equal(fullSlipQueue.length,80,'Slips to Issue click returns exactly the 80 pending keyed slips');
-assert.equal(fullSlipPopulation.length+fullActionQueue.length,cardReturnQueue.length,'slip population plus Action List equals the full collect-back population');
+assert.equal(fullSlipQueue.length,280,'Slips to Issue click returns the 230 bulk slips plus 50 keyed payment slips');
+assert.equal(fullSlipPopulation.length+fullActionQueue.length,351,'slip population plus Action List partitions all overdue students');
 assert.equal(fullSlipQueue.filter(student=>fullActionQueue.includes(student)).length,0,'slip task and Action List clicks have no overlapping students');
 
 console.log('Action-list permission and payment exclusions passed.');
