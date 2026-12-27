@@ -6,7 +6,7 @@ const {gzipSync} = require('node:zlib');
 const source = fs.readFileSync('app.js','utf8');
 const start=source.indexOf('async function fetchDashboardData('),end=source.indexOf('\nfunction applyWorkflowChangesToDashboard(',start);
 assert.ok(start>=0&&end>start,'production dashboard loader is present');
-const definition=source.slice(start,end);
+const definition=source.match(/function dashboardWorkflowBase\([^\n]*/)[0]+'\n'+source.slice(start,end);
 const packed=dashboard=>gzipSync(Buffer.from(JSON.stringify(dashboard))).toString('base64');
 async function harness({data=null,force=false,version={revision:'snapshot:g1',workflowRevision:0}}={}){
   const calls=[];const dashboard={groups:{'SSC 1-5':[{admission:'A-1'}]},dashboardRevision:'snapshot:g1',workflowRevision:0};

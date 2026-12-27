@@ -33,7 +33,7 @@ assert.ok(dashboardLoader.includes('data=result.data||{}'), 'a stale verified ro
 assert.doesNotMatch(dashboardLoader, /loadLoginPaymentInsights\s*\(/, 'dashboard success paths must not call the missing, undefined payment-insights loader and fall into stale-data recovery');
 assert.ok(!dashboardLoader.includes("callApi('rebuildDashboard')"), 'login must not start a full Sheet rebuild for a stale dashboard');
 assert.ok(dashboardLoader.includes('startLoginPaymentDelta()'), 'the incremental payment check must continue after rendering saved data');
-assert.match(source, /function requireFreshStudentData\(\)\{if\(data&&!data\.dashboardStale\)return true;if\(data\?\.dashboardStale\)status\('Student list is updating'/, 'staff cannot optimistically save action changes against a stale roster');
+assert.match(source, /function requireFreshStudentData\(\{strict=false\}=\{\}\)\{if\(data&&\(!data\.dashboardStale\|\|\(!strict&&data\.workflowWritable===true&&!data\.financialDataUnavailable\)\)\)return true;/, 'a stale roster accepts saves only when the server confirms it, and never balance-dependent card changes');
 assert.match(source, /event\.key==='Tab'&&dialog\)[\s\S]*?first\.focus\(\)[\s\S]*?last\.focus\(\)|event\.key==='Tab'&&dialog\)[\s\S]*?last\.focus\(\)[\s\S]*?first\.focus\(\)/, 'keyboard focus stays inside open dialogs');
 assert.match(source, /function lastVerifiedDataTimestamp\(dashboard=data\)[\s\S]*?return !dashboard\.dashboardStale[\s\S]*?dashboard\.lastPaymentCheck/, 'the last-updated time advances after a verified payment refresh, but stays on the last full update while stale');
 const timestampSource = source.match(/function lastVerifiedDataTimestamp\(dashboard=data\)\{[^\n]+\}/)?.[0];
