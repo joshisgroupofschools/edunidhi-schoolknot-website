@@ -20,9 +20,10 @@ assert.deepEqual(Array.from(rosterContext.allStudents(),student=>`${student.grou
 
 const currentPaymentKey=source.match(/function currentYearPaymentWorkKey\(student\)\{[^\n]+/)[0];
 const paidSlip=source.match(/function paidPermissionWorkEligible\(student\)\{[^\n]+/)[0];
+const slipKey=source.match(/function permissionSlipKey\(student\)\{[^\n]+/)[0];
 const slipPending=source.match(/function permissionToIssueToday\(student\)\{[^\n]+/)[0];
-const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',cardToCollectBackEligible:s=>s.due>s.tolerance,permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
-vm.runInContext(`${currentPaymentKey};${paidSlip};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
+const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',cardToCollectBackEligible:s=>s.due>s.tolerance,permissionSlipPopulationEligible:s=>s.due>s.tolerance,effectivePermissionDate:()=>'2026-12-30',toIsoDate:v=>String(v||''),permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
+vm.runInContext(`${currentPaymentKey};${paidSlip};${slipKey};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
 const pendingPartial={due:900,tolerance:100,totalPaid:25,partialPaymentEventKey:'R-NEW|HASH',permissionWorkIssuedPaymentKey:'OLD-KEY'};
 assert.equal(partialContext.paidSlip(pendingPartial),true,'a genuine positive partial receipt qualifies even outside the old seven-day window');
 assert.equal(partialContext.pending(pendingPartial),true,'a partial payment resets an old issued slip key into the pending queue');
@@ -40,7 +41,7 @@ const toleranceContext=vm.createContext({document:{getElementById:id=>elements[i
 vm.runInContext(`${toleranceSource}; updateToleranceButton()`,toleranceContext);
 assert.equal(elements.toleranceButton.textContent,'TOLERANCE','All Groups does not present one group tolerance as universal');
 
-assert.match(source,/workFilter==='TODAY_ACTION_LIST'&&actionLabel/,'SEND or STOP is rendered before the permission date in the action list');
+assert.match(source,/workFilter==='TODAY_ACTION_LIST'\)\{const decision=decided/,'SEND or STOP is rendered before the permission date in the action list');
 
 const pendingRange=source.match(/function pendingMonthRange\(student\)\{[^\n]+/)[0];
 const rangeContext=vm.createContext({MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'],UNSCHEDULED_MONTH:'UNSCHEDULED',pastDueMonthAmounts:student=>student.months});

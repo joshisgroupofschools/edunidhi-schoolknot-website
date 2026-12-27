@@ -19,7 +19,8 @@ assert.ok(cardPredicate, 'card collection predicate exists');
 const slipEligible = source.match(/function permissionSlipEligible\(student\)\{[^\n]+\}/)?.[0];
 const slipPopulation = source.match(/function permissionSlipPopulationEligible\(student\)\{[^\n]+\}/)?.[0];
 const slipPending = source.match(/function permissionToIssueToday\(student\)\{[^\n]+\}/)?.[0];
-assert.ok(slipEligible&&slipPopulation&&slipPending, 'slip work and population predicates exist independently of Action List');
+const slipKey = source.match(/function permissionSlipKey\(student\)\{[^\n]+\}/)?.[0];
+assert.ok(slipKey&&slipEligible&&slipPopulation&&slipPending, 'slip work and population predicates exist independently of Action List');
 
 const context = vm.createContext({
   safe: value => String(value ?? ''),
@@ -35,8 +36,9 @@ const context = vm.createContext({
   studentTier: student => student.paidSlip ? 'PERMISSION_SLIP' : student.tier || 'STOP',
   currentYearPaymentWorkKey: student => student.paymentWorkKey || '',
   biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
+  parseDate: value => value ? new Date(value) : null, indiaDateKey: value => String(value || '').slice(0, 10),
 });
-vm.runInContext(`${latestPermission}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; this.latestRecordedPermissionDate=latestRecordedPermissionDate; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible; this.slipPending=permissionToIssueToday`, context);
+vm.runInContext(`${latestPermission}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipKey}; ${slipPending}; this.latestRecordedPermissionDate=latestRecordedPermissionDate; this.needsAction=inchargeActionNeeded; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible; this.slipPending=permissionToIssueToday`, context);
 
 const overdue = {due: 1000, tolerance: 0, permissionDate: '2026-12-21', tier: 'STOP'};
 assert.equal(context.needsAction(overdue), true, 'expired permission with no slip workflow belongs to Action List');
@@ -76,6 +78,8 @@ const listContext = vm.createContext({
   paidPermissionWorkEligible: student => Boolean(student.paidSlip),
   permissionNoPaymentWorkKey: student => student.noPaymentSlipKey || '',
   currentYearPaymentWorkKey: student => student.paymentWorkKey || '',
+  indiaDateKey: value => String(value || '').slice(0, 10),
+  biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
   biometricCardToIssue: student => Number(student.due || 0) <= Number(student.tolerance || 0) && !student.issued,
   permissionToIssueToday: student => {
     const key = student.bulkKey || student.paymentWorkKey || '';
@@ -88,12 +92,12 @@ const listContext = vm.createContext({
   specialGroupWorkCategory: () => false,
   todayWorkCategory: () => '',
 });
-vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualLatestPermission}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipPending}; ${actualWorkQueueEligible}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
+vm.runInContext(`${actualParseDate}; ${actualToIsoDate}; ${actualLatestPermission}; ${actualEffectiveDate}; ${validPermission}; ${activePermission}; ${predicate}; ${cardPredicate}; ${slipEligible}; ${slipPopulation}; ${slipKey}; ${slipPending}; ${actualWorkQueueEligible}; ${actualMatchTodayWork}; ${actualWorkStudents}; this.validPermission=hasValidCurrentPermission; this.permissionActive=permissionIsActive; this.needsAction=inchargeActionNeeded; this.matches=matchesTodayWork; this.workStudents=inchargeWorkStudents; this.cardPopulation=cardToCollectBackEligible; this.slipPopulation=permissionSlipPopulationEligible`, listContext);
 const screenshotRows = ['2026-12-30','2026-12-28','2026-12-31','2026-12-23'].map((permissionDate,index)=>({id:`permitted-${index}`,permissionDate,due:42652,tolerance:1000,tier:'STOP'}));
 const expiredRow = {id:'expired',permissionDate:'2026-12-22',due:42652,tolerance:1000,tier:'STOP'};
 for(const row of screenshotRows){
   assert.equal(listContext.matches(row,'TODAY_ACTION_LIST'), false, `${row.permissionDate} shown as Permission Till must not enter the 23-Dec Action List`);
-  assert.equal(listContext.matches(row,'PERMISSION_TO_ISSUE_PAID'), false, 'a date-only protected state without an issue key is not counted as a pending physical slip');
+  assert.equal(listContext.matches(row,'PERMISSION_TO_ISSUE_PAID'), true, 'everyone with a running permission date is in Slips to Issue');
 }
 for(const permissionDate of ['30 Dec 2026','28 Dec 2026','31 Dec 2026','2026-12-30']){
   const visiblePermissionRow={id:`visible-${permissionDate}`,permissionDate,due:42652,tolerance:1000,tier:'STOP'};
@@ -126,7 +130,7 @@ const fullSlipPopulation=fullCohort.filter(listContext.slipPopulation);
 const fullActionQueue=listContext.workStudents('TODAY_ACTION_LIST',fullCohort);
 const fullSlipQueue=listContext.workStudents('PERMISSION_TO_ISSUE_PAID',fullCohort);
 assert.equal(cardIssueQueue.length,177,'Card to Issue click result matches its synthetic count');
-assert.equal(cardReturnQueue.length,fullCohort.filter(student=>student.due>student.tolerance&&student.cardStatus==='ISSUED').length,'Cards to Collect Back click returns only issued, uncollected cards still above tolerance');
+assert.equal(cardReturnQueue.length,351,'Cards to Collect Back click returns everyone who owes fees');
 assert.equal(fullSlipPopulation.length,280,'valid permissions and paid-slip work form the 280-student protected/slip population');
 assert.equal(fullActionQueue.length,71,'Action List click returns exactly the 71-student complement');
 assert.equal(fullSlipQueue.length,280,'Slips to Issue click returns the 230 bulk slips plus 50 keyed payment slips');

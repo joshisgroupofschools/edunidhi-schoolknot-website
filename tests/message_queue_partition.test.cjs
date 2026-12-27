@@ -9,7 +9,7 @@ const today = source.match(/function parentMessageToday\(student\)\{[^\n]+\}/)?.
 const sent = source.match(/function parentMessageSentToday\(student\)\{[^\n]+\}/)?.[0];
 const queue = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const count = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
-const task = source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
+const task = source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
 const context = vm.createContext({parentMessageTask: student => student.task});
@@ -31,12 +31,13 @@ assert.deepEqual(JSON.parse(JSON.stringify(context.target(3, remaining.length, c
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,7,11))), {target:18,completed:11,pending:7,sent:11,reconciled:true});
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,6,12))), {target:18,completed:12,pending:6,sent:12,reconciled:true}, 'marking one message sent updates both sides of the card count');
 assert.match(source, /Messages sent today \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
-assert.ok(source.includes('inchargeGivenCount:`${messageTarget.pending} remaining`'), 'the card count says how many remain');
-assert.ok(source.includes('inchargeGivenShare:`${messageSent} sent today · ${messageTarget.target} due today'), 'the card separately shows how many were sent and the due-today total');
+assert.ok(source.includes('inchargeGivenCount:count(messageTarget.pending)'), 'the card shows how many messages are left');
+assert.ok(source.includes('inchargeGivenShare:`${count(messageSent)} sent today`'), 'the card separately shows how many were sent');
 assert.match(html, /data-work-card="PARENT_MESSAGES_TODAY"/, 'the parent-message card opens the remaining queue');
 
 let currentDay = '2026-12-23';
 const taskContext = vm.createContext({
+  pastDueTotal: () => 100, studentToleranceFor: () => 0, oneDayPermissionActive: () => false, paymentReceivedInWorkWindow: () => false,
   toIsoDate: value => value instanceof Date ? `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}` : String(value || ''),
   indiaToday: () => new Date(`${currentDay}T12:00:00`),
   permissionGivenToday: student => student.given === true && student.givenDay === currentDay, permissionGivenTodayMessageKey: student => student.givenKey || '',
@@ -45,12 +46,10 @@ const taskContext = vm.createContext({
   indiaDateKey: value => value ? (value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10)) : '',
 });
 vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
-const oldSentWithoutTimestamp = taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23'});
-assert.equal(oldSentWithoutTimestamp.sent, true, 'a saved message key still records that a message was sent');
-assert.equal(oldSentWithoutTimestamp.due, false, 'without a saved send time, an old sent message is not falsely counted as sent today');
+assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23'}), null, 'a message sent before today is not asked for again');
 assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23'}).due, true, 'an unsent message remains in today’s actionable queue');
 assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-23T09:00:00Z'}).due, true, 'a message sent today appears in the completed-today view');
-assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-22T09:00:00Z'}).due, false, 'a message sent before today does not appear in today’s sent view');
+assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-22T09:00:00Z'}), null, 'a message sent before today does not appear in today’s sent view');
 
 const reconstructed = Array.from({length:18}, (_, index) => ({
   given:true, givenDay:currentDay, givenKey:`GIVEN|${currentDay}|${index}`, permissionGivenTodayMessageKey:index < 11 ? `GIVEN|${currentDay}|${index}` : '',
@@ -67,14 +66,28 @@ assert.deepEqual(countToday(), {remaining:6,sent:12}, 'reloaded client state ret
 currentDay = '2026-12-24';
 assert.deepEqual(countToday(), {remaining:0,sent:0}, 'yesterday’s sends are not counted in today’s message totals');
 
-const expiredTask = taskContext.task({action:true,expiry:'2026-12-22'});
+const expiredTask = taskContext.task({action:true,expiry:'2026-12-23'});
 assert.equal(expiredTask.category,'PERMISSION_EXPIRED');
 assert.equal(expiredTask.due,true);
+assert.equal(taskContext.task({expiry:'2026-12-22'}), null, 'only a permission that ended yesterday is messaged');
 const collisionTask = taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-24|collision',action:true,expiry:'2026-12-22',tomorrowKey:'EXPIRY|2026-12-25'});
 assert.equal(collisionTask.category,'PERMISSION_GIVEN_TODAY', 'a permission issued today takes priority over expired and tomorrow-expiry reminders');
 assert.equal(collisionTask.workType,'GIVEN_MESSAGE', 'a student receives one deterministic message category');
-const tomorrowTask = taskContext.task({tomorrowKey:'EXPIRY|2026-12-25',expiringTomorrowMessageKey:'EXPIRY|2026-12-25',expiringTomorrowMessageSentAt:'2026-12-23T10:00:00+05:30'});
-assert.equal(tomorrowTask.due,false, 'a message sent yesterday for tomorrow’s expiry does not count in today’s remaining or sent total');
-assert.deepEqual(JSON.parse(JSON.stringify(taskContext.task({tomorrowKey:'EXPIRY|2026-12-25'}))), {category:'PERMISSION_EXPIRING_TOMORROW',workType:'MESSAGE',key:'EXPIRY|2026-12-25',sent:false,due:true,messageType:'PERMISSION_EXPIRY'});
+assert.equal(taskContext.task({expiry:'2026-12-25',expiringTomorrowMessageKey:'2026-12-25',expiringTomorrowMessageSentAt:'2026-12-23T10:00:00+05:30'}), null, 'a message already sent before today is not asked for again');
+const tomorrowTask = taskContext.task({expiry:'2026-12-25'});
+assert.equal(tomorrowTask.category,'PERMISSION_EXPIRING_TOMORROW');
+assert.equal(tomorrowTask.workType,'MESSAGE');
+assert.equal(tomorrowTask.key,'2026-12-25');
 
+// One message per parent, in the agreed order.
+Object.assign(taskContext,{oneDayPermissionActive:s=>Boolean(s.oneDay),paymentReceivedInWorkWindow:s=>Boolean(s.paid),pastDueTotal:s=>s.due??100});
+const all={oneDay:true,oneDayPermissionAuthorization:{eventKey:'ONE|1'},paid:true,work7DayPaymentKey:'R1|1|5',given:true,givenDay:currentDay,givenKey:'GIVEN|x',expiry:'2026-12-25'};
+assert.equal(taskContext.task(all).messageType,'ONE_DAY_COMMITMENT','one day permission comes first');
+assert.equal(taskContext.task({...all,oneDay:false}).category,'PARTIAL_PAYMENT_RECEIVED','then a payment in the last 7 days');
+assert.equal(taskContext.task({...all,oneDay:false,paid:false}).category,'PERMISSION_GIVEN_TODAY','then permission given today');
+assert.equal(taskContext.task({oneDay:true,oneDayPermissionAuthorization:{eventKey:'ONE|1'},expiry:'2026-12-25'}).messageType,'ONE_DAY_COMMITMENT','ending tomorrow is not counted under one day permission');
+assert.equal(taskContext.task({...all,due:0}),null,'nothing left to pay: no message');
+const paidSent={paid:true,work7DayPaymentKey:'R1|1|5',partialPaymentMessageKey:'R1|1|5',expiry:'2026-12-25'};
+assert.equal(taskContext.task({...paidSent,partialPaymentMessageSentAt:`${currentDay}T10:00:00+05:30`}).sent,true,'one message per parent per day');
+assert.equal(taskContext.task({...paidSent,partialPaymentMessageSentAt:'2026-12-22T10:00:00+05:30'}).category,'PERMISSION_EXPIRING_TOMORROW','a later day can bring the next reason');
 console.log('Parent-message remaining/sent queue partition checks passed.');

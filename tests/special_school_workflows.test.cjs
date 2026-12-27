@@ -14,10 +14,10 @@ const context = vm.createContext({
   String,
   pastDueTotal: student => Number(student.due || 0),
   permissionIsActive: student => Boolean(student.activePermission),
-  biometricCardToIssue: () => true,
-  permissionToIssueToday: () => true,
+  biometricCardWorkEligible: () => true,
+  permissionSlipPopulationEligible: () => true,
   inchargeActionNeeded: () => false,
-  cardToCollectBack: () => false,
+  cardToCollectBackEligible: () => false,
   slipExpiredToCollect: () => false,
   parentMessageToday: () => false,
   parentMessageSentToday: () => false,
@@ -59,6 +59,6 @@ for (selectedWork of ['SPECIAL_NO_DUE', 'SPECIAL_WITH_PERMISSION', 'SPECIAL_NO_P
 }
 messageTask = {...messageTask, due: false};
 assert.equal(messageContext.selectedType({group: 'EUROKIDS'}), '', 'an old sent event is not presented as actionable in a special-school queue');
-assert.match(source, /selectedWork==='PARENT_MESSAGES_TODAY'[\s\S]*selectedWork\.startsWith\('SPECIAL_'\)/, 'special-school action rows use the event-specific message controls');
-assert.match(source, /selectedWork==='TODAY_ACTION_LIST'\|\|selectedWork\.startsWith\('SPECIAL_'\)\)\&\&messageTask/, 'special-school message text follows its saved permission or payment event');
+assert.match(source, /'PARENT_MESSAGES_SENT_TODAY'\]\.includes\(selectedWork\)\|\|selectedWork\.startsWith\('SPECIAL_'\)/, 'special-school action rows use the event-specific message controls');
+assert.match(source, /selectedWork\.startsWith\('PARENT_MESSAGES'\)\|\|selectedWork\.startsWith\('SPECIAL_'\)\)&&messageTask/, 'special-school message text follows its saved permission or payment event');
 console.log('SSC KG, EuroKids, Sri Gayatri, and Kakatiya local workflow-routing fixtures passed.');
