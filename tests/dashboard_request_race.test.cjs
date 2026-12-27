@@ -52,6 +52,8 @@ vm.runInContext(snapshotDefinition+'\n'+definition+'\nthis.fetch=fetchDashboardD
   assert.equal(deltaResult.stale,true,'a request invalidated during its workflow delta returns stale');
   assert.equal(student.manualActionState,'STOP','a delayed older permission/action delta cannot overwrite newer local state');
   assert.equal(context.dashboardSnapshotChanged({dashboardStale:true}),true,'a stale server response invalidates another device’s apparently fresh local dashboard');
+  context.data.dashboardStale=true;context.data.financialDataUnavailable=true;
+  assert.equal(context.dashboardSnapshotChanged({dashboardStale:false,financialDataUnavailable:false}),true,'a recovered server also invalidates devices that were showing stale read-only data');
 
   console.log('Dashboard generation guards rejected obsolete version and workflow responses before shared-state mutation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
