@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-27-permission-conflict-recovery';
+const APP_BUILD='2026-12-27-unscoped-receipt-recovery';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -751,9 +751,11 @@ function renderData({deferCounts=false}={}){
   applyAccessVisibility();
   const notice=document.getElementById('notice'),unmappedStudents=data.groups?.Unmapped||[],unmapped=unmappedStudents.length;
   const demoOnly=unmapped===1&&safe(unmappedStudents[0].className).trim().toUpperCase()==='DEMO';
-  const permissionConflicts=Number(data.permissionWorkflowConflictCount||0);
-  notice.textContent=permissionConflicts?`${permissionConflicts} student${permissionConflicts===1?' has':'s have'} duplicate saved permission records. No date was selected for those students; ask management to resolve the duplicate rows.`:demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in a school group.':unmapped?`${unmapped} SchoolKnot records could not be matched to a school group. They remain visible in All Groups and under Unmapped.`:'';
-  notice.hidden=!unmapped&&!permissionConflicts;
+  const permissionConflicts=Number(data.permissionWorkflowConflictCount||0),unscopedReceipts=Number(data.unscopedReceiptCount||0),warningParts=[];
+  if(permissionConflicts)warningParts.push(`${permissionConflicts} student${permissionConflicts===1?' has':'s have'} duplicate saved permission records. No date was selected for those students; ask management to resolve the duplicate rows.`);
+  if(unscopedReceipts)warningParts.push(`${unscopedReceipts} receipt${unscopedReceipts===1?'':'s'} could not be safely matched to one group-scoped student. Affected Last Paid cells show CHECK PAYMENT.`);
+  notice.textContent=warningParts.join(' ' )||(demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in a school group.':unmapped?`${unmapped} SchoolKnot records could not be matched to a school group. They remain visible in All Groups and under Unmapped.`:'');
+  notice.hidden=!unmapped&&!permissionConflicts&&!unscopedReceipts;
   if(isInChargeLogin()&&!filtersApplied){document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value=currentAccessGroup()==='SSC 1-5 + SSC 6-10 + CBSE 1-10'?'ALL':'BIOMETRIC_TO_ISSUE';filtersApplied=true;rowLimit=100;}
   if(deferCounts){try{renderPermissionActions();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] initial work-card render failed`,error);}}renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('toleranceButton').disabled=currentAccessGroup()!=='All Groups';
   startBackgroundRefreshMonitor();
@@ -1026,6 +1028,7 @@ function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}=
 function createCell(key,student){
   const td=document.createElement('td'),last=latestPayment(student);td.dataset.key=key;
   if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=`${safe(student.name)} — ${safe(student.className)||'Class not listed'}`;meta.className='student-meta';const shownAdmission=String(student.displayAdmission||student.admission||'');meta.textContent='Admission No. '+safe(/^KTS::/i.test(shownAdmission)?(student.rollNo||'Not listed'):shownAdmission);dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>month+': '+money(amounts[month]));if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push('UNDATED: '+money(amounts[UNSCHEDULED_MONTH]));dues.textContent='Dues: '+(parts.length?parts.join(' · '):'None');td.append(name,meta);if(document.getElementById('permissionFilter').value!=='BIOMETRIC_TO_ISSUE')td.append(dues);}
+  else if(key==='lastPaid'&&student.financialRecordConflict){td.className='last-paid financial-record-conflict';td.textContent='CHECK PAYMENT';td.title='A receipt could not be safely assigned to one group-scoped student identity. No receipt was added to this student total.';}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=lastPaidLabel(last);td.append(amount,date);td.title=last.feeMonth?'Latest recorded payment; the month shown is the latest fee month covered by this receipt.':'Latest recorded payment; no fee month is available for this receipt.';}else{td.textContent='No receipt';td.title='No payment receipt was found for this student.';}}
    else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Past-due fees through the selected date. Late fees are not included.';}
    else if(key==='permissionDate'&&student.permissionRecordConflict){td.className='permission-cell permission-record-conflict';const value=document.createElement('span');value.className='permission-date-text';value.textContent='CHECK RECORD';td.title='Duplicate saved permission records exist. No permission date was selected. Ask management to resolve the duplicate rows before changing this date.';td.setAttribute('aria-label',`Permission record conflict for ${safe(student.name)}. No date selected.`);td.append(value);}
