@@ -104,6 +104,15 @@ const concepts = [
 assert.equal(concepts.length,25,'the fact rotation has 25 named concepts, not 25 group-name variations');
 const missingConcepts = concepts.filter(pattern=>!facts.some(fact=>pattern.test(fact)));
 assert.deepEqual(missingConcepts, [], 'each of the 25 distinct fact concepts is present with the synthetic verified data');
+const insightGroupsStart=source.indexOf('function feeInsightGroups(){');
+const insightGroupsEnd=source.indexOf('\nfunction paymentInsightFacts(){',insightGroupsStart);
+const fallbackInsightContext=vm.createContext({
+  data:{financialDataUnavailable:true,groups:{'SSC 1-5':[{dueTillDate:250,components:[]}] }},
+  inchargeGroupProgress:[{group:'SSC 1-5',progressVersion:5,students:1754,current:584}],
+  currentAccessGroups:()=>null,feeClearanceEligible:()=>false,safe:value=>String(value??''),
+});
+vm.runInNewContext(source.slice(insightGroupsStart,insightGroupsEnd)+'\nthis.result=feeInsightGroups()',fallbackInsightContext);
+assert.equal(fallbackInsightContext.result[0].students,1,'recovery insight uses the current committed roster instead of stale cached group totals');
 const motivationSource=source.match(/function inchargeMotivationFacts\(\)\{[^\n]+\}/)?.[0];
 assert.ok(motivationSource,'the in-charge quick insights are available');
 const motivationContext=vm.createContext({

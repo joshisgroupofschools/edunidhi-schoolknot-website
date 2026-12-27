@@ -8,6 +8,10 @@ const start = source.indexOf('async function fetchDashboardData(');
 const end = source.indexOf('\nfunction applyWorkflowChangesToDashboard(', start);
 assert.ok(start >= 0 && end > start, 'production dashboard loader exists');
 const definition = source.slice(start, end);
+const snapshotStart = source.indexOf('function dashboardSnapshotChanged(');
+const snapshotEnd = source.indexOf('\nasync function reconcileDashboardWorkflowChanges(', snapshotStart);
+assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart, 'production snapshot-state comparator exists');
+const snapshotDefinition = source.slice(snapshotStart, snapshotEnd);
 
 let resolveVersion,resolveChanges;
 let workflowCalls = 0;
@@ -20,13 +24,13 @@ const context = vm.createContext({
     if(method==='workflowChanges'){workflowCalls++;return new Promise(resolve=>{resolveChanges=resolve;});}
     throw Error(`Unexpected request: ${method}`);
   },
-  dashboardSnapshotChanged:()=>false,
+  currentAccessGroup:()=> 'All Groups',
   applyWorkflowChangesToDashboard(target,changes){for(const change of changes){const row=Object.values(target.groups).flat().find(item=>item.admission===change.admission);if(row)row.manualActionState=change.state;}},
   dashboardMatchesAccessGroup:()=>true,
   reconcileDashboardWorkflowChanges:async()=>1,
   console:{warn(){}},
 });
-vm.runInContext(definition+'\nthis.fetch=fetchDashboardData',context);
+vm.runInContext(snapshotDefinition+'\n'+definition+'\nthis.fetch=fetchDashboardData',context);
 
 (async()=>{
   const obsoleteRequest=context.fetch({generation:1});
@@ -47,6 +51,7 @@ vm.runInContext(definition+'\nthis.fetch=fetchDashboardData',context);
   const deltaResult=await oldDeltaRequest;
   assert.equal(deltaResult.stale,true,'a request invalidated during its workflow delta returns stale');
   assert.equal(student.manualActionState,'STOP','a delayed older permission/action delta cannot overwrite newer local state');
+  assert.equal(context.dashboardSnapshotChanged({dashboardStale:true}),true,'a stale server response invalidates another device’s apparently fresh local dashboard');
 
   console.log('Dashboard generation guards rejected obsolete version and workflow responses before shared-state mutation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
