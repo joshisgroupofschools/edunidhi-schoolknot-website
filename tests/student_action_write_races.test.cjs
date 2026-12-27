@@ -19,7 +19,7 @@ const context=vm.createContext({
   queueStudentCacheWrite(){},queueWorkSummaryRefresh(){},isInChargeLogin:()=>false,loginPaymentDeltaWarning:false,
   permissionSlipKey:student=>student.paymentKey||'PAYMENT_KEY',bulkPermissionSlipKey:()=>'',currentYearPaymentWorkKey:student=>student.paymentKey||'PAYMENT_KEY',permissionExpiringTomorrowWorkKey:student=>student.expiryKey||'',permissionGivenTodayMessageKey:student=>student.givenKey||'',effectivePermissionDate:student=>student.expiry||'',
 });
-vm.runInContext(`${fn('nextStudentWriteEpoch')}\n${fn('isCurrentStudentWriteEpoch')}\n${fn('saveManualActionState')}\n${fn('saveWorkActionWithRetry')}\n${fn('savePermissionDate')}\n${fn('saveCardCollected')}\n${fn('savePermissionWorkIssued')}\nthis.saveManual=saveManualActionState;this.savePermission=savePermissionDate;this.saveCollected=saveCardCollected;this.saveWork=savePermissionWorkIssued`,context);
+vm.runInContext(`${fn('advanceWorkflowRevision')}\n${fn('nextStudentWriteEpoch')}\n${fn('isCurrentStudentWriteEpoch')}\n${fn('saveManualActionState')}\n${fn('saveWorkActionWithRetry')}\n${fn('savePermissionDate')}\n${fn('saveCardCollected')}\n${fn('savePermissionWorkIssued')}\nthis.saveManual=saveManualActionState;this.savePermission=savePermissionDate;this.saveCollected=saveCardCollected;this.saveWork=savePermissionWorkIssued`,context);
 const student={admission:'1001',name:'Test Student',manualActionState:'STOP'};
 const b1={disabled:false},b2={disabled:false};
 context.saveManual(student,'SEND',b1);
@@ -31,7 +31,7 @@ pending[0].resolve({ok:true,data:{state:'SEND',updatedAt:'older',workflowRevisio
 await Promise.resolve();await Promise.resolve();await Promise.resolve();
 assert.equal(student.manualActionState,'STOP','late earlier response cannot overwrite the newest local action');
 assert.equal(student.manualActionUpdatedAt,'newer');
-assert.equal(context.data.workflowRevision,3,'late response cannot roll revision backward');
+assert.equal(context.data.workflowRevision,1,'a save that skips over unseen work leaves the page asking for that work');
 assert.equal(context.data.dashboardRevision,'newer-revision');
 
 const clearStudent={admission:'1002',name:'Clear Action',manualActionState:'SEND',manualActionUpdatedAt:'old'},clearButton={disabled:false},clearStart=pending.length;
