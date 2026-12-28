@@ -22,7 +22,7 @@ const slipPending = source.match(/function permissionToIssueToday\(student\)\{[^
 const slipKey = source.match(/function permissionSlipKey\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(slipKey&&slipEligible&&slipPopulation&&slipPending, 'slip work and population predicates exist independently of Action List');
 
-const context = vm.createContext({
+const context = vm.createContext({smallDue:()=>false,
   safe: value => String(value ?? ''),
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
@@ -63,7 +63,7 @@ const actualWorkQueueEligible = source.match(/function workQueueEligible\(studen
 const actualMatchTodayWork = source.match(/function matchesTodayWork\(student,selected\)\{[^\n]+\}/)?.[0];
 const actualWorkStudents = source.match(/function inchargeWorkStudents\(category,source=allStudents\(\)\)\{[^\n]+\}/)?.[0];
 assert.ok(actualParseDate&&actualToIsoDate&&actualLatestPermission&&actualEffectiveDate&&actualWorkQueueEligible&&actualMatchTodayWork&&actualWorkStudents, 'the displayed action-list filter functions exist');
-const listContext = vm.createContext({
+const listContext = vm.createContext({smallDue:()=>false,
   safe: value => String(value ?? ''),
   indiaToday: () => new Date('2026-12-23T12:00:00+05:30'),
   automaticPermissionDueDate: () => '',

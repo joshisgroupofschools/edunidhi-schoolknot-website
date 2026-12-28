@@ -1,0 +1,48 @@
+'use strict';
+// Permission record, list sharing, login table, sorting and the Update button.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
+const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.indexOf('\nfunction ',start+10);assert.ok(start>=0&&end>start,`${name} exists`);return source.slice(start,end);};
+const plain=value=>JSON.parse(JSON.stringify(value));
+{ // What happened after each permission is judged from the payments.
+  const context=vm.createContext({Number,Date,toIsoDate:value=>String(value||'').slice(0,10),indiaToday:()=>'2026-12-28',indiaDateKey:value=>String(value).slice(0,10),money:value=>`₹${value}`,ledgerDate:value=>value.slice(8)+'/'+value.slice(5,7)});
+  vm.runInContext(fn('permissionOutcome'),context);const outcome=(event,payments)=>{const result=context.permissionOutcome({changedAt:'2026-12-05T05:00:00Z',permissionDate:'2026-12-20',due:5000,...event},payments);return [result.text,result.tone];};
+  assert.deepEqual(outcome({},[{day:'2026-12-10',amount:5000}]),['Paid ₹5000 by 20/12','good']);
+  assert.deepEqual(outcome({},[{day:'2026-12-10',amount:1000}]),['Paid only ₹1000 by 20/12','part']);
+  assert.deepEqual(outcome({due:null},[{day:'2026-12-05',amount:1000}]),['Paid ₹1000 on the same day','good']);
+  assert.deepEqual(outcome({},[{day:'2026-12-01',amount:900},{day:'2026-12-24',amount:700}]),['Not paid by the date. Paid ₹700 late, on 24/12','bad'],'an earlier payment is not credited to this permission');
+  assert.deepEqual(outcome({},[]),['Not paid','bad']);assert.equal(outcome({permissionDate:'2026-12-28'},[])[1],'plain','today is still running');
+  assert.deepEqual(outcome({removedAt:'2026-12-06T05:00:00Z'},[]),['Removed on 2026-12-06T05:00:00Z'.replace('2026-12-06T05:00:00Z','06T05:00:00Z/12'),'plain']);
+  assert.match(source,/missing=fresh\?'Saving…':'Not recorded'/,'unknown old details are never guessed');
+  assert.match(html,/@media print\{[\s\S]*?body\.print-ledger>\*:not\(#ledgerModal\)\{display:none!important\}/,'only the student record is printed');
+}
+{ // Sharing: those left, or everyone with the finished ones ticked.
+  const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||''});
+  vm.runInContext(`${source.match(/const SHARE_TITLES=[^\n]+/)[0]}\n${fn('workListText')}`,context);
+  const list=[{name:'A',className:'1 X',done:true},{name:'B',className:'1 X'}];
+  assert.equal(context.workListText('COLLECT_BACK_CARD',list,1),'*CARDS TO COLLECT BACK*\n2 students · 1 left (✅ = done)\n\n*1 X:*\nA ✅, B');
+  assert.equal(context.workListText('BIOMETRIC_TO_ISSUE',[list[1]],1),'*CARDS TO ISSUE*\n1 students left\n\n*1 X:*\nB'.replace('1 students','1 student'));
+  assert.match(html,/id="shareLeftButton"[\s\S]*?Only those left[\s\S]*?id="shareFullButton"[\s\S]*?Full list/);
+}
+{ // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
+  const context=vm.createContext({Number,String,sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
+  vm.runInContext(`${fn('sortableValue')}\n${fn('sortStudentList')}`,context);
+  const order=()=>context.sortStudentList(['','STOP','ONE_DAY','SEND','STOP'].map(choice=>({choice}))).map(item=>item.choice);
+  assert.deepEqual(plain(order()),['SEND','STOP','STOP','ONE_DAY','']);context.sortState.descending=false;assert.deepEqual(plain(order()),['','ONE_DAY','STOP','STOP','SEND']);
+}
+{ // One table with every login time.
+  const node=(tag,className='',text='')=>({tag,text,kids:[],append(...items){this.kids.push(...items);}}),flat=item=>item.text+item.kids.map(flat).join(' ');
+  const context=vm.createContext({Set,Date,String,Number,Array,analyticsNode:node,isInChargeLogin:()=>false,currentAccessGroup:()=>'All Groups',ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10'],indiaTodayKey:()=>'2026-12-28',safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),toIsoDate:date=>date.toISOString().slice(0,10),shortDayMonth:day=>day.slice(8),listInWords:items=>items.join(' and ')});
+  vm.runInContext(fn('loginAuditTable').replace(/\nasync function[\s\S]*/,''),context);
+  const [head,body]=context.loginAuditTable([{date:'2026-12-28',time:'18:05',group:'SSC 1-5'},{date:'2026-12-28',time:'00:07',group:'SSC 1-5'},{date:'2026-12-27',time:'12:00',group:'SSC 1-5 + SSC 6-10 + CBSE 1-10'}]).kids;
+  assert.deepEqual(plain(head.kids[0].kids.map(flat)),['Date','Management','SSC 1-5','CBSE 1-10','SSC 1-5 and SSC 6-10 and CBSE 1-10'],'the combined login has its own column');
+  assert.equal(body.kids.length,7);assert.deepEqual(plain(body.kids[0].kids.map(flat)),['Today28','–','12:07 am 6:05 pm','–','–'].map((value,index)=>index?value.replace(/^/,''):value));assert.equal(flat(body.kids[1].kids[4]),'12:00 pm');
+}
+{ // Update: the wait starts now, not at login, and can be repeated.
+  let delay=0,timeout;const calls=[];const context=vm.createContext({Date,pollTimer:null,loginPaymentDeltaInFlight:true,loginPaymentDeltaStarted:true,loginPaymentDeltaTimer:null,loginPaymentDeltaWarning:'',loginStatsPaymentCheckDone:false,loginStatsStartedAt:Date.now()-9e6,clearTimeout(){},clearInterval(){},setTimeout:(callback,ms)=>{timeout=callback;delay=ms;return 1;},setInterval:()=>5,pollStatus(){},restorePaymentRefreshButton:()=>calls.push('button'),finishUpdatePopup:title=>calls.push(title),showLoginPaymentDeltaWarning(){},finishLoginStatsPreviewIfReady(){}});
+  vm.runInContext(fn('beginPolling'),context);context.beginPolling();assert.ok(delay>=180000,'an update pressed long after login is still waited for');
+  timeout();assert.deepEqual([context.loginPaymentDeltaStarted,context.pollTimer,calls.join()],[false,null,'button,Still checking'],'Update works again after a slow check');
+  assert.match(fn('startUpdate'),/if\(loginPaymentDeltaInFlight\|\|pollTimer\)return;/,'pressing Update during a check shows its progress');
+  assert.match(html,/id="inchargeUpdateButton" type="button" onclick="dismissUpdatePopup\(\)"/);
+}
+console.log('Permission record, sharing, login table, sorting and Update checks passed.');

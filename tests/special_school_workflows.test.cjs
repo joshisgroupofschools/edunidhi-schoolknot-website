@@ -10,7 +10,7 @@ const extract = name => {
   assert.ok(start >= 0 && end > start, `${name} exists`);
   return source.slice(start, end);
 };
-const context = vm.createContext({
+const context = vm.createContext({oneDayPermissionActive:student=>student?.oneDay===true,
   String,
   pastDueTotal: student => Number(student.due || 0),
   permissionIsActive: student => Boolean(student.activePermission),
@@ -49,7 +49,7 @@ assert.equal(context.eligible(kakatiyaStudent, 'BIOMETRIC_TO_ISSUE'), true, 'Kak
 assert.equal(context.eligible(kakatiyaStudent, 'SPECIAL_NO_PERMISSION'), false, 'a stale special-school filter cannot leak Kakatiya rows into the no-card queue');
 let selectedWork = 'SPECIAL_WITH_PERMISSION';
 let messageTask = {due: true, workType: 'GIVEN_MESSAGE', key: 'GIVEN|2026-12-25|synthetic'};
-const messageContext = vm.createContext({
+const messageContext = vm.createContext({oneDayPermissionActive:student=>student?.oneDay===true,
   document: {getElementById: () => ({value: selectedWork})},
   parentMessageTask: () => messageTask,
 });
@@ -60,5 +60,5 @@ for (selectedWork of ['SPECIAL_NO_DUE', 'SPECIAL_WITH_PERMISSION', 'SPECIAL_NO_P
 messageTask = {...messageTask, due: false};
 assert.equal(messageContext.selectedType({group: 'EUROKIDS'}), '', 'an old sent event is not presented as actionable in a special-school queue');
 assert.match(source, /'PARENT_MESSAGES_SENT_TODAY'\]\.includes\(selectedWork\)\|\|selectedWork\.startsWith\('SPECIAL_'\)/, 'special-school action rows use the event-specific message controls');
-assert.match(source, /selectedWork\.startsWith\('PARENT_MESSAGES'\)\|\|selectedWork\.startsWith\('SPECIAL_'\)\)&&messageTask/, 'special-school message text follows its saved permission or payment event');
+assert.match(source, /const task=parentMessageTask\(student\),requested=/, 'special-school message text follows its saved permission or payment event');
 console.log('SSC KG, EuroKids, Sri Gayatri, and Kakatiya local workflow-routing fixtures passed.');

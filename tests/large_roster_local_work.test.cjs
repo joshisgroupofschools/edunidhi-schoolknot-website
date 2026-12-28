@@ -92,37 +92,25 @@ assert.equal(unbatchedDashboard.groups['CBSE 1-10'][0].permissionDate,'2026-12-3
 const resetStudent=roster[0];resetStudent.cardStatus='ISSUED';patchContext.apply(dashboard,[{type:'actionState',admission:resetStudent.admission,state:'STOP',cardStatus:''}]);
 assert.equal(resetStudent.cardStatus,'','a current explicit empty card state clears stale issued state');
 
-const rosterFactsStart=source.indexOf('function feeRosterFacts('),rosterFactsEnd=source.indexOf('\nfunction ',rosterFactsStart+10);
-const operationalStart=source.indexOf('function feeOperationalFacts('),operationalEnd=source.indexOf('\nfunction ',operationalStart+10);
-const insightStart=source.indexOf('function feeInsightItems('),insightEnd=source.indexOf('\nfunction ',insightStart+10);
-assert.ok(rosterFactsStart>=0&&rosterFactsEnd>rosterFactsStart&&operationalStart>=0&&operationalEnd>operationalStart&&insightStart>=0&&insightEnd>insightStart,'fact generation helpers exist');
-const insightContext=vm.createContext({
-  INDIA_DATE_KEY_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
-  INDIA_PAYMENT_WEEKDAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long'}),
-  INDIA_PAYMENT_DAY_FORMATTER:new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric'}),
-  MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
-  isInChargeLogin:()=>false,currentAccessGroup:()=> 'All Groups',document:{getElementById:()=>({value:'All'})},
-  allStudents:()=>roster,pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate||0}),studentComponents:()=>[],latestPayment:()=>null,parseDate:value=>value?new Date(value):null,
-  currentWorkCounts:{cardPending:10,collectCardPending:20,slipPending:5,actionCount:3,messagesPending:2,messagesSent:7,sendCount:1,stopCount:2},
-  feeInsightGroups:()=>[],feeGroupPerformanceFacts:()=>['Group fact'],paymentInsightFacts:()=>['Payment fact'],
+const factsStart=source.indexOf('const factBoards=new Map();'),factsEnd=source.indexOf('\n// The last facts are kept on the device',factsStart),insightStart=source.indexOf('function feeInsightItems('),insightEnd=source.indexOf('\nfunction ',insightStart+10);
+assert.ok(factsStart>=0&&factsEnd>factsStart&&insightStart>=0&&insightEnd>insightStart,'fact generation helpers exist');
+const insightContext=vm.createContext({loginFactsSavedAt:0,factBars:new Map(),inchargeGroupProgress:null,safe:value=>String(value??''),
+  data:{groups:{}},isInChargeLogin:()=>false,currentAccessGroup:()=>'All Groups',currentAccessGroups:()=>null,factCohort:()=>null,paymentWeekFacts:()=>[],saveFacts(){},savedFacts:()=>[],
+  indiaToday:()=>new Date(),toIsoDate:value=>value instanceof Date?value.toISOString().slice(0,10):'',feeClearanceEligible:student=>!(student.dueTillDate>0),pastDueTotal:student=>Number(student.dueTillDate||0),
+  allStudents:()=>roster,pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate||0}),latestPayment:()=>null,
 });
-vm.runInContext(`${source.slice(rosterFactsStart,rosterFactsEnd)}\n${source.slice(operationalStart,operationalEnd)}\n${source.slice(insightStart,insightEnd)}\nthis.facts=feeInsightItems`,insightContext);
+vm.runInContext(`${source.slice(factsStart,factsEnd)}\n${source.slice(insightStart,insightEnd)}\nthis.facts=feeInsightItems`,insightContext);
 const factStart=performance.now();const facts=insightContext.facts();const factMs=performance.now()-factStart;
 assert.ok(facts.length>0,'fact generation reads data for the full synthetic roster');
 
-const reminderStart=source.indexOf('function reminderText('),reminderEnd=source.indexOf('\nfunction normalizedIndianMobile(',reminderStart);
-assert.ok(reminderStart>=0&&reminderEnd>reminderStart,'parent reminder generator exists');
+const messageBlock=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start,`${from} exists`);return source.slice(start,end);};
 const messageContext=vm.createContext({
-  safe:value=>String(value??''),money:value=>`₹${Number(value||0).toLocaleString('en-IN')}`,pendingMonthRange:()=> 'December',
-  document:{getElementById:()=>({value:'ALL'})},pastDueTotal:student=>student.dueTillDate||0,parseDate:value=>value?new Date(`${value}T12:00:00`):null,
-  effectivePermissionDate:student=>student.expiry||'',parentMessageTask:()=>null,studentTier:()=> 'STOP',permissionNoPaymentToIssue:()=>false,
-  permissionToIssueToday:()=>false,permissionExpiredYesterday:()=>false,permissionRecords:()=>[],formatPermissionDisplayDate:value=>String(value),
-  expiredPermissions:()=>false,permissionGivenToday:()=>false,permissionExpiresTomorrow:()=>false,indiaToday:()=>new Date(2026,11,23,12),
-  toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||''),
-  permissionIsActive:()=>true,
+  safe:value=>String(value??''),money:value=>`₹${Number(value||0).toLocaleString('en-IN')}`,classLabel:value=>String(value||''),MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
+  pastDueTotal:student=>student.dueTillDate||0,studentToleranceFor:()=>0,studentDueStatus:()=>'DUE',pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate}),latestPayment:()=>null,automaticPermissionDueDate:()=>'',automaticPermissionDateCache:new WeakMap(),
+  temporaryAuthorizationActive:()=>false,parentMessageTask:()=>null,indiaToday:()=>new Date(2026,11,23,12),indiaDateKey:value=>String(value||'').slice(0,10),
 });
-vm.runInContext(`${source.slice(reminderStart,reminderEnd)}\nthis.message=reminderText`,messageContext);
-const messageStudents=roster.map(student=>({...student,expiry:'2026-12-30',dueTillDate:2500}));
+vm.runInContext([...['parseDate','toIsoDate','oneDayPermissionActive','latestRecordedPermissionDate'].map(name=>source.match(new RegExp(`function ${name}\\([^\\n]+`))[0]),messageBlock('function smallDue(','function permissionIsActive('),messageBlock('function permissionEvents(','function normalizedIndianMobile('),'this.message=reminderText'].join('\n'),messageContext);
+const messageStudents=roster.map(student=>({...student,permissionDate:'2026-12-30',permissionDateUpdatedAt:'2026-12-22T06:00:00.000Z',permissionDateSource:'INDIVIDUAL',dueTillDate:2500}));
 const messageStart=performance.now();const messages=messageStudents.map(student=>messageContext.message(student));const messageMs=performance.now()-messageStart;
 assert.equal(messages.length,1800,'message generation handles the entire synthetic roster');
 assert.ok(messages.every(message=>message.includes('30/12/2026')&&!message.includes('undefined')),'generated messages keep valid permission dates');

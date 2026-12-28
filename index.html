@@ -90,22 +90,9 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 .ledger-table .ledger-money{font-weight:800;color:#007d56}
 .ledger-table td:nth-child(4){color:#657b94}
 .ledger-warning-row td{background:#fff8e8;color:#805200!important;text-align:left!important;white-space:normal!important;font-size:12px}
-.ledger-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
-.ledger-stat{display:flex;flex-direction:column;gap:5px;padding:15px 16px;background:#fff;border:1px solid #dbe4ee;border-radius:9px;min-width:0}
-.ledger-stat>span{font-size:12px;font-weight:700;color:#657b94}
-.ledger-stat>strong{font-size:18px;color:#14243c;overflow-wrap:anywhere}
-.ledger-stat>small{font-size:11px;line-height:1.4;color:#657b94}
-.permission-history{margin-top:12px;background:#fff;border:1px solid #dbe4ee;border-radius:9px;overflow:hidden}
-.permission-history h3{margin:0;padding:12px 15px;background:#eff4f9;color:#304966;font-size:14px}
-.permission-history-table{width:100%;border-collapse:collapse}
-.permission-history-table{min-width:0;table-layout:fixed}
-.permission-history-table th:nth-child(1),.permission-history-table td:nth-child(1),.permission-history-table th:nth-child(2),.permission-history-table td:nth-child(2){width:50%;white-space:normal;overflow-wrap:anywhere}
-.permission-history-table th,.permission-history-table td{padding:9px 14px;text-align:left;border-top:1px solid #e6edf4;color:#263e59;font-size:13px}
-.permission-history-table th{color:#657b94;font-size:12px}
 .login-audit-button{background:#fff;border-color:#d5dfeb;color:#334966;font-weight:700;white-space:nowrap}
 .login-audit-dialog{width:min(620px,100%)}.login-audit-body{padding:14px 18px 20px}.audit-note{margin:0 0 12px;padding:10px 12px;border:1px solid #dbe7f2;border-radius:8px;background:#f5f9fc;color:#526b86;font-size:12px}.audit-table{min-width:0;table-layout:fixed;border:1px solid #dbe4ee;border-radius:8px;overflow:hidden}.audit-table th,.audit-table td{padding:10px 12px;font-size:13px;white-space:normal;overflow-wrap:anywhere}.audit-table th{background:#eff4f9}.audit-table th:first-child,.audit-table td:first-child{width:58%}.audit-loading,.audit-error{padding:12px;color:var(--muted)}.audit-error{color:#b90032}
 #paymentAnalyticsModal{padding:0;align-items:stretch;justify-content:stretch}.analytics-dialog{width:100vw;height:100dvh;max-height:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden}.analytics-dialog .dialog-head{position:sticky;top:0;flex:none}.analytics-body{flex:1;min-height:0;padding:16px;overflow:auto}.analytics-error{color:#b90032}.analytics-refresh-status{margin:0 0 10px;padding:9px 11px;border:1px solid #b8dece;border-radius:8px;background:#effaf5;color:#176b4c;font-size:12px;line-height:1.4}.analytics-refresh-status.is-warning{border-color:#f2d17a;background:#fff9e8;color:#805600}.ledger-loading-summary{padding:16px;border:1px solid #dbe4ee;border-radius:10px;background:#f7fafc}.ledger-loading-summary>strong{font-size:16px;color:#14243c}.ledger-loading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.ledger-loading-grid>div{display:flex;flex-direction:column;gap:5px;padding:12px;border-radius:8px;background:#fff}.ledger-loading-grid span{color:#657b94;font-size:11px;font-weight:700}.ledger-loading-grid b{color:#14243c;font-size:15px}.ledger-loading-summary p{margin:12px 0 0;color:#62778f;font-size:12px;line-height:1.4}
-.ledger-stat.ledger-footnote{border-left:4px solid #e59a00}
 .wa-btn{color:#fff!important;background:#08a85b!important;border-color:#08a85b!important;box-shadow:0 2px 5px #00875b22}
 .actions button.wa-btn{width:36px;height:36px;min-height:36px;border-radius:6px}
 .wa-btn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -619,26 +606,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-freshness-retry{margin-left:auto;min-height:30px;padding:4px 10px;border:1px solid currentColor;border-radius:7px;background:#fff;color:inherit;font-weight:750}
     @media(max-width:540px){.incharge-freshness-retry{min-height:32px}}
     .stale-actions-notice{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid #e8aab2;border-radius:7px;background:#fff0f1;color:#8c1d2c;font-weight:700;font-size:12px}
-    .incharge-update-overlay{position:fixed;inset:0;z-index:20000;background:#10223866;backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px}
-    .incharge-update-overlay[hidden]{display:none!important}
-    .incharge-update-overlay.login-stats-preview{background:#10223820;backdrop-filter:blur(1px);pointer-events:none;padding:12px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card{pointer-events:auto;width:min(440px,100%);padding:16px;border-radius:15px;box-shadow:0 10px 32px #10223830}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card h2{font-size:17px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card>.incharge-update-message{font-size:12px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-stats-title{margin:10px 0 6px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-stat{min-height:58px;padding:8px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-stat strong{font-size:15px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-stat em{font-size:9px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-progress{height:5px}
-    .incharge-update-overlay.login-stats-preview .incharge-update-timer{font-size:11px}
-    .incharge-facts-skip{display:block;margin:10px auto 0;padding:8px 12px;border:1px solid #c8d6e4;border-radius:8px;background:#fff;color:#304966;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
-    .incharge-update-card{width:min(560px,100%);padding:24px 28px;border-radius:20px;background:#fff;box-shadow:0 18px 60px #10223845;text-align:left}
-    .incharge-update-card h2,.incharge-update-card>.incharge-update-message{text-align:center}.incharge-update-card h2{margin:0 0 6px;font-size:21px}.incharge-update-card p{margin:7px 0;color:#607894}.incharge-update-card>.incharge-update-message{font-size:15px}
-    .incharge-update-spinner{width:34px;height:34px;margin:0 auto 12px;border:4px solid #dcebe4;border-top-color:#009b68;border-radius:50%;animation:incharge-spin .8s linear infinite}
-    .incharge-update-stats-title{margin:12px 0 7px;color:#07875f;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.incharge-update-stats{display:block}.incharge-update-stat{min-width:0;min-height:74px;padding:15px 16px;border:1px solid #cfe6da;border-radius:12px;background:#effaf5;display:flex;align-items:center}.incharge-update-stat strong{display:block;color:#126348;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.incharge-update-progress{height:6px;margin-top:12px;overflow:hidden;border-radius:99px;background:#edf1f6}.incharge-update-progress i{display:block;width:34%;height:100%;border-radius:inherit;background:#00a36b;animation:incharge-progress 1.8s ease-in-out infinite alternate}.incharge-update-timer{margin-top:8px;text-align:center;color:#607894;font-size:12px;font-weight:700}
-    @keyframes incharge-spin{to{transform:rotate(360deg)}}
-    @keyframes incharge-progress{from{transform:translateX(-45%)}to{transform:translateX(245%)}}
-    @media(max-width:540px){.incharge-update-card{padding:18px 16px;border-radius:17px}.incharge-update-card h2{font-size:19px}.incharge-update-stats{gap:8px}.incharge-update-stat{min-height:72px;padding:10px}.incharge-update-stat small{font-size:10px;margin-bottom:6px}.incharge-update-stat strong{font-size:17px}.incharge-update-stats-note{font-size:10px!important}}
     body.incharge-mode .brand,body.incharge-mode .title,body.incharge-mode .year,body.incharge-mode #statusPill,body.incharge-mode #headerMenuToggle{display:none!important}
     body.incharge-mode #headerMenu{display:none!important}
     body.incharge-mode header .top{justify-content:flex-end;gap:7px}
@@ -663,16 +630,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   <style id="final-login-layout">
     #monthBanner{display:none!important}
     .management-group-select{display:none;min-width:0;width:100%;height:38px;min-height:38px;padding:0 10px;border:1px solid #d5dfeb;border-radius:8px;background:#f4f7fb;color:#14243c;font:700 11px/1.2 'Plus Jakarta Sans',Arial,sans-serif}
-    .incharge-update-overlay{background:rgba(16,34,56,.10);backdrop-filter:blur(1px);pointer-events:none;padding:12px}
-    .incharge-update-overlay .incharge-update-card{pointer-events:none;width:min(440px,100%);padding:16px;border-radius:15px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 32px #10223830}
-    .incharge-update-overlay .incharge-update-card h2{font-size:17px}
-    .incharge-update-overlay .incharge-update-card>.incharge-update-message{font-size:12px}
-    .incharge-update-overlay .incharge-update-stats-title{margin:10px 0 6px}
-    .incharge-update-overlay .incharge-update-stat{min-height:58px;padding:8px}
-    .incharge-update-overlay .incharge-update-stat strong{font-size:15px}
-    .incharge-update-overlay .incharge-update-stat em{font-size:9px}
-    .incharge-update-overlay .incharge-update-progress{height:5px}
-    .incharge-update-overlay .incharge-update-timer{font-size:11px}
     @media(max-width:760px){}
   </style>
   <style id="incharge-mobile-and-card-state">
@@ -682,13 +639,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </style>
   <style id="translucent-insight-and-share">
     .work-share svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .incharge-update-overlay,.incharge-update-overlay.login-stats-preview{background:rgba(16,34,56,.14);backdrop-filter:blur(3px)}
-    .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.96);box-shadow:0 14px 42px #10223838}
-    .incharge-update-overlay .incharge-update-stat,.incharge-update-overlay.login-stats-preview .incharge-update-stat{background:rgba(239,250,245,.98);border-color:rgba(207,230,218,.95)}
-    .incharge-update-overlay.login-stats-preview .incharge-update-card{padding:15px 16px}
-    .fee-insight-card{display:block!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;max-height:none;overflow:hidden}.fee-insight-card>strong{font-size:14px!important}.fee-insight-table{width:100%;max-width:100%;min-width:0!important;box-sizing:border-box;table-layout:fixed;margin-top:8px;border-collapse:collapse;font-size:11px;line-height:1.25}.fee-insight-table th:first-child,.fee-insight-table td:first-child{width:38%}.fee-insight-table th:not(:first-child),.fee-insight-table td:not(:first-child){width:31%}.fee-insight-table th,.fee-insight-table td{padding:5px 4px;text-align:left;border-bottom:1px solid #d7e9df;white-space:normal;overflow-wrap:anywhere}.fee-insight-table th{color:#49665b;font-weight:800}.fee-insight-table td:not(:first-child),.fee-insight-table th:not(:first-child){text-align:right}.fee-insight-fact{margin:8px 0 0!important;color:#126348!important;font-size:12px;line-height:1.35}.fee-insight-card small{display:block;margin-top:7px;color:#607894;font-size:10px}
-    @media(max-width:540px){.fee-insight-card>strong{font-size:12px!important}.fee-insight-table{font-size:10px}.fee-insight-table th,.fee-insight-table td{padding:4px 3px}.fee-insight-fact{font-size:10px}}
-    .incharge-update-overlay.login-stats-preview .incharge-update-stat{min-height:52px;padding:10px 12px}
     .incharge-work-card .work-share{width:30px;height:30px;min-height:30px;border-radius:8px}
     .work-share svg{width:18px;height:18px}
   </style>
@@ -701,12 +651,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(max-width:760px){
       body.incharge-mode #toolbar #inchargeSelectedBalance,body.management-mode #toolbar #inchargeSelectedBalance{grid-column:1/-1;width:100%;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center}
     }
-    .audit-group-filter{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:#405a76;font-weight:700}
-    .audit-group-filter select{min-width:180px;max-width:100%;height:40px;padding:0 10px;border:1px solid #cbd9e8;border-radius:8px;background:#fff;color:#172b46;font:inherit}
-    .audit-group-list{display:grid;gap:9px}
-    .audit-group{padding:12px;border:1px solid #d7e2ee;border-radius:9px;background:#f5f8fb}
-    .audit-group strong{color:#087b59}
-    .audit-login-times{margin:6px 0 0;line-height:1.6;overflow-wrap:anywhere}
     @media(max-width:760px){.audit-group-filter{align-items:stretch;flex-direction:column;gap:5px}.audit-group-filter select{width:100%}}
   </style>
   <style id="compact-work-cards-and-audit-table">
@@ -715,11 +659,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .incharge-work-card strong{font-size:12px;line-height:1.25}
     .incharge-work-card span{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
     .incharge-work-card small{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
-    .audit-login-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
-    .audit-login-table th,.audit-login-table td{padding:10px 12px;border-bottom:1px solid #dce5ef;text-align:left;vertical-align:top}
-    .audit-login-table thead th{background:#eef4f9;color:#405a76}
-    .audit-login-table tbody th{width:110px;color:#087b59;white-space:nowrap}
-    .audit-login-table tbody td{line-height:1.5;overflow-wrap:anywhere}
     .slip-collection-actions,.slip-issue-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;white-space:normal}
     .permission-review-btn{border-color:#e0a12d!important;background:#fff6df!important;color:#805400!important}
     .slip-collection-actions button,.slip-issue-actions button{width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;padding:3px 1px!important}
@@ -883,7 +822,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_PERMISSION" onclick="selectTodayWork('SPECIAL_NO_PERMISSION')" role="button" tabindex="0"><strong>NO PERMISSION</strong><span id="specialNoPermissionCount">Loading...</span><small>students with fees due</small></div>
     </div>
     <div class="work-strip">
-    <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><button type="button" onclick="nextTodayWorkInsight()">Next</button></details>
+    <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><div class="fact-buttons"><button class="incharge-analytics" type="button" onclick="openPaymentAnalytics()">Payment analytics</button><button type="button" onclick="nextTodayWorkInsight()">Next</button></div></details>
     <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
     </div>
   </section>
@@ -903,14 +842,16 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   </table></div></section>
   <div class="load-more-wrap"><button id="loadMoreStudents" type="button" onclick="loadMoreStudents()" hidden></button></div>
 </main>
-  <div id="inchargeUpdateOverlay" class="incharge-update-overlay" hidden role="status" aria-live="polite"><section class="incharge-update-card"><div class="incharge-update-spinner" aria-hidden="true"></div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage" class="incharge-update-message">Your student list will open as soon as it is ready.</p><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="incharge-update-stats" aria-live="off"></div><div class="incharge-update-progress" aria-hidden="true"><i></i></div><div id="inchargeUpdateTimer" class="incharge-update-timer">Still checking...</div><button class="incharge-facts-skip" type="button" onclick="skipLoginFacts()">Skip facts</button></section></div>
+  <div id="inchargeUpdateOverlay" class="fact-popup" hidden role="status" aria-live="polite"><section class="fact-popup-card"><div class="fact-popup-head"><i class="fact-popup-spinner" aria-hidden="true"></i><div><h2 id="inchargeUpdateTitle">Checking latest payments</h2><p id="inchargeUpdateMessage">Your student list will open as soon as it is ready.</p></div><span id="inchargeUpdateTimer" aria-live="off"></span></div><p class="incharge-update-stats-title">Did you know?</p><div id="inchargeUpdateStats" class="fact-popup-facts" aria-live="off"></div><button id="inchargeUpdateButton" type="button" onclick="dismissUpdatePopup()">Skip</button></section></div>
   <iframe id="authFrame" name="edunidhiAuthFrame" title="Secure sign-in" hidden></iframe>
   <form id="pinForm" action="https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec" method="post" target="edunidhiAuthFrame" hidden>
     <input type="hidden" name="action" value="login"><input id="loginPin" type="hidden" name="pin" value=""><input id="loginChallenge" type="hidden" name="challenge" value="">
   </form>
   <div id="ledgerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" onclick="if(event.target===this)closeLedger()">
-    <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>
+    <section class="dialog"><div class="dialog-head"><div><div id="ledgerTitle" class="dialog-title">Payment ledger</div><div id="ledgerSub" class="dialog-sub"></div></div><button class="print-button" type="button" onclick="printLedger()">Print</button><button class="close" onclick="closeLedger()" aria-label="Close ledger">&times;</button></div><div id="ledgerList" class="ledger-list"></div></section>
   </div>
+  <div id="shareListModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shareListTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog share-dialog"><div class="dialog-head"><div id="shareListTitle" class="dialog-title">Share</div><button class="close" type="button" onclick="document.getElementById('shareListModal').hidden=true" aria-label="Close share options">&times;</button></div><div class="share-choices"><button id="shareLeftButton" type="button"><strong>Only those left</strong><span></span></button><button id="shareFullButton" type="button"><strong>Full list</strong><span></span></button></div></section></div>
+  <div id="shareCopiedModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shareCopiedTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog share-dialog"><div class="dialog-head"><div><div id="shareCopiedTitle" class="dialog-title">List copied</div><div class="dialog-sub">This list is long. Open WhatsApp, choose the chat and paste it.</div></div><button class="close" type="button" onclick="document.getElementById('shareCopiedModal').hidden=true" aria-label="Close">&times;</button></div><div class="share-choices"><button type="button" onclick="document.getElementById('shareCopiedModal').hidden=true;window.open('https://web.whatsapp.com/','_blank','noopener')"><strong>Open WhatsApp</strong><span>then press Ctrl + V</span></button></div></section></div>
   <div id="permissionActionModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="permissionActionHeading" onclick="if(event.target===this)closePermissionActions()">
     <section class="dialog permission-action-dialog"><div class="dialog-head"><div><div id="permissionActionHeading" class="dialog-title">Permission / action</div><div id="permissionActionTitle" class="dialog-sub"></div></div><button class="close" type="button" onclick="closePermissionActions()" aria-label="Close permission options">&times;</button></div><div class="ledger-list"><label for="permissionActionDate">Permission valid till</label><input id="permissionActionDate" type="date" class="permission-action-date"><div class="permission-action-buttons"><button id="savePermissionDateButton" type="button" onclick="savePermissionActionDate()">Save date</button><button id="permissionStopButton" type="button" class="permission-move-button" onclick="saveManualActionState(permissionActionStudent,'STOP',this)">STOP</button><button id="permissionSendButton" type="button" class="permission-move-button" onclick="saveManualActionState(permissionActionStudent,'SEND',this)">SEND</button></div></div></section>
   </div>
@@ -931,10 +872,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </section>
   </div>
   <div id="loginAuditModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="loginAuditTitle" onclick="if(event.target===this)closeLoginAudit()">
-    <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Recent successful sign-ins, newest first.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
+    <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Login times of the last 7 days.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
   </div>
   <div id="paymentAnalyticsModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="paymentAnalyticsTitle" onclick="if(event.target===this)closePaymentAnalytics()">
-    <section class="dialog analytics-dialog"><div class="dialog-head"><div><div id="paymentAnalyticsTitle" class="dialog-title">Payment analytics</div><div class="dialog-sub">How and when parents pay fees this year</div></div><button class="close" type="button" onclick="closePaymentAnalytics()" aria-label="Close payment analytics">&times;</button></div><div id="paymentAnalyticsBody" class="analytics-body"></div></section>
+    <section class="dialog analytics-dialog"><div class="dialog-head"><div><div id="paymentAnalyticsTitle" class="dialog-title">Payment analytics</div><div class="dialog-sub">Groups, classes and months side by side</div></div><button class="close" type="button" onclick="closePaymentAnalytics()" aria-label="Close payment analytics">&times;</button></div><div id="paymentAnalyticsBody" class="analytics-body"></div></section>
   </div>
   <div id="filterModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="filterTitle" onclick="if(event.target===this)closeFilters(false)"><section class="dialog filter-dialog"><div class="dialog-head"><div><div id="filterTitle" class="dialog-title">Choose filters</div><div class="dialog-sub">Filter by fee status, month, payment activity or today’s work.</div></div><button class="close" type="button" onclick="closeFilters(false)" aria-label="Close filters">&times;</button></div><div class="filter-form"><label id="groupFilterField" hidden>GROUPS<select id="groupFilterVisible"></select></label><label>FEE STATUS<select id="feeStatusVisible"></select></label><label>MONTH<select id="monthFilterVisible"></select></label><label>PAID<select id="paidFilterVisible"></select></label><label>TODAY'S WORK<select id="permissionFilterVisible"></select></label><div class="filter-form-actions"><button type="button" onclick="resetFilterDraft()">Reset</button><button type="button" class="primary-button" onclick="applyFilters()" disabled>No changes</button></div></div></section></div>
   <div id="howToModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howToTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog"><div class="dialog-head"><div><div id="howToTitle" class="dialog-title">How to use Edunidhi</div><div class="dialog-sub">SchoolKnot remains the official financial record.</div></div><button class="close" type="button" onclick="document.getElementById('howToModal').hidden=true" aria-label="Close help">&times;</button></div><div class="ledger-list"><p><b>1. Filters</b> Choose a group, fee status, month, payment period, or permission expiry, then press Apply.</p><p><b>2. Update now</b> Fetches SchoolKnot again and saves verified figures.</p><p><b>3. Tolerance</b> Sets the allowed past-due amount, percentage of payable fees, or percentage of one selected month for card eligibility.</p><p><b>4. Login audit</b> Shows successful sign-ins and the access group used.</p><p><b>5. Payment analytics</b> Summarises verified receipts by calendar date, month, weekday and payment method. A receipt is a transaction, not necessarily a unique parent.</p><p>Each student row has a payment ledger, WhatsApp and SMS message drafts, and separate call buttons for father and mother. Click the Permission Till cell to set the date or move an eligible student from STOP to SEND. Check message drafts before sending.</p></div></section></div>
@@ -953,9 +894,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </section>
   </div>
   <style id="responsive-loading-performance">
-    .incharge-update-overlay,.incharge-update-overlay.login-stats-preview{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-    .incharge-update-overlay .incharge-update-card,.incharge-update-overlay.login-stats-preview .incharge-update-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
-    @media(prefers-reduced-motion:reduce){.incharge-update-spinner,.incharge-update-progress i{animation-duration:1.5s!important}}
   </style>
   <style id="simple-work-lists">
     html body .incharge-work-card>span{font-size:26px!important;line-height:1.1!important;font-weight:900}
@@ -980,9 +918,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @keyframes fact-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes fact-bar{from{width:0}}@keyframes fact-time{from{transform:scaleX(0)}}
     .fact-number{font-weight:900;font-size:1.35em;color:#009b68;font-variant-numeric:tabular-nums}
     .fact-bars{display:grid;gap:6px;margin-top:8px}.fact-bar{display:grid;grid-template-columns:minmax(86px,auto) 1fr;align-items:center;gap:8px}.fact-bar small{margin:0!important;font-size:11px!important;font-weight:700;color:#4d6480}.fact-bar i{display:block;height:10px;width:var(--share);border-radius:6px;background:#9fb4c9;animation:fact-bar .9s ease-out}.fact-bar:last-child i{background:#009b68}
-    .fee-insight-card{position:relative;animation:fact-in .45s ease-out}.fee-insight-card:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:#009b68;transform-origin:left;opacity:.55}.fee-insight-card:after{animation:fact-time 5s linear}
     #todayWorkInsight{position:relative}#todayWorkInsight>button{position:absolute;right:0;top:-6px;min-height:30px;padding:3px 12px}#todayWorkInsightText{min-height:86px;font-size:14px;font-weight:650}#todayWorkInsightText.fact-in{animation:fact-in .45s ease-out}#todayWorkInsightText .fact-bars{max-width:520px}@media(max-width:760px){#todayWorkInsightText{min-height:108px}}.fee-insight-card{min-height:138px!important}
-    @media(prefers-reduced-motion:reduce){.fee-insight-card,.fee-insight-card:after,.fact-bar i,#todayWorkInsightText.fact-in{animation:none}}
     .message-breakup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:6px}
     html body .incharge-work-grid .incharge-work-card .message-breakup>span{font-size:12px;font-weight:600;line-height:1.3;color:#33506f}.message-breakup b{color:#142c4c;font-size:14px;font-weight:800}
     .stop-btn{border-color:#e3a1a8!important;background:#fff1f2!important;color:#a51d33!important}.send-btn{border-color:#8fbbe6!important;background:#eef6ff!important;color:#0b4f8f!important}
@@ -1083,26 +1019,10 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-chips{display:flex;flex-wrap:wrap;gap:6px}
     html body .an-chip{width:auto;height:34px;min-height:34px;padding:0 13px;border:1px solid #d5dfe9;border-radius:17px;background:#fff;color:#33506f;font-size:13px;font-weight:700;white-space:nowrap}
     html body .an-chip.is-on{border-color:#087b59;background:#087b59;color:#fff}
-    .an-month{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4d6480}
-    .an-month select{height:34px;padding:0 8px;border:1px solid #d5dfe9;border-radius:8px;background:#fff;color:#14243c;font:inherit;font-weight:700}
-    .an-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-    .an-kpi,.an-card{min-width:0;border:1px solid #dde6ef;border-radius:12px;background:#fff}
-    .an-kpi{display:flex;flex-direction:column;gap:2px;padding:12px 14px}.an-kpi span{font-size:13px;font-weight:700;color:#4d6480}.an-kpi strong{font-size:27px;font-weight:800;line-height:1.15}.an-kpi small{font-size:12px;line-height:1.3;color:#607894}
     .an-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
     .an-card{display:flex;flex-direction:column;padding:14px 16px}.an-card h3{margin:0;font-size:15px;font-weight:800;line-height:1.3}.an-sub{margin:2px 0 0;font-size:12px;line-height:1.35;color:#607894}
     .an-wide{grid-column:span 2}.an-full{grid-column:1/-1}
-    .an-cols{display:flex;align-items:stretch;gap:4px;flex:1;min-height:190px;margin-top:12px}
-    .an-col{position:relative;display:flex;flex:1 1 0;flex-direction:column;min-width:0;text-align:center;border-radius:6px;outline-offset:2px}
-    .an-plot{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0;padding-top:20px;border-bottom:1px solid #cfd9e4;box-sizing:border-box}
-    .an-plot{position:relative}.an-plot i{display:block;width:min(24px,62%);min-height:0;border-radius:4px 4px 0 0;background:#8fcdb5}.an-col.is-top .an-plot i,.an-col:hover .an-plot i,.an-col:focus .an-plot i{background:#009b68}
-    .an-plot b{margin-bottom:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#33506f}.an-col.is-top b{font-weight:800;color:#14243c}
-    .an-col>span{padding-top:5px;font-size:11.5px;line-height:1.2;color:#4d6480}
-    .an-bars{display:grid;gap:12px;margin-top:14px}.an-bar{position:relative;display:grid;grid-template-columns:78px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:13px;color:#33506f}.an-bar b{text-align:right;font-variant-numeric:tabular-nums;color:#14243c}
     .an-track{height:10px;border-radius:5px;background:#e6f3ee;overflow:hidden}.an-track i{display:block;height:100%;border-radius:0 4px 4px 0;background:#009b68}
-    .an-stack{display:flex;gap:2px;height:16px;margin:16px 0 12px;border-radius:5px;overflow:hidden}.an-stack i{display:block;flex:1 1 0;min-width:3px}
-    .an-legend{display:grid;gap:9px;margin:0;padding:0;list-style:none}.an-legend li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:13px;color:#33506f}.an-legend i{width:12px;height:12px;border-radius:3px}.an-legend b{font-size:15px;color:#14243c}
-    [data-tip]:hover:after,[data-tip]:focus-visible:after{content:attr(data-tip);position:absolute;z-index:5;left:50%;bottom:calc(100% - 12px);transform:translateX(-50%);width:max-content;max-width:170px;padding:6px 9px;border-radius:7px;background:#14243c;color:#fff;font-size:12px;font-weight:600;line-height:1.3;pointer-events:none}
-    .an-col[data-tip]:first-child:after{left:0;transform:none}.an-col[data-tip]:last-child:after{right:0;left:auto;transform:none}
     .an-table{margin-top:10px;overflow-x:auto}.an-table table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto;font-size:13.5px}
     html body .an-table th,html body .an-table td{width:auto;height:auto;padding:9px 10px;border:0;border-bottom:1px solid #e6ecf3;background:transparent;color:#14243c;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     html body .an-table thead th{position:static;font-size:12px;font-weight:700;color:#607894}html body .an-table th:first-child{text-align:left}html body .an-table th:nth-child(3){text-align:left}
@@ -1113,12 +1033,87 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(max-width:1100px){.an-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){
       .analytics-dialog .dialog-head{padding:10px 12px!important}html body .analytics-body{padding:10px 12px 20px}
-      .an-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.an-kpi{padding:10px 12px}.an-kpi strong{font-size:23px}
-      .an-kpi:last-child:nth-child(odd){grid-column:1/-1}.an-grid{grid-template-columns:minmax(0,1fr);gap:10px}.an-wide,.an-full{grid-column:auto}.an-card{padding:12px}.an-cols{min-height:160px;gap:2px}.an-plot b{font-size:11px}.an-col>span{font-size:10.5px}
       .an-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;max-width:calc(100% + 24px)}.an-toolbar{display:block}.an-month{margin-top:8px}.an-month select{flex:1;min-width:0}
       html body .an-table th,html body .an-table td{padding:9px 6px;font-size:12.5px}html body .an-table thead th{white-space:normal}.an-meter{grid-template-columns:minmax(40px,1fr) 34px;gap:6px}html body .an-table th:nth-child(2),html body .an-table td:nth-child(2),html body .an-table th:nth-child(6),html body .an-table td:nth-child(6){display:none}
     }
+
+    /* Facts pop-up: at login and while Update runs. */
+    @keyframes fact-spin{to{transform:rotate(360deg)}}
+    .fact-popup{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:14px;background:rgba(16,34,56,.32)}.fact-popup[hidden]{display:none!important}
+    .fact-popup-card{width:min(460px,100%);box-sizing:border-box;padding:18px;border-radius:16px;background:#fff;color:#14243c;box-shadow:0 16px 48px rgba(16,34,56,.25)}
+    .fact-popup-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:start;gap:12px}.fact-popup-head h2{margin:0;font-size:16px;font-weight:800;line-height:1.35}.fact-popup-head p{margin:2px 0 0;font-size:13px;line-height:1.4;color:#4d6480}
+    #inchargeUpdateTimer{padding-top:2px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#607894;white-space:nowrap}
+    .fact-popup-spinner{width:18px;height:18px;margin-top:2px;border:3px solid #d9ebe3;border-top-color:#009b68;border-radius:50%;animation:fact-spin .8s linear infinite}
+    .is-done .fact-popup-spinner{border:0;background:#009b68;animation:none}.is-done .fact-popup-spinner:after{content:"✓";display:block;font-size:12px;font-style:normal;font-weight:900;line-height:18px;text-align:center;color:#fff}
+    .incharge-update-stats-title{margin:16px 0 6px;font-size:12.5px;font-weight:800;color:#087b59}.incharge-update-stats-title[hidden]{display:none}
+    .fact-popup-facts{min-height:112px}.fact-popup-facts:empty{min-height:0}
+    .fact-card{animation:fact-in .45s ease-out}.fact-card>strong{display:block;font-size:17px;font-weight:700;line-height:1.45;color:#14243c}.fact-card>small{display:block;margin-top:8px;font-size:12px;color:#607894}
+    html body #inchargeUpdateButton{display:block;width:100%;height:40px;min-height:40px;margin-top:14px;border:1px solid #cfdae6;border-radius:10px;background:#f3f6fa;color:#14243c;font-size:14px;font-weight:700}
+    .fact-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1 1 100%;margin-top:6px}.fact-board>span{display:grid;align-content:start;gap:4px;padding:8px 10px;border-radius:10px;background:#eef8f3}.fact-board>.fact-board-due{background:#fdf1f0}
+    .fact-board em{font-size:12px;font-style:normal;font-weight:800;color:#087b59}.fact-board-due em{color:#a51d33}
+    .fact-board>span>span{display:grid;grid-template-columns:14px minmax(0,1fr);gap:0 5px;font-size:13px;line-height:1.3;color:#14243c}.fact-board i{font-style:normal;font-weight:700;color:#607894}.fact-board b{font-weight:700;overflow-wrap:anywhere}.fact-board small{grid-column:2;margin:0;font-size:12px;font-weight:600;color:#4d6480}
+    .fact-board-title{font-size:13px;font-weight:600;color:#4d6480}
+    #todayWorkInsightText .fact-board{gap:6px 10px;margin-top:2px}#todayWorkInsightText .fact-board>span{gap:1px;padding:5px 10px}#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr) auto;line-height:1.35}#todayWorkInsightText .fact-board small{grid-column:3;white-space:nowrap}#todayWorkInsightText .fact-board-title{display:none}
+    @media(max-width:760px){#todayWorkInsightText .fact-board{margin-top:9px}#todayWorkInsightText .fact-board>span{padding:6px 8px}}
+    @media(prefers-reduced-motion:reduce){.fact-card,.fact-bar i,#todayWorkInsightText.fact-in{animation:none}.fact-popup-spinner{animation-duration:2s}}
+    html body #todayWorkInsight>.fact-buttons{position:absolute;top:5px;right:6px;display:flex;gap:5px}html body .fact-buttons button{width:auto;min-height:26px;height:26px;padding:0 10px;border:0;border-radius:6px;background:#eef3f8;color:#33506f;font-size:12px;font-weight:700;white-space:nowrap}
+    .fact-buttons .incharge-analytics{display:none}body.incharge-mode .fact-buttons .incharge-analytics{display:block}html body .fact-buttons .incharge-analytics{background:#e3f4ec;color:#087b59}
+
+    /* Father and mother on every student to collect back from. */
+    .parent-contacts{flex:1 0 100%;display:grid;gap:4px;width:100%}.parent-contacts>div{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));align-items:center;gap:5px}.parent-contacts b{font-size:12px;font-weight:700;text-align:left;color:#33506f}.parent-contacts small{grid-column:2/-1;font-size:12px;text-align:left;color:#607894}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions .parent-contacts button.contact-btn{display:flex!important;order:1!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;max-width:none!important;flex-direction:row;align-items:center;justify-content:center;gap:5px;width:100%!important;min-width:0;height:30px!important;min-height:30px!important;padding:0 4px!important;border:1px solid #cfdae6!important;border-radius:7px!important;background:#fff!important;box-shadow:none!important;color:#14243c!important}
+    html body #studentRows .parent-contacts button.contact-btn span{display:inline!important;font-size:12px!important;font-weight:700!important;color:inherit!important}html body #studentRows .parent-contacts button.contact-btn svg{width:14px!important;height:14px!important;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+    html body #studentRows .parent-contacts button.contact-btn.wa-btn{color:#067a43!important;border-color:#a9d9c0!important;background:#f0faf5!important}
+    @media(max-width:760px){html body #studentRows>tr>td[data-key="actions"] .actions.work-actions .parent-contacts button.contact-btn{height:36px!important;min-height:36px!important}}
+    html body #studentRows .small-due-note{display:block;margin-top:2px;font-size:11.5px!important;font-weight:600;line-height:1.25;text-align:center;color:#4d6480}
+
+    .share-dialog{width:min(420px,100%)}.share-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;padding:16px}html body .share-choices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;height:auto;min-height:68px;padding:10px;border:1px solid #cfdae6;border-radius:11px;background:#fff;color:#14243c}.share-choices strong{font-size:15px;font-weight:800}.share-choices span{font-size:13px;font-weight:500;color:#4d6480}html body .share-choices button:hover:not(:disabled){border-color:#009b68;background:#eef8f3}
+
+    /* Student record: summary, permissions, messages, payments. */
+    html body #ledgerModal .dialog{width:min(980px,100%);margin-inline:auto}#ledgerModal .dialog-head{display:flex;align-items:center;gap:10px}#ledgerModal .dialog-head>div{flex:1;min-width:0}
+    html body .print-button{width:auto;height:36px;min-height:36px;padding:0 16px;border:1px solid #cfdae6;border-radius:9px;background:#fff;color:#14243c;font-size:13.5px;font-weight:700}
+    html body #ledgerModal .ledger-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 18px 20px;background:#f3f6fa}
+    .ledger-note{margin:0;font-size:13px;color:#4d6480}.ledger-printed{display:none;margin:0}
+    .ledger-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.ledger-facts>div{display:flex;flex-direction:column;gap:2px;padding:11px 13px;border:1px solid #dde6ef;border-radius:11px;background:#fff}.ledger-facts span{font-size:12.5px;font-weight:700;color:#4d6480}.ledger-facts strong{font-size:20px;font-weight:800;line-height:1.25;color:#14243c}.ledger-facts .is-due strong{color:#a51d33}.ledger-facts small{font-size:12px;line-height:1.35;color:#607894}
+    .ledger-section{border:1px solid #dde6ef;border-radius:12px;background:#fff;overflow:hidden}.ledger-section-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:11px 14px;border-bottom:1px solid #dde6ef}.ledger-section h3{margin:0;font-size:15px;font-weight:800;color:#14243c}.ledger-section-head p{margin:0;font-size:12.5px;color:#607894}
+    html body .ledger-section table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse}
+    html body .ledger-section th,html body .ledger-section td{position:static;width:auto;height:auto;padding:9px 14px;border:0;border-bottom:1px solid #e9eff5;background:transparent;color:#14243c;font-size:13.5px;font-weight:500;line-height:1.35;text-align:left;vertical-align:top;white-space:normal}
+    html body .ledger-section th{padding:8px 14px;font-size:12px;font-weight:700;color:#607894}html body .ledger-section tbody tr:last-child td{border-bottom:0}
+    .ledger-two small{display:block;font-size:12px;color:#607894}.ledger-section td:first-child,html body .ledger-proof td:nth-child(2){white-space:nowrap}
+    html body .ledger-payments th:nth-child(n+3),html body .ledger-payments td:nth-child(n+3){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}html body .ledger-payments td:nth-child(3){font-weight:700}
+    .ledger-result{font-weight:700}.ledger-result.is-good{color:#067a43}.ledger-result.is-bad{color:#a51d33}.ledger-result.is-part{color:#8a5a00}.ledger-result.is-plain{font-weight:600;color:#33506f}
+    @media(max-width:700px){
+      html body #ledgerModal .ledger-list{gap:10px;padding:10px}.ledger-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ledger-facts>div{padding:9px 11px}.ledger-facts strong{font-size:17px}
+      html body .ledger-proof thead{display:none}html body .ledger-proof tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:11px 12px;border-bottom:1px solid #dde6ef}html body .ledger-proof tbody tr:last-child{border-bottom:0}html body .ledger-proof td{padding:0;border:0;font-size:13.5px}html body .ledger-proof td[data-label]:before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:#607894}html body .ledger-proof td:last-child{grid-column:1/-1}
+      html body .ledger-payments th,html body .ledger-payments td,html body .ledger-messages th,html body .ledger-messages td{padding:8px 9px;font-size:12.5px}
+    }
+    @media print{
+      @page{margin:12mm}
+      body.print-ledger{background:#fff!important}body.print-ledger>*:not(#ledgerModal){display:none!important}
+      body.print-ledger #ledgerModal{position:static!important;display:block!important;padding:0!important;background:#fff!important}body.print-ledger #ledgerModal .dialog{width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+      body.print-ledger #ledgerModal .dialog-head{position:static!important;padding:0 0 8px!important;border-bottom:2px solid #14243c!important;background:#fff!important}body.print-ledger #ledgerModal button,body.print-ledger .ledger-note{display:none!important}
+      html body.print-ledger #ledgerModal .ledger-list{padding:8px 0 0!important;background:#fff!important;max-height:none!important;overflow:visible!important}body.print-ledger .ledger-printed{display:block!important;font-size:12px}
+      body.print-ledger .ledger-facts{grid-template-columns:repeat(4,minmax(0,1fr))!important}body.print-ledger .ledger-section tr,body.print-ledger .ledger-facts{break-inside:avoid}body.print-ledger .ledger-section thead{display:table-header-group!important}body.print-ledger *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    }
+
+    /* Login times: one table, a column for each login. */
+    html body .login-audit-dialog{width:min(1240px,100%)}html body .login-audit-body{padding:14px 18px 18px}.audit-wrap{overflow:auto;border:1px solid #dde6ef;border-radius:11px}
+    html body .audit-login-table{width:100%;min-width:900px;table-layout:auto;border-collapse:separate;border-spacing:0}
+    html body .audit-login-table th,html body .audit-login-table td{position:static;width:auto;height:auto;padding:9px 11px;border:0;border-bottom:1px solid #e6ecf3;border-right:1px solid #eef2f7;background:#fff;color:#14243c;font-size:13px;line-height:1.5;text-align:left;vertical-align:top;white-space:normal}
+    html body .audit-login-table thead th{background:#f3f6fa;font-size:12.5px;font-weight:700;line-height:1.3;color:#33506f;vertical-align:bottom}html body .audit-login-table tbody th,html body .audit-login-table thead th:first-child{position:sticky;left:0;z-index:1;white-space:nowrap;font-weight:800}
+    .audit-login-table th small{display:block;font-size:12px;font-weight:600;color:#607894}.audit-login-table td span{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}.audit-login-table td i{font-style:normal;color:#8496a9}html body .audit-login-table tbody tr:last-child>*{border-bottom:0}
+    body.incharge-mode .audit-login-table{min-width:0}
+
+    /* Payment analytics tables and paired bars. */
+    .an-card{min-width:0;border:1px solid #dde6ef;border-radius:12px;background:#fff}
+    @media(max-width:700px){.an-grid{grid-template-columns:minmax(0,1fr);gap:10px}.an-card{padding:12px}}
+    .an-table{max-width:100%}html body .an-table tr.is-total>*{border-top:2px solid #cfdae6;font-weight:800}
+    html body .an-table table.an-compare td:nth-child(2){width:32%!important;text-align:left}html body .an-table table.an-compare th:nth-child(2){text-align:left}html body .an-table table th:nth-child(3){text-align:right}html body .an-table table.an-months th:nth-child(n+2){text-align:center}html body .an-table table.an-months{border-collapse:separate;border-spacing:3px}
+    html body .an-table table.an-months td.an-heat{width:auto!important;min-width:44px;padding:8px 6px;border:0;border-radius:6px;text-align:center;font-weight:700}html body .an-table table.an-months th[scope=row]{padding:6px 10px 6px 2px;border:0}
+    .an-pairs{display:grid;gap:9px;margin-top:12px}.an-pair{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:2px 10px;font-size:13px;color:#33506f}.an-pair>span{grid-row:1/3;align-self:center}.an-pair>div{grid-column:2;display:flex;align-items:center;gap:7px}.an-pair i{display:block;height:9px;min-width:2px;border-radius:0 4px 4px 0;background:#009b68}.an-pair .is-other i{background:#aab8c7}.an-pair b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#14243c}.an-pair .is-other b{font-weight:600;color:#4d6480}
+    .an-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 -4px;font-size:13px;font-weight:700;color:#14243c}.an-key span{display:flex;align-items:center;gap:7px}.an-key i{width:12px;height:12px;border-radius:3px;background:#009b68}.an-key .is-other i{background:#aab8c7}
+    @media(max-width:700px){html body .an-table table th:nth-child(n),html body .an-table table td:nth-child(n){display:table-cell}html body .an-table table.an-months{border-spacing:2px}html body .an-table table.an-months td.an-heat{min-width:32px;padding:7px 1px;font-size:11.5px}html body .an-table table.an-months th[scope=row]{position:sticky;left:0;z-index:1;max-width:84px;padding-right:4px;background:#fff;white-space:normal;font-size:11.5px;line-height:1.25}html body .an-table table.an-compare th{white-space:normal}html body .an-table table.an-compare td:nth-child(2){width:30%!important}}
   </style>
-  <script src="app.js?v=2026-12-28-clean-ui"></script>
+  <script src="app.js?v=2026-12-28-proof"></script>
 </body>
 </html>

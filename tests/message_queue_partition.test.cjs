@@ -36,7 +36,7 @@ assert.ok(source.includes('inchargeGivenShare:`${count(messageSent)} sent today`
 assert.match(html, /data-work-card="PARENT_MESSAGES_TODAY"/, 'the parent-message card opens the remaining queue');
 
 let currentDay = '2026-12-23';
-const taskContext = vm.createContext({
+const taskContext = vm.createContext({oneDayAuthorization: student => student.oneDay || null,
   pastDueTotal: () => 100, studentToleranceFor: () => 0, oneDayPermissionActive: () => false, paymentReceivedInWorkWindow: () => false,
   toIsoDate: value => value instanceof Date ? `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}` : String(value || ''),
   indiaToday: () => new Date(`${currentDay}T12:00:00`),

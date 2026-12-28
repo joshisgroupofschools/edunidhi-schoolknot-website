@@ -7,7 +7,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const start = source.indexOf('function cardWasPreviouslyIssued(');
 const end = source.indexOf('\nfunction slipExpiredToCollectEligible(', start);
 assert.ok(start >= 0 && end > start, 'card return eligibility helpers are present');
-const context = vm.createContext({
+const context = vm.createContext({smallDue:()=>false,
   String,
   Boolean,
   pastDueTotal: student => Number(student.due || 0),
@@ -44,7 +44,7 @@ assert.ok(latestPermissionSource&&validPermissionSource&&activePermissionSource&
 const cardPopulationSource = source.match(/function cardToCollectBackEligible\(student\)\{[^\n]+\}/)?.[0];
 const slipPopulationSource = source.match(/function permissionSlipPopulationEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(cardPopulationSource&&slipPopulationSource, 'the card return and complementary slip population predicates exist');
-const actionPredicateContext = vm.createContext({
+const actionPredicateContext = vm.createContext({smallDue:()=>false,
   pastDueTotal: student => Number(student.due || 0),
   studentToleranceFor: student => Number(student.tolerance || 0),
   automaticPermissionDueDate: () => '',
@@ -88,7 +88,7 @@ const listEnd = source.indexOf('\nfunction matchesTodayWork(', listStart);
 const matchStart = listEnd + 1;
 const matchEnd = source.indexOf('\nfunction noPaymentSincePermission(', matchStart);
 assert.ok(listStart >= 0 && listEnd > listStart && matchEnd > matchStart, 'card issue work-list predicates are present');
-const workContext = vm.createContext({
+const workContext = vm.createContext({smallDue:()=>false,
   isInChargeLogin: () => true,
   currentAccessGroup: () => 'Test Group',
   studentMatchesAccessGroup: () => true,

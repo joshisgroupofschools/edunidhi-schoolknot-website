@@ -20,7 +20,7 @@ class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [fixedNow])); }
   static now() { return new Date(fixedNow).getTime(); }
 }
-const context = vm.createContext({
+const context = vm.createContext({smallDue:()=>false,
   Date:FixedDate,Intl,String,Number,Boolean,
   INDIA_TODAY_PARTS_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),
   INDIA_DATE_KEY_FORMATTER:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}),

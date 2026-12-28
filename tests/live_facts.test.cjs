@@ -16,9 +16,6 @@ for(const bad of [null,{},{payingStudents:null},{payingStudents:{until:'x',weeks
 assert.ok(!context.facts(cohort([0,5,5,5])).some(fact=>/Usually/.test(fact)),'a week without saved payments is not compared');
 // Years stay as written; only counts run up.
 assert.match(fn('paintFact'),/January\|February/);
-const items=vm.createContext({Set,loginWeekFacts:()=>[],paymentInsightFacts:()=>[],feeRosterFacts:()=>[],feeOperationalFacts:()=>[],feeInsightGroups:()=>[],feeGroupPerformanceFacts:()=>['a','b','c']});
-vm.runInContext(`${fn('feeInsightItems')}\nthis.result=feeInsightItems()`,items);
-assert.deepEqual(Array.from(items.result),['a','b','c'],'login keeps changing even when only one kind of fact is ready');
 assert.match(fn('restartTodayInsightTimer'),/},5000\)/,'the main page fact changes every five seconds');
-assert.match(html,/id="todayWorkInsight"[^>]* open /);assert.match(html,/prefers-reduced-motion:reduce\)\{\.fee-insight-card/);
+assert.match(html,/id="todayWorkInsight"[^>]* open /);assert.match(html,/prefers-reduced-motion:reduce\)\{\.fact-card/);
 console.log('Live fact checks passed.');

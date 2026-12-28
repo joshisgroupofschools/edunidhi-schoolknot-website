@@ -1,18 +1,26 @@
 'use strict';
-// Payment analytics dashboard: correct figures for the chosen group.
+// Payment analytics: groups, months and classes compared in percentages only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
 const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.indexOf('\nfunction ',start+10);assert.ok(start>=0&&end>start,`${name} exists`);return source.slice(start,end);};
-const context=vm.createContext({Object,Number,Math,String,Array,currentAccessGroup:()=>'CBSE 1-10',indiaToday:()=>0,toIsoDate:()=>'2026-12-28'});
-vm.runInContext(['paymentTimingCovered','analyticsCohorts','analyticsTiming','analyticsOldDues'].map(fn).join('\n'),context);
-const plain=value=>JSON.parse(JSON.stringify(value));
-const timing={early:2,onTime:3,late:5,matchedAllocations:10,lateDaysTotal:200,lateDaysHistogram:{5:1,30:1,31:1,60:1,74:1}};
-assert.deepEqual(plain(context.analyticsTiming({datedReceiptCount:10,timingReceipts:5,paymentTiming:timing})),{matched:10,steps:[5,2,2,1],late:5,averageDelay:40});
-assert.equal(context.analyticsTiming({datedReceiptCount:100,timingReceipts:5,paymentTiming:timing}).matched,0,'no on-time figure is shown when most payments could not be checked');
-assert.equal(context.analyticsOldDues({outstandingByMonth:[{month:'2026-10',students:4},{month:'2026-11',students:3},{month:'2026-12',students:9},{month:'2027-01',students:8},{month:'UNDATED',students:7}]}),7,'only months before this one are old');
-assert.deepEqual(plain(context.analyticsCohorts({comparisonSeries:[{label:'SSC KG',students:0,receiptCount:0},{label:'CBSE 1-10',students:5},{label:'Overall',students:5}]}).map(item=>item.label)),['CBSE 1-10','Overall'],'groups without students are left out');
-const single=context.analyticsCohorts({uniqueStudents:9,uniqueOutstandingByFirstDueMonth:[{month:'2026-10',students:4}],paymentFrequency:{recent7Receipts:2,recent30Receipts:6}});
-assert.deepEqual([single.length,single[0].label,single[0].students,single[0].recent7Receipts,context.analyticsOldDues(single[0])],[1,'CBSE 1-10',9,2,4],'an in-charge login sees one dashboard for its own group');
+let students=[],access='All Groups',today=new Date(2026,11,28,12);
+const context=vm.createContext({Object,Number,Math,String,Array,MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10'],currentAccessGroup:()=>access,indiaToday:()=>today,allStudents:()=>students,displayGroup:value=>value,feeClearanceEligible:student=>!Object.keys(student.months).length,pastDueMonthAmounts:student=>student.months});
+vm.runInContext(['analyticsPercent','analyticsMonths','clearByMonth','clearByMonthSaved','analyticsRows'].map(fn).join('\n'),context);
+const plain=value=>JSON.parse(JSON.stringify(value)),keys=()=>plain(context.analyticsMonths()).map(month=>month.key);
+assert.deepEqual(keys(),['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12']);
+today=new Date(2027,1,3,12);assert.deepEqual(keys().slice(-3),['2026-12','2027-01','2027-02'],'months after December belong to the next year');today=new Date(2027,5,1,12);assert.deepEqual(keys(),['2027-06'],'June starts a new year');today=new Date(2026,11,28,12);
+students=[{group:'SSC 1-5',months:{}},{group:'SSC 1-5',months:{OCTOBER:1,DECEMBER:1}},{group:'SSC 1-5',months:{DECEMBER:1}},{group:'CBSE 1-10',months:{}}];
+const report={comparisonSeries:[{label:'SSC 1-5',students:3,payingStudents:{weeks:[1,2]}},{label:'CBSE 1-10',students:1,payingStudents:{weeks:[0,1]}},{label:'Overall',payingStudents:{weeks:[1,3]}},{label:'Kakatiya School',students:0,feesClear:null}]};
+let rows=context.analyticsRows(report,context.analyticsMonths());
+assert.deepEqual(rows.map(row=>row.name),['SSC 1-5','CBSE 1-10','All groups'],'groups without students are left out');
+assert.deepEqual([rows[0].clear,rows[0].week,rows[0].old].map(Math.round),[33,33,33]);assert.deepEqual(plain(rows[0].byMonth).map(Math.round),[100,100,100,100,67,67,33],'each student counts from the oldest unpaid month');assert.equal(rows[2].clear,50);
+// An in-charge compares the own group with the saved shares of the others.
+access='SSC 1-5';students=students.slice(0,3);
+rows=context.analyticsRows({comparisonSeries:[report.comparisonSeries[0],{label:'Other groups',feesClear:{students:200,clear:50,percentage:25},payingStudents:{weeks:[20,40]},outstandingByMonth:[{month:'2026-04',students:2},{month:'2026-10',students:48},{month:'2026-12',students:100},{month:'2027-02',students:9}]}]},context.analyticsMonths());
+assert.deepEqual(rows.map(row=>row.name),['SSC 1-5','Other groups']);assert.deepEqual([rows[1].clear,rows[1].week,rows[1].before,rows[1].old],[25,10,20,25]);assert.deepEqual(plain(rows[1].byMonth),[99,99,99,99,75,75,25]);
+assert.deepEqual([0,.4,24.6,99.6,100,NaN].map(context.analyticsPercent),['0%','<1%','25%','99%','100%','–'],'100% means everyone');
+const render=source.slice(source.indexOf('// Payment analytics: groups, months'),source.indexOf('function closePaymentAnalytics'));
+assert.doesNotMatch(render,/innerHTML|money\(|toLocaleString\('en-IN'\)\}? students/,'only percentages are shown');
 assert.match(html,/\.an-dash\{display:grid;grid-template-columns:minmax\(0,1fr\)/,'charts never push the page wider than a phone');
-assert.doesNotMatch(source.slice(source.indexOf('function renderPaymentAnalytics'),source.indexOf('function percentOf')),/innerHTML/);
-console.log('Payment analytics dashboard checks passed.');
+assert.match(html,/class="incharge-analytics" type="button" onclick="openPaymentAnalytics\(\)"/,'in-charges can open the comparison');
+console.log('Payment analytics comparison passed.');

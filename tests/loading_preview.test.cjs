@@ -15,7 +15,7 @@ const stopRotation = extractUntil('stopInchargeFactRotation', 'loadInchargeGroup
 const finishPreview = extractUntil('finishLoginStatsPreviewIfReady', 'skipLoginFacts');
 const skipFacts = extractUntil('skipLoginFacts', 'showLoginStatsPreview');
 const previewStart = source.indexOf('function showLoginStatsPreview(){');
-const previewEnd = source.indexOf('\nfunction managementLoginFacts()', previewStart);
+const previewEnd = source.indexOf('\nfunction renderLoginPreviewStat()', previewStart);
 assert.ok(rotation && stopRotation && finishPreview && skipFacts && previewStart >= 0 && previewEnd > previewStart, 'loading preview and rotation functions exist');
 
 let timerCallback;
@@ -90,11 +90,11 @@ assert.equal(context.loginStatsPreviewActive, true, 'skipping facts keeps the re
 
 const previewSource = source.slice(previewStart, previewEnd);
 assert.doesNotMatch(previewSource, /seconds>=55\)\{loginStatsPreviewActive=false/, 'a timer alone cannot hide the loading experience before the workspace is ready');
-assert.match(previewSource, /seconds>=55\?'Still checking\. Your student list will open when ready\.'/,'long waits keep the user informed without closing the screen into a second loader');
+assert.match(previewSource, /seconds>=55\?'Still opening\. Please wait\.'/,'long waits keep the user informed without closing the screen into a second loader');
 assert.match(previewSource, /if\(!isInChargeLogin\(\)\)loadManagementLoginStats\(\)/, 'the same loading experience works for both management and in-charge logins');
 assert.match(previewSource, /if\(isInChargeLogin\(\)\)loadInchargeGroupProgress\(true\)/, 'in-charge loading insights refresh from saved group summaries while the roster request continues');
 assert.match(html, /Checking latest payments/);
 assert.match(html, /Your student list will open as soon as it is ready/);
-assert.doesNotMatch(html.match(/id="inchargeUpdateOverlay"[^>]*>[\s\S]*?<\/div><\/section><\/div>/)?.[0] || '', /Reading SchoolKnot|validating|cache|snapshot|payload|revision|saved roster/i, 'loading copy uses plain staff-facing language');
+assert.doesNotMatch(html.match(/id="inchargeUpdateOverlay"[^>]*>[\s\S]*?<\/section><\/div>/)?.[0] || '', /Reading SchoolKnot|validating|cache|snapshot|payload|revision|saved roster/i, 'loading copy uses plain staff-facing language');
 
 console.log('Loading preview rotation and workspace-ready transition checks passed.');
