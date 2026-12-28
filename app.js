@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-sri-gayatri';
+const APP_BUILD='2026-12-28-sri-gayatri-2';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1636,7 +1636,7 @@ function analyticsTiles(row,months,group){
   const timing=row.cohort.paymentTiming,lines=Number(timing?.matchedAllocations||0),late=Number(timing?.lateDaysTotal||0);
   // Most receipts do not say which month they were for, so a small number of
   // them would give a wrong picture.
-  if(lines&&Number(row.cohort.timingReceipts||0)>=10){const days=Math.round(late/lines);tile('Parents usually pay',days>30?'is-red':'is-orange').append(analyticsNode('b','',days?`${days} ${days===1?'day':'days'} late`:'on time'),analyticsNode('p','',`Average after the due date. Counted from payments that show which month they were for.`));}
+  if(lines&&Number(row.cohort.timingReceipts||0)>=10){const days=Math.round(late/lines);tile('Average days after due date',days>30?'is-red':'is-orange').append(analyticsNode('b','',days?`About ${days} ${days===1?'day':'days'}`:'On time'),analyticsNode('p','',`Rough idea only: ${analyticsPercent(Number(row.cohort.timingReceipts)*100/Math.max(1,Number(row.cohort.receiptCount||0)))} of payments show which month they were for.`));}
   return tiles;
 }
 // Everyone is in one of three places: clear, owes only this month, owes older months.
