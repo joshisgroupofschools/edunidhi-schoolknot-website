@@ -822,7 +822,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </div>
     <div class="work-strip">
     <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><div class="fact-buttons"><button class="incharge-analytics" type="button" onclick="openPaymentAnalytics()">Payment analytics</button></div></details>
-    <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">All students</span></label><button id="showAllMonths" class="report-list-close" type="button" hidden onclick="resetInchargeMonth();renderRows({refreshCounts:false})">Show all</button><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
+    <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">All students</span></label><button id="showAllMonths" class="report-list-close" type="button" hidden onclick="resetInchargeMonth();renderRows({refreshCounts:false})">Show all</button><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div><div id="monthScope" class="month-scope" role="group" aria-label="Which students" hidden></div></div>
     </div>
   </section>
   <div id="inchargeSimpleNotice" aria-live="polite"></div>
@@ -863,7 +863,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
         <div class="bulk-field"><label for="bulkPermissionCriteria">STUDENT SELECTION</label><select id="bulkPermissionCriteria" onchange="updateBulkPermissionDefaults()"><option value="MONTH_ONLY">Selected month due, with no earlier dues</option><option value="MAX_DUE">Students whose total due is within an amount</option></select></div>
         <div id="bulkPermissionMonthField" class="bulk-field"><label for="bulkPermissionMonth">DUE MONTH · NO EARLIER DUES</label><select id="bulkPermissionMonth" onchange="updateBulkPermissionDefaults()"><option value="JUNE">June 2026</option><option value="JULY">July 2026</option><option value="AUGUST">August 2026</option><option value="SEPTEMBER">September 2026</option><option value="OCTOBER">October 2026</option><option value="NOVEMBER">November 2026</option><option value="DECEMBER" selected>December 2026</option><option value="JANUARY">January 2027</option><option value="FEBRUARY">February 2027</option><option value="MARCH">March 2027</option><option value="APRIL">April 2027</option><option value="MAY">May 2027</option></select></div>
         <div id="bulkPermissionMaxDueField" class="bulk-field" hidden><label for="bulkPermissionMaxDue">MAXIMUM TOTAL DUE (₹)</label><input id="bulkPermissionMaxDue" type="number" min="1" step="1" value="10000"></div>
-        <div class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31" onchange="previewBulkPermission()"></div>
+        <div class="bulk-field"><label for="bulkPermissionKind">PERMISSION</label><select id="bulkPermissionKind" onchange="previewBulkPermission()"><option value="DATE">Till a date</option><option value="ONE_DAY">One day (today only). Message, no slip</option></select></div>
+        <div id="bulkPermissionDateField" class="bulk-field"><label for="bulkPermissionDate">PERMISSION VALID TILL</label><input id="bulkPermissionDate" type="date" value="2026-12-31" onchange="previewBulkPermission()"></div>
         <p id="bulkPermissionHelp" class="bulk-permission-help">Month selection includes students with outstanding fee components only for that month. November defaults to 28 Dec; December defaults to 31 Dec. Newly assigned bulk permissions appear in today’s slips-to-issue and message lists.</p>
         <p id="bulkPermissionPreview" class="bulk-permission-preview">Previewing the verified student list…</p>
         <div class="bulk-permission-actions"><button type="button" onclick="previewBulkPermission()">Refresh preview</button><button id="applyBulkPermissionButton" type="button" class="primary-button" onclick="applyBulkPermission()">Save permissions</button></div>
@@ -993,6 +994,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     #todayWorkInsightText .fact-line{flex:1 1 260px;min-width:0}#todayWorkInsightText .fact-number{font-size:1.18em}
     html body #todayWorkInsightText .fact-bars{flex:0 1 300px;gap:3px;margin:0}#todayWorkInsightText .fact-bar i{height:8px}
     html body .work-strip .incharge-month{margin:0!important;padding:8px 12px!important;border:1px solid #dde6ef;border-radius:10px;background:#fff;box-sizing:border-box}
+    html body .month-scope{display:flex;gap:6px;margin-top:6px}html body .month-scope[hidden]{display:none}html body .month-scope button{flex:1;min-height:34px;border:1px solid #cfdbe7;border-radius:8px;background:#fff;color:#24405f;font:700 13px/1.2 inherit;font-family:inherit;cursor:pointer}html body .month-scope button[aria-pressed=true]{background:#008a5e;border-color:#008a5e;color:#fff}
     html body .work-strip .incharge-month label{font-size:12px!important;font-weight:800;color:#4d6480}
     html body .work-strip .incharge-month input{height:18px;margin:4px 0 1px!important}
     @media(max-width:760px){html body #todayWorkInsightText{min-height:58px!important}html body #todayWorkInsightText .fact-bars{flex:1 1 100%}}
@@ -1176,6 +1178,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       html body #studentRows .work-reason{margin:0;font-size:12.5px;line-height:1.2}
     }
   </style>
-  <script src="app.js?v=2026-12-29-clear-goals"></script>
+  <script src="app.js?v=2026-12-29-simple-steps"></script>
 </body>
 </html>
