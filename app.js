@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-header-1';
+const APP_BUILD='2026-12-28-short-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -117,7 +117,7 @@ function isInChargeLogin(){return Boolean(sessionStorage.getItem('edunidhi_sessi
 function setHeaderTitle(text){const title=document.getElementById('workHeaderTitle');if(!title)return;const partner=isInChargeLogin()&&currentAccessGroup()===ACCOUNTS_GROUP;title.classList.toggle('is-partner',partner);if(!partner){title.textContent=text;return;}const brand=document.createElement('strong'),school=document.createElement('small');brand.textContent='BMRS X JOSHI\u2019S GROUP OF SCHOOLS';school.textContent=text;title.replaceChildren(brand,school);}
 function syncManagementGroupSelect(){const select=document.getElementById('managementGroupSelect'),source=document.getElementById('groupFilter');if(!select||!source)return;const value=source.value||'All';select.replaceChildren(...Array.from(source.options,option=>new Option(option.textContent,option.value)));if(!Array.from(select.options).some(option=>option.value===value))select.add(new Option(value==='All'?'All Groups':value,value));select.value=value;}
 function updateActiveFilterSummary(){const target=document.getElementById('activeFilterSummary');if(target)target.textContent=[['groupFilter','All Groups'],['feeStatus','All Fee Statuses'],['monthFilter','All Months'],['paidFilter','All Paid Activity'],['permissionFilter','All Students']].map(([id,fallback])=>filterSummaryLabel(id,fallback)).filter((label,index)=>label!==['All Groups','All Fee Statuses','All Months','All Paid Activity','All Students'][index]).join(' · ')||'All students';}
-function selectManagementGroup(value){if(isInChargeLogin())return;closeSchoolAccounts();const source=document.getElementById('groupFilter');if(!source||!Array.from(source.options).some(option=>option.value===value))return;reportList=null;source.value=value;sessionStorage.setItem('edunidhi_selected_group_filter',value);const visible=document.getElementById('groupFilterVisible');if(visible)visible.value=value;filtersApplied=true;pendingLoginGroup='';rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};filteredStudents=[];showInchargeMotivation();updateToleranceButton();updateActiveFilterSummary();refreshFilterCounts();renderRows({refreshCounts:false});}
+function selectManagementGroup(value){if(isInChargeLogin())return;closeSchoolAccounts();const source=document.getElementById('groupFilter');if(!source||!Array.from(source.options).some(option=>option.value===value))return;reportList=null;resetInchargeMonth();source.value=value;sessionStorage.setItem('edunidhi_selected_group_filter',value);const visible=document.getElementById('groupFilterVisible');if(visible)visible.value=value;filtersApplied=true;pendingLoginGroup='';rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};filteredStudents=[];showInchargeMotivation();updateToleranceButton();updateActiveFilterSummary();refreshFilterCounts();renderRows({refreshCounts:false});}
 function prepareManagementLoginDefaults(){if(currentAccessGroup()!=='All Groups')return;sessionStorage.setItem('edunidhi_selected_group_filter','All');const group=document.getElementById('groupFilter');if(group)group.value='All';for(const [id,value] of [['feeStatus','ALL'],['monthFilter','All'],['dueFilter','ALL'],['paidFilter','ALL'],['permissionFilter','ALL']]){const field=document.getElementById(id);if(field)field.value=value;}filtersApplied=true;rowLimit=100;updateActiveFilterSummary();}
 function applyAccessVisibility(){const authenticated=Boolean(sessionStorage.getItem('edunidhi_session')),inCharge=isInChargeLogin(),menuButton=document.getElementById('headerMenuToggle'),groupField=document.getElementById('groupFilterField'),group=currentAccessGroup(),managementGroup=document.getElementById('managementGroupSelect');document.body.classList.toggle('incharge-mode',inCharge);document.body.classList.toggle('management-mode',authenticated&&!inCharge);if(menuButton)menuButton.hidden=!authenticated||inCharge;if(groupField)groupField.hidden=authenticated;if(managementGroup)managementGroup.hidden=!authenticated||inCharge;['filterButton','howToButton','scheduleButton','myGroupDataButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=inCharge;});['toleranceButton','bulkPermissionButton','loginAuditButton','paymentAnalyticsButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=!authenticated||inCharge;});const update=document.getElementById('update'),logout=document.getElementById('logoutButton'),adminLogout=document.getElementById('adminLogoutButton'),work=document.getElementById('inchargeWork'),heading=document.getElementById('inchargeWorkHeading'),headerTitle=document.getElementById('workHeaderTitle');if(update){update.hidden=!authenticated;update.textContent='↻';update.setAttribute('aria-label',inCharge?'Update my school group data':'Update SchoolKnot data now');}if(logout)logout.hidden=!authenticated||!inCharge;if(adminLogout)adminLogout.hidden=!authenticated||inCharge;if(work)work.hidden=!authenticated;if(heading)heading.hidden=authenticated;if(headerTitle){headerTitle.hidden=!authenticated;setHeaderTitle(groupTitle(inCharge?group:document.getElementById('groupFilter')?.value==='All'?'All Groups':document.getElementById('groupFilter')?.value||'All Groups'));}if(inCharge){const source=document.getElementById('groupFilter'),visible=document.getElementById('groupFilterVisible');if(source)source.value=group;if(visible){if(!Array.from(visible.options).some(option=>option.value===group))visible.replaceChildren(new Option(groupTitle(group),group));visible.value=group;}}syncManagementGroupSelect();}
 function scopedDashboardCacheKey(){return `${DATA_CACHE_KEY}:${currentAccessGroup()}`;}
@@ -469,7 +469,7 @@ const factBars=new Map();
 function paymentWeekFacts(cohort){
   const paying=cohort?.payingStudents,weeks=Array.isArray(paying?.weeks)?paying.weeks.map(value=>Number(value)||0):[],end=Date.parse(`${paying?.until}T00:00:00Z`);if(!Number.isFinite(end)||weeks.length<2)return[];
   const [last,before]=weeks,number=value=>value.toLocaleString('en-IN'),facts=[];
-  if(last&&before){const text=last>before?`${number(last)} students paid in the last 7 days, ${number(last-before)} more than the week before. Your follow-up is working!`:last===before?`${number(last)} students paid in the last 7 days, the same as the week before. A few more calls will beat it.`:`${number(last)} students paid in the last 7 days. The week before it was ${number(before)}. A few more calls will bring it back up.`;factBars.set(text,[['Week before',before],['Last 7 days',last]]);facts.push(text);}
+  if(last&&before){const text=last>before?`${number(last)} paid in 7 days, ${number(last-before)} more than the week before!`:last===before?`${number(last)} paid in 7 days, same as the week before.`:`${number(last)} paid in 7 days. Week before: ${number(before)}.`;factBars.set(text,[['Week before',before],['Last 7 days',last]]);facts.push(text);}
   return facts;
 }
 // The saved payment report for the whole login, loaded quietly after the list.
@@ -491,7 +491,7 @@ function starClassFacts(students){
   for(const student of students){const name=classLabel(student.className);if(!name)continue;const key=`${student.group}|${name}`,item=classes.get(key)||{name,group:displayGroup(student.group),students:0,paid:0};item.students++;const paid=toIsoDate(latestPayment(student)?.date);if(paid>=start&&paid<=today)item.paid++;classes.set(key,item);}
   const rows=[...classes.values()].filter(item=>item.students>=8&&item.paid>=3).sort((a,b)=>b.paid/b.students-a.paid/a.students||a.name.localeCompare(b.name)),star=rows[0];if(!star)return[];
   const name=new Set([...classes.values()].map(item=>item.group)).size>1?`${star.name} (${star.group})`:star.name;
-  return [`Star class of the week: ${name}. ${Math.round(star.paid*100/star.students)}% of its students paid in the last 7 days. Which class will beat it?`];
+  return [`Star class: ${name}. ${Math.round(star.paid*100/star.students)}% paid in 7 days.`];
 }
 // Today against a usual working day of the last four weeks.
 // Fees are due on the 10th. The target spreads everyone who still owes over the
@@ -531,22 +531,22 @@ function groupStandings(){
 function bestGroupFacts(){
   const rows=groupStandings(),best=rows[0];if(rows.length<2||!best.percentage)return[];const second=rows[1],facts=[];
   const add=(text,item)=>{factBars.set(text,Object.assign([[item.group,item.percentage],[best.group,best.percentage]],{percent:true}));facts.push(text);};
-  for(const item of rows.filter(row=>row.own&&row.percentage<best.percentage))add(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${item.group} is at ${item.percentage}%. Aim for ${best.percentage}%!`,item);
-  if(!facts.length){const tied=rows.filter(row=>row.percentage===best.percentage);if(tied.length>1)facts.push(`${tied.map(row=>row.group).join(' and ')} are the best groups: ${best.percentage}% of their students are clear.`);else facts.push(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${second.group} is next at ${second.percentage}%.${best.own?' Stay on top!':''}`);const last=rows[rows.length-1];if(rows.length>2&&!last.own&&!best.own&&last.percentage<best.percentage)add(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${last.group} is at ${last.percentage}% and needs the most calls.`,last);}
+  for(const item of rows.filter(row=>row.own&&row.percentage<best.percentage))add(`${best.group} is best: ${best.percentage}% clear. ${item.group}: ${item.percentage}%. Aim for ${best.percentage}%!`,item);
+  if(!facts.length){const tied=rows.filter(row=>row.percentage===best.percentage);if(tied.length>1)facts.push(`${tied.map(row=>row.group).join(' and ')} are best: ${best.percentage}% clear.`);else facts.push(`${best.group} is best: ${best.percentage}% clear. Next: ${second.group}, ${second.percentage}%.${best.own?' Stay on top!':''}`);const last=rows[rows.length-1];if(rows.length>2&&!last.own&&!best.own&&last.percentage<best.percentage)add(`${best.group} is best: ${best.percentage}% clear. ${last.group} is last: ${last.percentage}%.`,last);}
   return facts;
 }
 function promiseFacts(students){
   const result=permissionResults(students),paid=result.CLEAR+result.PART;if(result.total<5||!paid)return[];
-  const text=`Asking for a date works: ${Math.round(paid*100/result.total)}% of parents who were given time have paid.`;return paid*2>=result.total?[text]:[`${paid.toLocaleString('en-IN')} parents have paid after they were given time. Ask for a date in every call.`];
+  const text=`Ask for a date: ${Math.round(paid*100/result.total)}% of parents who gave one paid.`;return paid*2>=result.total?[text]:[`${paid.toLocaleString('en-IN')} parents paid after giving a date. Always ask for one.`];
 }
 // Everyone who owes, once each, by their oldest unpaid month.
 function pendingMonthFacts(students){
   const months=analyticsMonths().map(month=>month.name),current=months.length-1;if(current<2)return[];
-  const counts=[0,0,0],name=index=>months[index][0]+months[index].slice(1).toLowerCase(),number=value=>value.toLocaleString('en-IN');
+  const counts=[0,0,0],number=value=>value.toLocaleString('en-IN');
   for(const student of students){if(feeClearanceEligible(student))continue;const owed=pastDueMonthAmounts(student),oldest=months.findIndex(month=>Number(owed[month]||0)>0);if(oldest>=0)counts[Math.min(2,current-oldest)]++;}
-  if(!counts.some(Boolean))return[];
-  const text=`Students who owe: ${number(counts[0])} only this month (${name(current)}), ${number(counts[1])} from last month (${name(current-1)}), ${number(counts[2])} from 2+ months ago.`;
-  factBars.set(text,[['This month',counts[0]],['Last month',counts[1]],['2+ months',counts[2]]]);return [text];
+  if(counts.filter(Boolean).length<2)return[];
+  const text=`Dues: ${counts.map((count,index)=>count?`${number(count)} ${['this month','last month','older'][index]}`:'').filter(Boolean).join(', ')}.`;
+  factBars.set(text,[['This month',counts[0]],['Last month',counts[1]],['Older',counts[2]]]);return [text];
 }
 function easyWinFacts(students){
   const facts=[],number=value=>value.toLocaleString('en-IN'),day=back=>{const date=indiaToday();date.setDate(date.getDate()-back);return toIsoDate(date);},today=day(0),yesterday=day(1),weekStart=day(6);
@@ -556,12 +556,12 @@ function easyWinFacts(students){
     if(ok){clear++;if(paid&&paid>=weekStart&&paid<=today)cleared++;}else if(Object.values(pastDueMonthAmounts(student)).filter(amount=>Number(amount)>0).length===1)oneMonth++;
     if(paid&&paid===today)paidToday++;else if(paid&&paid===yesterday)paidYesterday++;
   }
-  if(oneMonth)facts.push(`${number(oneMonth)} students owe only one month. If they pay, ${Math.round((clear+oneMonth)*100/students.length)}% of students are clear. Call them first.`);
-  if(cleared)facts.push(`${number(cleared)} ${cleared===1?'student':'students'} paid in the last 7 days and ${cleared===1?'is':'are'} now clear. Well done!`);
+  if(oneMonth)facts.push(`${number(oneMonth)} ${oneMonth===1?'student owes':'students owe'} only 1 month. Call them first.`);
+  if(cleared)facts.push(`${number(cleared)} ${cleared===1?'student':'students'} cleared in 7 days. Well done!`);
   // One line for today and yesterday together. A Sunday is not a fair day to beat.
   const compare=paidYesterday&&parseDate(yesterday).getDay()!==0;
-  if(paidToday&&compare)facts.push(paidToday>paidYesterday?`${number(paidToday)} students paid today. Yesterday it was ${number(paidYesterday)}. Well done!`:`${number(paidToday)} ${paidToday===1?'student':'students'} paid today. Yesterday it was ${number(paidYesterday)}. ${number(paidYesterday-paidToday+1)} more to beat it!`);
-  else if(compare)facts.push(`${number(paidYesterday)} ${paidYesterday===1?'student':'students'} paid yesterday. Can we beat that today?`);
+  if(paidToday&&compare)facts.push(paidToday>paidYesterday?`${number(paidToday)} paid today, ${number(paidYesterday)} yesterday. Well done!`:`${number(paidToday)} paid today, ${number(paidYesterday)} yesterday. ${number(paidYesterday-paidToday+1)} more to beat it!`);
+  else if(compare)facts.push(`${number(paidYesterday)} paid yesterday. Beat it today!`);
   return facts;
 }
 function motivationFacts(students,cohort=null){
@@ -573,7 +573,7 @@ function motivationFacts(students,cohort=null){
 // The last facts are kept on the device, so the next login shows them at once.
 // Lines about today are left out: they would be wrong by then.
 let loginFactsSavedAt=0;
-function savedFactsKey(){return `edunidhi-motivation-v6:${currentAccessGroup()}`;}
+function savedFactsKey(){return `edunidhi-motivation-v7:${currentAccessGroup()}`;}
 function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.filter(text=>!/today|yesterday/i.test(text)).slice(0,14).map(text=>({text,bars:factBars.get(text)||null,percent:Boolean(factBars.get(text)?.percent)}))}));}catch(ignored){}}
 function savedFacts(){
   try{const saved=JSON.parse(localStorage.getItem(savedFactsKey())||'null');if(!Array.isArray(saved?.facts)||Date.now()-Number(saved.savedAt)>3*86400000)return[];loginFactsSavedAt=Number(saved.savedAt)||0;return saved.facts.map(item=>{if(item.bars)factBars.set(item.text,Object.assign(item.bars,{percent:Boolean(item.percent)}));return String(item.text);});}catch(ignored){return[];}
@@ -620,7 +620,7 @@ function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDe
 const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
 // Students is this page's own list. Kakatiya still uses its own software.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SRI_GAYATRI_FINANCE','Finance'],['SCHOOL_ACCOUNTS','School expenses']]}
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
 function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&(!school.management||currentAccessGroup()==='All Groups')?school:null;}
@@ -654,7 +654,7 @@ function closeSchoolMore(){const menu=document.getElementById('schoolMore');if(!
 function toggleSchoolMore(){
   const menu=document.getElementById('schoolMore'),button=document.getElementById('schoolMoreButton');if(!menu||!button)return;if(!menu.hidden){closeSchoolMore();return;}
   const group=document.getElementById('schoolTabs').dataset.group;if(accountsMode!=='page')useAccountsOf(group);
-  const items=[['Add student',()=>openSchoolForm('ADD_STUDENT')],['Add many from Excel',()=>openSchoolForm('BULK_UPLOAD')],['All records and left students',()=>openSchoolPage('LEDGER')],['Shared receipts',()=>openSchoolPage('FLAGGED_RECEIPTS')],...(group==='Kakatiya School'?[['Class fees',()=>openSchoolForm('CLASS_MASTER')]]:[]),['School settings',()=>openSchoolForm('SCHOOL_SETTINGS')],['Help',()=>openSchoolForm('HELP')]];
+  const items=[['Add student',()=>openSchoolForm('ADD_STUDENT')],['Payment analytics',()=>openPaymentAnalytics()],...(group==='Kakatiya School'?[['Class fees',()=>openSchoolForm('CLASS_MASTER')]]:[]),['School settings',()=>openSchoolForm('SCHOOL_SETTINGS')]];
   menu.replaceChildren(...items.map(item=>{if(!item)return document.createElement('hr');const entry=document.createElement('button');entry.type='button';entry.setAttribute('role','menuitem');entry.textContent=item[0];entry.disabled=Boolean(item[2]);entry.onclick=()=>{closeSchoolMore();item[1]();};return entry;}));
   menu.hidden=false;const place=button.getBoundingClientRect();menu.style.top=`${Math.round(place.bottom+6)}px`;menu.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-menu.offsetWidth-8)))}px`;button.setAttribute('aria-expanded','true');
 }
@@ -860,8 +860,12 @@ function acceptLogin(){
 
 const MONTH_ORDER=['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'];
 function defaultWorkMonth(){const month=indiaToday().getMonth();return MONTH_ORDER[(month+7)%12];}
-function initInchargeMonthControl(){const slider=document.getElementById('inchargeMonthSlider');if(!slider)return;if(!selectedWorkMonth)selectedWorkMonth=defaultWorkMonth();const index=Math.max(0,MONTH_ORDER.indexOf(selectedWorkMonth));slider.value=String(index);document.getElementById('inchargeMonthCurrent').textContent=monthYear(selectedWorkMonth);document.getElementById('inchargeMonthLabels').replaceChildren(...MONTH_ORDER.map(key=>{const label=document.createElement('span');label.textContent=key.slice(0,3);return label;}));}
-function changeInchargeMonth(value){closeReportList();const index=Math.max(0,Math.min(11,Number(value)||0));selectedWorkMonth=MONTH_ORDER[index];const label=document.getElementById('inchargeMonthCurrent');if(label)label.textContent=monthYear(selectedWorkMonth);rowLimit=100;monthGroupFilter='TILL';renderRows({refreshCounts:false});}
+function initInchargeMonthControl(){const slider=document.getElementById('inchargeMonthSlider');if(!slider)return;if(!selectedWorkMonth)selectedWorkMonth=defaultWorkMonth();const index=Math.max(0,MONTH_ORDER.indexOf(selectedWorkMonth));slider.value=String(index);showInchargeMonth();document.getElementById('inchargeMonthLabels').replaceChildren(...MONTH_ORDER.map(key=>{const label=document.createElement('span');label.textContent=key.slice(0,3);return label;}));}
+// Every student is listed until someone moves the month slider.
+let monthPicked=false;
+function showInchargeMonth(){const label=document.getElementById('inchargeMonthCurrent'),button=document.getElementById('showAllMonths');if(label)label.textContent=monthPicked?monthYear(selectedWorkMonth):'All students';if(button)button.hidden=!monthPicked;}
+function resetInchargeMonth(){if(!monthPicked)return;monthPicked=false;selectedWorkMonth='';initInchargeMonthControl();}
+function changeInchargeMonth(value){closeReportList();monthPicked=true;const index=Math.max(0,Math.min(11,Number(value)||0));selectedWorkMonth=MONTH_ORDER[index];showInchargeMonth();rowLimit=100;monthGroupFilter='TILL';renderRows({refreshCounts:false});}
 const UNSCHEDULED_MONTH='UNSCHEDULED';
 const MONTH_LABELS={JUN:'JUNE',JUL:'JULY',AUG:'AUGUST',SEP:'SEPTEMBER',SEPT:'SEPTEMBER',OCT:'OCTOBER',NOV:'NOVEMBER',DEC:'DECEMBER',JAN:'JANUARY',FEB:'FEBRUARY',MAR:'MARCH',APR:'APRIL'};
 function componentMonth(label){const value=safe(label).trim().toUpperCase();if(MONTH_ORDER.includes(value))return value;return MONTH_LABELS[value]||'';}
@@ -1010,7 +1014,7 @@ function cardToCollectBackEligible(student){return !(typeof temporaryAuthorizati
 function cardToCollectBack(student){return cardToCollectBackEligible(student)&&String(student.cardStatus||'').toUpperCase()!=='COLLECTED';}
 function slipExpiredToCollectEligible(student){const expiry=effectivePermissionDate(student),tier=studentTier(student);return pastDueTotal(student)>studentToleranceFor(student)&&Boolean(expiry)&&expiry<toIsoDate(indiaToday())&&(tier==='STOP'||tier==='SEND');}
 function slipExpiredToCollect(student){const expiry=effectivePermissionDate(student);return slipExpiredToCollectEligible(student)&&String(student.slipCollectedKey||'')!==expiry;}
-function inchargeMonthMatches(student){if(!selectedWorkMonth)return true;const outstanding=monthAmounts(student),selectedIndex=MONTH_ORDER.indexOf(selectedWorkMonth);if(selectedIndex<0)return true;const earliestIndex=MONTH_ORDER.findIndex(month=>Number(outstanding[month]||0)>0);return earliestIndex>=selectedIndex;}
+function inchargeMonthMatches(student){if(!monthPicked||!selectedWorkMonth)return true;const outstanding=monthAmounts(student),selectedIndex=MONTH_ORDER.indexOf(selectedWorkMonth);if(selectedIndex<0)return true;const earliestIndex=MONTH_ORDER.findIndex(month=>Number(outstanding[month]||0)>0);return earliestIndex>=selectedIndex;}
 function noCardWorkflowGroup(group){return ['SSC KG','EUROKIDS','SRI GAYATRI SCHOOL'].includes(String(group||'').toUpperCase());}
 // These schools give no cards, so the same lists carry plain names there.
 function noCardView(){return noCardWorkflowGroup(isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value||'All');}
@@ -1179,7 +1183,7 @@ function renderSummary(){
   pills.forEach(pill=>pill.hidden=false);setActive();
 }
 function showQueueReconciliationIssue(message){if(isInChargeLogin())setInchargeFreshnessNotice(message,{state:'failed',retry:true});else status('Queue needs a refresh',message,true);}
-function selectTodayWork(category){const current=document.getElementById('permissionFilter').value,next=category===current?'ALL':category,issue=workQueueReconciliationIssue(next);if(issue){showQueueReconciliationIssue(issue);return;}reportList=null;document.getElementById('permissionFilter').value=next;document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';document.getElementById('search').value='';document.getElementById('activeFilterSummary').textContent=next==='ALL'?`${currentAccessGroup()} · All students`:document.querySelector(`[data-work-card="${next}"] strong`)?.textContent||'Today’s work';if(next==='ALL'){sortState={key:'dueTillDate',descending:true};renderRows({refreshCounts:false});}else{filteredStudents=inchargeWorkStudents(next);renderRows({refreshCounts:false,reuseFiltered:true,sortFiltered:true});}document.querySelectorAll('[data-work-card]').forEach(card=>card.classList.toggle('active',card.dataset.workCard===next));}
+function selectTodayWork(category){const current=document.getElementById('permissionFilter').value,next=category===current?'ALL':category,issue=workQueueReconciliationIssue(next);if(issue){showQueueReconciliationIssue(issue);return;}reportList=null;resetInchargeMonth();document.getElementById('permissionFilter').value=next;document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';document.getElementById('search').value='';document.getElementById('activeFilterSummary').textContent=next==='ALL'?`${currentAccessGroup()} · All students`:document.querySelector(`[data-work-card="${next}"] strong`)?.textContent||'Today’s work';if(next==='ALL'){sortState={key:'dueTillDate',descending:true};renderRows({refreshCounts:false});}else{filteredStudents=inchargeWorkStudents(next);renderRows({refreshCounts:false,reuseFiltered:true,sortFiltered:true});}document.querySelectorAll('[data-work-card]').forEach(card=>card.classList.toggle('active',card.dataset.workCard===next));}
 // Ask which list to share when some students are already done.
 function shareTodayWork(category){
   if(!sessionStorage.getItem('edunidhi_session'))return;const issue=workQueueReconciliationIssue(category);if(issue){showQueueReconciliationIssue(issue);return;}
@@ -1206,7 +1210,7 @@ function sendWorkList(category,students,leftCount=students.length){
   const copied=navigator.clipboard?.writeText(message);if(!copied){window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener');return;}
   const modal=document.getElementById('shareCopiedModal');copied.then(()=>{modal.hidden=false;}).catch(()=>window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener'));
 }
-function showMyGroupData(){if(!isInChargeLogin())return;reportList=null;document.getElementById('permissionFilter').value='ALL';document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};document.getElementById('activeFilterSummary').textContent=`${currentAccessGroup()} · My group data`;document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.remove('active'));renderRows({refreshCounts:false});}
+function showMyGroupData(){if(!isInChargeLogin())return;reportList=null;resetInchargeMonth();document.getElementById('permissionFilter').value='ALL';document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};document.getElementById('activeFilterSummary').textContent=`${currentAccessGroup()} · My group data`;document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.remove('active'));renderRows({refreshCounts:false});}
 // Opens the student list behind a line of the report. The list stays until the
 // person searches, changes a filter or presses "Show all".
 let reportList=null;
@@ -1230,7 +1234,7 @@ function showMessageListSwitch(){
   if(!finished&&!sent){target.textContent=title;return;}
   const button=document.createElement('button');button.type='button';button.className='report-list-close';button.textContent=finished?'Back to messages':`${sent} finished \u00b7 Undo`;button.onclick=()=>selectTodayWork(finished?'PARENT_MESSAGES_TODAY':'PARENT_MESSAGES_SENT_TODAY');target.replaceChildren(`${title} `,button);
 }
-function showReportListTitle(){const target=document.getElementById('activeFilterSummary'),button=document.createElement('button');button.type='button';button.className='report-list-close';button.textContent='Show all';button.onclick=()=>{closeReportList();renderRows({refreshCounts:false});};target.replaceChildren(`${reportList.title}: ${filteredStudents.length.toLocaleString('en-IN')} students`,button);}
+function showReportListTitle(){const target=document.getElementById('activeFilterSummary'),button=document.createElement('button');button.type='button';button.className='report-list-close';button.textContent='Show all';button.onclick=()=>{closeReportList();resetInchargeMonth();renderRows({refreshCounts:false});};target.replaceChildren(`${reportList.title}: ${filteredStudents.length.toLocaleString('en-IN')} students`,button);}
 function filterChanged(){closeReportList();rowLimit=100;monthGroupFilter='TILL';clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(()=>{searchRenderTimer=null;renderRows({refreshCounts:false});},120);}
 function monthChanged(){closeReportList();rowLimit=100;monthGroupFilter='TILL';renderRows();}
 function toggleBifurcationGroup(group){rowLimit=100;monthGroupFilter=group;renderRows();}
@@ -1432,7 +1436,7 @@ function openNewBuild(){
 function checkNewBuild(){fetch(`index.html?check=${Date.now()}`,{cache:'no-store'}).then(response=>response.ok?response.text():'').then(page=>{const build=page.match(/app\.js\?v=([\w-]+)/)?.[1]||'';newBuildReady=build&&build!==APP_BUILD?build:'';openNewBuild();}).catch(()=>{});}
 setInterval(checkNewBuild,600000);setInterval(openNewBuild,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewBuild();else openNewBuild();});
 function editUpdateSchedule(){status('Full SchoolKnot review','Automatic full reviews run at 00:00 and 12:00 India time. Login opens the latest verified saved figures.');}
-function clearFilters(){reportList=null;document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();if(currentAccessGroup()==='All Groups')sessionStorage.setItem('edunidhi_selected_group_filter','All');document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='TILL';rowLimit=100;renderRows();}
+function clearFilters(){reportList=null;resetInchargeMonth();document.getElementById('search').value='';document.getElementById('feeStatus').value='ALL';document.getElementById('groupFilter').value=currentAccessGroup()==='All Groups'?'All':currentAccessGroup();if(currentAccessGroup()==='All Groups')sessionStorage.setItem('edunidhi_selected_group_filter','All');document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value='ALL';syncFilterOptions();monthGroupFilter='TILL';rowLimit=100;renderRows();}
 function loadMoreStudents(){const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;rowLimit+=100;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch});}
 function lakhMoney(value){return `\u20b9${(Number(value||0)/100000).toFixed(2)}L`;}
 function updateInchargeSelectedBalance(){const el=document.getElementById('inchargeSelectedBalance');if(!el)return;el.hidden=!sessionStorage.getItem('edunidhi_session');if(el.hidden)return;const group=document.getElementById('groupFilter')?.value||'All',selected=document.getElementById('permissionFilter')?.value||'ALL',groupRoster=allStudents().filter(student=>studentMatchesAccessGroup(student,group)),roster=selected==='ALL'?groupRoster:inchargeWorkStudents(selected,groupRoster),monthKey=MONTH_ORDER.includes(selectedWorkMonth)?selectedWorkMonth:'';if(!monthKey){const total=roster.reduce((sum,student)=>sum+pastDueTotal(student),0);el.textContent=`Total due: ${lakhMoney(total)}`;return;}const monthIndex=MONTH_ORDER.indexOf(monthKey),amountFor=(student,month)=>{const value=Number(monthAmounts(student)?.[month]);return Number.isFinite(value)?value:0;},monthTotal=roster.reduce((sum,student)=>sum+amountFor(student,monthKey),0),throughTotal=roster.reduce((sum,student)=>sum+MONTH_ORDER.slice(0,monthIndex+1).reduce((part,month)=>part+amountFor(student,month),0)+amountFor(student,UNSCHEDULED_MONTH),0),earlierTotal=Math.max(0,throughTotal-monthTotal),monthName=monthKey[0]+monthKey.slice(1).toLowerCase(),before=monthIndex?MONTH_ORDER[monthIndex-1]:'';el.textContent=before?`Due till ${before[0]+before.slice(1).toLowerCase()}: ${lakhMoney(earlierTotal)} + ${monthName}: ${lakhMoney(monthTotal)} = ${lakhMoney(throughTotal)}`:`${monthName}: ${lakhMoney(throughTotal)}`;}

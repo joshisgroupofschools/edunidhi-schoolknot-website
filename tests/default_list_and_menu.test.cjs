@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('app.js','utf8'),line=name=>{const found=source.match(new RegExp(`^function ${name}\\([^\\n]*`,'m'));assert.ok(found,name);return found[0];};
+
+// Everyone is listed until a card is tapped or the month slider is moved.
+const nodes={inchargeMonthSlider:{},inchargeMonthCurrent:{},showAllMonths:{},inchargeMonthLabels:{replaceChildren(){}}};
+const context=vm.createContext({document:{getElementById:id=>nodes[id],createElement:()=>({})},MONTH_ORDER:['JUNE','JULY','AUGUST'],defaultWorkMonth:()=>'AUGUST',monthYear:month=>month,monthAmounts:student=>student.months,closeReportList(){},renderRows(){},rowLimit:0,monthGroupFilter:'',selectedWorkMonth:''});
+vm.runInContext(`let monthPicked=false;${['initInchargeMonthControl','showInchargeMonth','resetInchargeMonth','changeInchargeMonth','inchargeMonthMatches'].map(line).join('\n')}\nObject.assign(this,{initInchargeMonthControl,resetInchargeMonth,changeInchargeMonth,inchargeMonthMatches});`,context);
+const students=[{months:{JUNE:5}},{months:{AUGUST:5}},{months:{}}],shown=()=>students.filter(context.inchargeMonthMatches).length;
+context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear or not');assert.equal(nodes.inchargeMonthCurrent.textContent,'All students');assert.equal(nodes.showAllMonths.hidden,true);
+context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');assert.equal(nodes.showAllMonths.hidden,false);
+context.resetInchargeMonth();assert.equal(shown(),3);assert.equal(nodes.showAllMonths.hidden,true);
+for(const name of ['selectTodayWork','selectManagementGroup','clearFilters','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
+
+// Sri Gayatri: one Reports page, and three things under More.
+const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'School expenses'/);
+const menu=source.slice(source.indexOf('function toggleSchoolMore('),source.indexOf('menu.replaceChildren(',source.indexOf('function toggleSchoolMore(')));
+assert.deepEqual([...menu.matchAll(/\['([^']+)',\(\)=>/g)].map(match=>match[1]).filter(name=>name!=='Class fees'),['Add student','Payment analytics','School settings']);
