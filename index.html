@@ -675,9 +675,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
   body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) minmax(185px,auto) 46px 64px!important;grid-template-areas:"worktitle status update logout"!important}
   body.incharge-mode #statusPill{grid-area:status;display:flex!important;min-width:0;padding:4px 9px}
   body.incharge-mode #update{grid-area:update!important;width:42px!important;min-width:42px!important;height:38px!important;min-height:38px!important}
-  #standardWorkGrid[hidden],#nonCardGroupWorkGrid[hidden]{display:none!important}
-  .non-card-group-work-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media(max-width:760px){.non-card-group-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.status-pill{min-width:0!important;width:100%;border-radius:10px}body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px!important;grid-template-areas:"worktitle update logout" "status status status"!important}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch}body.incharge-mode #update{width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important}}
+  #standardWorkGrid[hidden]{display:none!important}
+  @media(max-width:760px){.status-pill{min-width:0!important;width:100%;border-radius:10px}body.incharge-mode header .top{grid-template-columns:minmax(0,1fr) 42px 62px!important;grid-template-areas:"worktitle update logout" "status status status"!important}body.incharge-mode #statusPill{grid-area:status;justify-self:stretch}body.incharge-mode #update{width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important}}
   body.management-mode .brand,body.management-mode .title,body.management-mode .year,body.management-mode .spacer,body.management-mode #headerMenuToggle,body.management-mode #headerMenu{display:none!important}
   body.management-mode header{height:auto;min-height:64px}
   /* Keep management controls in a single predictable grid at each breakpoint. */
@@ -815,11 +814,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
 
       <div class="incharge-work-card" data-work-card="PARENT_MESSAGES_TODAY" onclick="selectTodayWork('PARENT_MESSAGES_TODAY')" role="button" tabindex="0"><strong>PARENT MESSAGES TODAY</strong><span id="inchargeGivenCount">Loading...</span><small id="inchargeGivenShare">—</small><div id="messageBreakup" class="message-breakup"></div></div>
 
-    </div>
-    <div id="nonCardGroupWorkGrid" class="incharge-work-grid non-card-group-work-grid" hidden aria-label="Fee follow-up status">
-      <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_DUE" onclick="selectTodayWork('SPECIAL_NO_DUE')" role="button" tabindex="0"><strong>NO DUES</strong><span id="specialNoDueCount">Loading...</span><small>students, fees clear</small></div>
-      <div class="incharge-work-card" data-special-work-card="SPECIAL_WITH_PERMISSION" onclick="selectTodayWork('SPECIAL_WITH_PERMISSION')" role="button" tabindex="0"><strong>WITH PERMISSION</strong><span id="specialWithPermissionCount">Loading...</span><small>students, date still valid</small></div>
-      <div class="incharge-work-card" data-special-work-card="SPECIAL_NO_PERMISSION" onclick="selectTodayWork('SPECIAL_NO_PERMISSION')" role="button" tabindex="0"><strong>NO PERMISSION</strong><span id="specialNoPermissionCount">Loading...</span><small>students with fees due</small></div>
     </div>
     <div class="work-strip">
     <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><div class="fact-buttons"><button class="incharge-analytics" type="button" onclick="openPaymentAnalytics()">Payment analytics</button><button type="button" onclick="nextTodayWorkInsight()">Next</button></div></details>
@@ -979,9 +973,12 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     html body.incharge-mode #inchargeLogoutButton{height:38px!important;min-height:38px!important;font-size:13px!important;font-weight:700}
     html body #inchargeSimpleNotice:not([hidden]){min-height:0!important;margin:0!important;padding:4px 14px 7px!important;border:0!important;background:transparent!important;font-size:12.5px!important}
 
-    html body #nonCardGroupWorkGrid.non-card-group-work-grid:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important}
-    html body [data-special-work-card="SPECIAL_WITH_PERMISSION"]{--edge:#2f6fc0!important}html body [data-special-work-card="SPECIAL_NO_PERMISSION"]{--edge:#c8323f!important}
-    html body #nonCardGroupWorkGrid .incharge-work-card>strong{padding-right:0}
+    /* Schools without cards: three lists and the messages. */
+    html body #standardWorkGrid>.incharge-work-card[hidden]{display:none!important}
+    html body #standardWorkGrid.no-card-group>[data-work-card="TODAY_ACTION_LIST"]{--edge:#c8323f!important}
+    @media(min-width:1000px){html body #standardWorkGrid.no-card-group:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(322px,1.4fr)!important}}
+    @media(min-width:761px) and (max-width:999px){html body #standardWorkGrid.no-card-group:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+    @media(max-width:760px){html body #standardWorkGrid.no-card-group>[data-work-card="BIOMETRIC_TO_ISSUE"]{grid-column:1/-1!important}}
     /* Facts and month side by side. */
     .work-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
     @media(min-width:761px){.work-strip{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
@@ -1052,8 +1049,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .fact-board em{font-size:12px;font-style:normal;font-weight:800;color:#087b59}.fact-board-due em{color:#a51d33}
     .fact-board>span>span{display:grid;grid-template-columns:14px minmax(0,1fr);gap:0 5px;font-size:13px;line-height:1.3;color:#14243c}.fact-board i{font-style:normal;font-weight:700;color:#607894}.fact-board b{font-weight:700;overflow-wrap:anywhere}.fact-board small{grid-column:2;margin:0;font-size:12px;font-weight:600;color:#4d6480}
     .fact-board-title{font-size:13px;font-weight:600;color:#4d6480}
-    #todayWorkInsightText .fact-board{gap:6px 10px;margin-top:2px}#todayWorkInsightText .fact-board>span{gap:1px;padding:5px 10px}#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr) auto;line-height:1.35}#todayWorkInsightText .fact-board small{grid-column:3;white-space:nowrap}#todayWorkInsightText .fact-board-title{display:none}
-    @media(max-width:760px){#todayWorkInsightText .fact-board{margin-top:9px}#todayWorkInsightText .fact-board>span{padding:6px 8px}}
+    #todayWorkInsightText .fact-board{gap:6px 10px;margin-top:9px}#todayWorkInsightText .fact-board>span{gap:1px;padding:5px 10px}#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr) auto;line-height:1.35}#todayWorkInsightText .fact-board small{grid-column:3;white-space:nowrap}#todayWorkInsightText .fact-board-title{display:none}
+    @media(max-width:760px){#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr)}#todayWorkInsightText .fact-board small{grid-column:2}#todayWorkInsightText .fact-board{margin-top:9px}#todayWorkInsightText .fact-board>span{padding:6px 8px}}
     @media(prefers-reduced-motion:reduce){.fact-card,.fact-bar i,#todayWorkInsightText.fact-in{animation:none}.fact-popup-spinner{animation-duration:2s}}
     html body #todayWorkInsight>.fact-buttons{position:absolute;top:5px;right:6px;display:flex;gap:5px}html body .fact-buttons button{width:auto;min-height:26px;height:26px;padding:0 10px;border:0;border-radius:6px;background:#eef3f8;color:#33506f;font-size:12px;font-weight:700;white-space:nowrap}
     .fact-buttons .incharge-analytics{display:none}body.incharge-mode .fact-buttons .incharge-analytics{display:block}html body .fact-buttons .incharge-analytics{background:#e3f4ec;color:#087b59}
@@ -1121,6 +1118,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 -4px;font-size:13px;font-weight:700;color:#14243c}.an-key span{display:flex;align-items:center;gap:7px}.an-key i{width:12px;height:12px;border-radius:3px;background:#009b68}.an-key .is-other i{background:#aab8c7}
     @media(max-width:700px){html body .an-table table th:nth-child(n),html body .an-table table td:nth-child(n){display:table-cell}html body .an-table table.an-months{border-spacing:2px}html body .an-table table.an-months td.an-heat{min-width:32px;padding:7px 1px;font-size:11.5px}html body .an-table table.an-months th[scope=row]{position:sticky;left:0;z-index:1;max-width:84px;padding-right:4px;background:#fff;white-space:normal;font-size:11.5px;line-height:1.25}html body .an-table table.an-compare th{white-space:normal}html body .an-table table.an-compare td:nth-child(2){width:30%!important}}
   </style>
-  <script src="app.js?v=2026-12-28-todo"></script>
+  <script src="app.js?v=2026-12-28-no-due"></script>
 </body>
 </html>

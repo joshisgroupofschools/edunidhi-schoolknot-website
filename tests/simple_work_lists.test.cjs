@@ -10,7 +10,7 @@ const block=name=>{const start=source.indexOf(`function ${name}(`),end=source.in
 // itself after each save.
 const counts=block('renderPermissionActions');
 for(const card of html.match(/data-work-card="[A-Z_]+"/g).map(text=>text.slice(16,-1)))assert.ok(new RegExp(`(standardOptions|messageOptions)=\\[[\\s\\S]*'${card}'`).test(counts),`${card} can stay selected`);
-assert.match(counts,/special\?specialOptions:standardOptions/,'the KG, Eurokids and Sri Gayatri lists can stay selected too');
+assert.match(counts,/\.\.\.standardOptions,\.\.\.messageOptions/,'the KG, Eurokids and Sri Gayatri lists can stay selected too');
 
 // STOP or SEND counts only when staff chose it after the permission ended.
 let today='2026-12-21';
