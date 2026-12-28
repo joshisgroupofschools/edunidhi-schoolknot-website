@@ -18,6 +18,7 @@ const ok=data=>()=>Promise.resolve({ok:true,data}),run=async next=>{reply=next;c
   assert.deepEqual(await run(ok({reset:true,to:6,changes:[]})),['LOAD']);
   await run(ok({to:7,changes:[{lost:true}],revision:'r2'}));assert.equal(c.data.workflowRevision,6,'a student who was not found is not skipped');
   assert.deepEqual(await run(ok({to:7,changes:[{lost:true}],revision:'r2'})),[],'the same missing student does not redraw every time');
+  c.pollTimer=1;const busy=await run(ok({to:9,changes:[{id:3}],revision:'r3'}));assert.ok(busy.includes('DRAW')&&!busy.includes('LOAD'),'staff changes still arrive during a payment check');c.pollTimer=null;c.data.dashboardRevision='r3';
   const before=calls.length;c.studentWriteQueue.set('x',1);await run(ok({to:8,changes:[{id:2}]}));assert.equal(calls.length,before,'the own save goes first');c.studentWriteQueue.clear();
   c.document.hidden=true;await run(ok({to:8,changes:[]}));assert.equal(calls.length,before,'a hidden page does not ask');c.document.hidden=false;
   await run(()=>Promise.reject(new Error('offline')));assert.deepEqual(seen,[]);

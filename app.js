@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-live-1';
+const APP_BUILD='2026-12-28-live-2';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1444,7 +1444,7 @@ let liveTimer=null,liveBusy=false,liveFailures=0,liveNextAt=0,liveUnmatchedTo=0,
 function startLiveChanges(){if(!liveTimer)liveTimer=setInterval(checkLiveChanges,1000);}
 function checkLiveChanges(){
   // The page's own save goes first; its reply already carries the new number.
-  if(liveBusy||Date.now()<liveNextAt||document.hidden||!sessionToken||!data||pollTimer||loginSubmitting||data.financialDataUnavailable||studentWriteQueue.size)return;
+  if(liveBusy||Date.now()<liveNextAt||document.hidden||!sessionToken||!data||loginSubmitting||data.financialDataUnavailable||studentWriteQueue.size)return;
   const since=Number(data.workflowRevision),from=data,token=sessionToken;if(!Number.isSafeInteger(since))return;
   liveBusy=true;
   callApi('liveChanges',{since:String(since)}).then(result=>{
@@ -1452,15 +1452,15 @@ function checkLiveChanges(){
     liveFailures=0;
     if(token!==sessionToken||from!==data||Number(data.workflowRevision)!==since||studentWriteQueue.size)return;
     const live=result.data,to=Number(live.to);
-    if(live.reset){loadData();return;}
+    if(live.reset){if(!pollTimer)loadData();return;}
     if(live.changes?.length&&to!==liveUnmatchedTo){
       const applied=applyWorkflowChangesToDashboard(data,live.changes);
       // Keep the old number when a student was not found, so a later save is checked again.
       if(applied.unresolved)liveUnmatchedTo=to;else data.workflowRevision=to;
       showLiveChanges();
     }else if(!live.changes?.length&&to>since)data.workflowRevision=to;
-    if(live.revision&&live.revision!==String(data.dashboardRevision||''))loadData();
-  }).catch(()=>{liveFailures=Math.min(4,liveFailures+1);}).finally(()=>{liveBusy=false;liveNextAt=Date.now()+5000*Math.pow(2,liveFailures);});
+    if(!pollTimer&&live.revision&&live.revision!==String(data.dashboardRevision||''))loadData();
+  }).catch(()=>{liveFailures=Math.min(4,liveFailures+1);}).finally(()=>{liveBusy=false;liveNextAt=Date.now()+4000*Math.pow(2,liveFailures);});
 }
 // Wait until the finger or mouse is still, so a list never moves under a tap.
 function showLiveChanges(){
