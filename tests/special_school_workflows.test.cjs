@@ -35,15 +35,20 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.match(html, /id="schoolTabs"[^>]*hidden>/); assert.match(source, /ACCOUNTS_PAGE='\.\.\/kts\/\?embed=1'/);
   // The switch is in the header, and the Edunidhi login opens the accounts.
   assert.ok(html.indexOf('id="schoolTabs"') < html.indexOf('</header>'), 'the switch is in the header');
-  assert.match(fn('accountsSession'), /callApi\('schoolAccounts'\)/); assert.match(source, /if\(sessionToken!==token\|\|panel\.querySelector\('iframe'\)\)return;/);
+  assert.match(fn('accountsSession'), /callApi\('schoolAccounts',\{schoolId:/); assert.match(source, /if\(sessionToken!==token\|\|accountsGroup!==group\|\|panel\.querySelector\('iframe'\)\)return;/);
   // One page: three actions in every list, and the forms open over the list.
   const actions = fn('buildSchoolActions');
   assert.deepEqual([...actions.matchAll(/add\('[a-z-]+','([A-Za-z ]+)'/g)].map(match => match[1]), ['Collect fees', 'Ledger', 'Settings']);
   assert.doesNotMatch(actions, /isInChargeLogin/, 'the principal collects fees and opens settings too');
   // Only the investor accounts and the all-schools tools stay with management.
-  const pages = vm.runInNewContext(source.match(/const SCHOOL_PAGES=(\[.*?\]);\r?\n/)[1]);
-  assert.equal(pages.filter(page => !page[2]).length, 0, 'the principal sees every page; the server leaves out investor records');
-  assert.match(fn('toggleSchoolMore'), /isInChargeLogin\(\)\?\[null,\['Payment analytics',openPaymentAnalytics\]\]:\[null,tool\('bulkPermissionButton'\)/);
+  // Kakatiya's accounts are not opened here; one school's student never opens in the other.
+  let login = 'All Groups'; const schools = vm.createContext({String, currentAccessGroup: () => login, displayGroup: value => value});
+  vm.runInContext(source.slice(source.indexOf('const ACCOUNT_SCHOOLS='), source.indexOf('let accountsGroup=')) + fn('accountSchool') + '\n' + source.match(/function accountsStudentId[^\n]+/)[0] + '\nthis.id=accountsStudentId;this.schools=ACCOUNT_SCHOOLS', schools);
+  const kakatiya = {group: 'Kakatiya School', admission: 'KTS::KAKATIYA::a::1'}, gayatri = {group: 'Sri Gayatri School', admission: 'KTS::SRI_GAYATRI::b'};
+  assert.deepEqual([schools.id(kakatiya), schools.id(gayatri), schools.id({...gayatri, group: 'Kakatiya School'}), schools.id({group: 'SSC 1-5', admission: '12'})], ['', 'b', '', '']);
+  login = 'Kakatiya School'; assert.equal(schools.id(kakatiya), '', 'Kakatiya keeps its own software');
+  login = 'Sri Gayatri School'; assert.equal(schools.id(gayatri), 'b');
+  assert.equal(new Set(Object.values(schools.schools).map(item => item.session)).size, 1);
   // Parent messages: WhatsApp, SMS, Message sent, Diary written.
   const order = (text, words) => words.map(word => text.indexOf(word)).every((at, index, all) => at >= 0 && (!index || at > all[index - 1]));
   const line = fn('schoolTaskLine'), work = fn('buildWorkActions');
@@ -57,6 +62,6 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   // An exception date becomes the permission date on the page at once.
   assert.match(fn('storeCardException'), /student\.permissionDate=permission\.permissionDate/);
   assert.match(source, /event\.origin!==window\.location\.origin\|\|event\.source!==frame\.contentWindow/);
-  assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /accountsSignIn=null;[^\n]*removeItem\(ACCOUNTS_SESSION\)/);
+  assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /accountsSignIn=null;[^\n]*removeItem\(school\.session\)/);
 }
 console.log('Schools without cards passed.');

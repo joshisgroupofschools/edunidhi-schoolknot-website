@@ -22,10 +22,10 @@ assert.ok(!wins.some(fact=>/yesterday|full year/.test(fact)),'yesterday was a Su
 const at=indiaToday=>{context.indiaToday=()=>new Date(indiaToday);},pay=(today,before)=>[...Array(today).fill({paid:'2026-12-29',due:0}),...Array(before).fill({paid:'2026-12-28',due:0})],line=(a,b)=>plain(api.easyWinFacts(pay(a,b))).filter(fact=>/yesterday/i.test(fact));
 at(new Date(2026,11,29,12));assert.deepEqual([[24,7],[3,7],[0,7]].map(([a,b])=>line(a,b)),[['24 students paid today. Yesterday it was 7. Well done!'],['3 students paid today. Yesterday it was 7. 5 more to beat it!'],['7 students paid yesterday. Can we beat that today?']]);at(new Date(2026,11,28,12));
 // The target: everyone who owes, spread over the working days left till the 10th.
-const weeks={payingStudents:{until:'2026-12-28',weeks:[60,48,60,72]}},goal=(owing,part,clear)=>plain(api.todayGoalFacts([...Array(owing-part).fill({due:5000}),...Array(part).fill({due:5000,paid:'2026-12-28'}),...Array(clear).fill({due:0,paid:'2026-12-28'}),{due:0}]))[0],rest=' students have a balance and 12 working days are left till 10 Jan. ';
-assert.equal(goal(195,0,0),`Target for today: 17 students. 195${rest}Let us start!`);
-assert.equal(goal(195,4,2),`Target for today: 17 students. 195${rest}6 paid today, 11 more to go!`,'a part payment counts as paid today');
-assert.equal(goal(185,0,19),`Target for today: 17 students. 185${rest}19 paid today. Target reached, excellent work!`,'students who cleared today stay in the target');
+const weeks={payingStudents:{until:'2026-12-28',weeks:[60,48,60,72]}},goal=(owing,part,clear)=>plain(api.todayGoalFacts([...Array(owing-part).fill({due:5000}),...Array(part).fill({due:5000,paid:'2026-12-28'}),...Array(clear).fill({due:0,paid:'2026-12-28'}),{due:0}]))[0];
+assert.equal(goal(195,0,0),'Target today: 17 students. Let us start!');
+assert.equal(goal(195,4,2),'Target today: 17 students. 6 paid, 11 more to go!','a part payment counts as paid today');
+assert.equal(goal(185,0,19),'Target today: 17 students. 19 paid. Target reached!','students who cleared today stay in the target');
 assert.equal(plain(api.todayGoalFacts([{due:0}])).length,0,'nobody owes');
 const days=(...date)=>{at(new Date(...date,12));const target=api.dailyTarget([{due:5000}]);return [target.days,target.last];};
 assert.equal(days(2027,0,4).join(),'6,2027-01-10');assert.equal(days(2027,0,10).join(),'0,2027-01-10');
