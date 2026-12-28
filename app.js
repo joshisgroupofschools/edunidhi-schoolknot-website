@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-one-login-1';
+const APP_BUILD='2026-12-28-clear-facts-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -493,14 +493,8 @@ function starClassFacts(students){
 function todayGoalFacts(students,cohort){
   const weeks=(Array.isArray(cohort?.payingStudents?.weeks)?cohort.payingStudents.weeks:[]).slice(0,4).map(value=>Number(value)||0);if(weeks.length<4||indiaToday().getDay()===0)return[];
   const usual=Math.round(weeks.reduce((sum,value)=>sum+value,0)/24),today=dayFromToday(0),paid=students.filter(student=>toIsoDate(latestPayment(student)?.date)===today).length;if(usual<2)return[];
-  const text=!paid?`About ${usual} students pay on a usual day. Let us cross ${usual} today!`:paid>usual?`${paid} students paid today. A usual day has ${usual}. Excellent work!`:paid===usual?`${paid} students paid today, already as good as a usual day. One more beats it!`:`Today's goal: ${usual} students. ${paid} done, ${usual-paid} to go!`;
+  const base=`Usual day: ${usual} students pay (average of the last 4 weeks, without Sundays).`,text=!paid?`${base} Let us cross ${usual} today!`:paid>usual?`${base} Today: ${paid}. Excellent work!`:paid===usual?`${base} Today: ${paid}, the same. One more beats it!`:`${base} Today: ${paid}. ${usual-paid} to go!`;
   if(paid)factBars.set(text,[['Usual day',usual],['Today',paid]]);return [text];
-}
-// Working days in a row on which at least one parent paid.
-function payingStreakFacts(students,cohort){
-  const until=toIsoDate(cohort?.payingStudents?.until),paidDays=new Set(students.map(student=>toIsoDate(latestPayment(student)?.date)));let days=0;
-  for(let back=0;back<60;back++){const day=dayFromToday(-back);if(paidDays.has(day)){days++;continue;}if(parseDate(day).getDay()===0||day===dayFromToday(0)||(until&&day>until))continue;break;}
-  return days>=5?[`Parents have paid every working day for the last ${days} days. Keep it going today!`]:[];
 }
 // What happened after parents were given time. Only permissions whose date is
 // over count, and only the last one of each student in the last 60 days.
@@ -528,38 +522,42 @@ function promiseFacts(students){
   const result=permissionResults(students),paid=result.CLEAR+result.PART;if(result.total<5||!paid)return[];
   const text=`Asking for a date works: ${Math.round(paid*100/result.total)}% of parents who were given time have paid.`;return paid*2>=result.total?[text]:[`${paid.toLocaleString('en-IN')} parents have paid after they were given time. Ask for a date in every call.`];
 }
-// Old months that are nearly finished, the oldest first.
-function monthFinishFacts(students){
-  const months=analyticsMonths().slice(0,-1),facts=[];
-  for(const month of months){const owing=students.filter(student=>!feeClearanceEligible(student)&&Number(pastDueMonthAmounts(student)[month.name]||0)>0).length,share=owing*100/students.length;if(!owing||share>25)continue;const name=month.name[0]+month.name.slice(1).toLowerCase();facts.push(`${name} fees: ${Math.min(99,Math.round(100-share))}% of students have paid. ${owing.toLocaleString('en-IN')} left. Let us finish ${name}!`);}
-  return facts.slice(0,2);
+// Everyone who owes, once each, by their oldest unpaid month.
+function pendingMonthFacts(students){
+  const months=analyticsMonths().map(month=>month.name),current=months.length-1;if(current<2)return[];
+  const counts=[0,0,0],name=index=>months[index][0]+months[index].slice(1).toLowerCase(),number=value=>value.toLocaleString('en-IN');
+  for(const student of students){if(feeClearanceEligible(student))continue;const owed=pastDueMonthAmounts(student),oldest=months.findIndex(month=>Number(owed[month]||0)>0);if(oldest>=0)counts[Math.min(2,current-oldest)]++;}
+  if(!counts.some(Boolean))return[];
+  const text=`Students who owe: ${number(counts[0])} only this month (${name(current)}), ${number(counts[1])} from last month (${name(current-1)}), ${number(counts[2])} from 2+ months ago.`;
+  factBars.set(text,[['This month',counts[0]],['Last month',counts[1]],['2+ months',counts[2]]]);return [text];
 }
 function easyWinFacts(students){
   const facts=[],number=value=>value.toLocaleString('en-IN'),day=back=>{const date=indiaToday();date.setDate(date.getDate()-back);return toIsoDate(date);},today=day(0),yesterday=day(1),weekStart=day(6);
-  let oneMonth=0,clear=0,yearDone=0,paidToday=0,paidYesterday=0,cleared=0;
+  let oneMonth=0,clear=0,paidToday=0,paidYesterday=0,cleared=0;
   for(const student of students){
     const paid=toIsoDate(latestPayment(student)?.date),ok=feeClearanceEligible(student);
     if(ok){clear++;if(paid&&paid>=weekStart&&paid<=today)cleared++;}else if(Object.values(pastDueMonthAmounts(student)).filter(amount=>Number(amount)>0).length===1)oneMonth++;
-    if(Number(student.total)<=0&&Number(student.totalPaid)>0)yearDone++;
     if(paid&&paid===today)paidToday++;else if(paid&&paid===yesterday)paidYesterday++;
   }
-  if(paidToday)facts.push(`${number(paidToday)} ${paidToday===1?'student has':'students have'} already paid today. Keep going!`);
   if(oneMonth)facts.push(`${number(oneMonth)} students owe only one month. If they pay, ${Math.round((clear+oneMonth)*100/students.length)}% of students are clear. Call them first.`);
   if(cleared)facts.push(`${number(cleared)} ${cleared===1?'student':'students'} paid in the last 7 days and ${cleared===1?'is':'are'} now clear. Well done!`);
-  if(paidYesterday)facts.push(`${number(paidYesterday)} ${paidYesterday===1?'student':'students'} paid yesterday. Can we beat that today?`);
-  if(yearDone)facts.push(`${number(yearDone)} students have already paid the full year. Thank those parents when you meet them.`);
+  // One line for today and yesterday together. A Sunday is not a fair day to beat.
+  const compare=paidYesterday&&parseDate(yesterday).getDay()!==0;
+  if(paidToday&&compare)facts.push(paidToday>paidYesterday?`${number(paidToday)} students paid today. Yesterday it was ${number(paidYesterday)}. Well done!`:`${number(paidToday)} ${paidToday===1?'student':'students'} paid today. Yesterday it was ${number(paidYesterday)}. ${number(paidYesterday-paidToday+1)} more to beat it!`);
+  else if(compare)facts.push(`${number(paidYesterday)} ${paidYesterday===1?'student':'students'} paid yesterday. Can we beat that today?`);
   return facts;
 }
 function motivationFacts(students,cohort=null){
   if(!students.length)return[];
-  const pools=[todayGoalFacts(students,cohort),bestGroupFacts(),starClassFacts(students),easyWinFacts(students),promiseFacts(students),paymentWeekFacts(cohort),payingStreakFacts(students,cohort),monthFinishFacts(students)],mixed=[];
+  const pools=[todayGoalFacts(students,cohort),bestGroupFacts(),starClassFacts(students),easyWinFacts(students),promiseFacts(students),paymentWeekFacts(cohort),pendingMonthFacts(students)],mixed=[];
   for(let index=0;pools.some(pool=>index<pool.length);index++)pools.forEach(pool=>{if(index<pool.length)mixed.push(pool[index]);});
   return [...new Set(mixed)];
 }
 // The last facts are kept on the device, so the next login shows them at once.
+// Lines about today are left out: they would be wrong by then.
 let loginFactsSavedAt=0;
-function savedFactsKey(){return `edunidhi-motivation-v4:${currentAccessGroup()}`;}
-function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.slice(0,14).map(text=>({text,bars:factBars.get(text)||null}))}));}catch(ignored){}}
+function savedFactsKey(){return `edunidhi-motivation-v5:${currentAccessGroup()}`;}
+function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.filter(text=>!/today|yesterday/i.test(text)).slice(0,14).map(text=>({text,bars:factBars.get(text)||null}))}));}catch(ignored){}}
 function savedFacts(){
   try{const saved=JSON.parse(localStorage.getItem(savedFactsKey())||'null');if(!Array.isArray(saved?.facts)||Date.now()-Number(saved.savedAt)>3*86400000)return[];loginFactsSavedAt=Number(saved.savedAt)||0;return saved.facts.map(item=>{if(item.bars)factBars.set(item.text,item.bars);return String(item.text);});}catch(ignored){return[];}
 }
@@ -568,7 +566,7 @@ function paintFact(host,text){
   host.replaceChildren();const line=document.createElement('span');line.className='fact-line';host.append(line);const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,numbers=[];
   // Only whole numbers stand out, not dates ("23 Dec") or names ("SSC 1-5").
   const words=String(text).split(' ');words.forEach((word,index)=>{const parts=word.match(/^(\(?)(\d+(?:,\d+)*%?)([).,]*)$/),gap=index?' ':'';if(!parts||/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(words[index+1]||'')||/^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|day)$/.test(words[index-1]||'')){line.append(gap+word);return;}const number=document.createElement('b');number.className='fact-number';number.textContent=parts[2];line.append(gap+parts[1],number,parts[3]);numbers.push([number,parts[2]]);});
-  const bars=factBars.get(text);if(bars){const most=Math.max(1,...bars.map(bar=>bar[1])),chart=document.createElement('span');chart.className='fact-bars';bars.forEach(([label,value])=>{const row=document.createElement('span'),name=document.createElement('small'),track=document.createElement('i');row.className='fact-bar';name.textContent=label;track.style.setProperty('--share',`${Math.max(3,Math.round(value*100/most))}%`);row.append(name,track);chart.append(row);});host.append(chart);}
+  const bars=factBars.get(text);if(bars){const most=Math.max(1,...bars.map(bar=>bar[1])),chart=document.createElement('span');chart.className=bars.length>2?'fact-bars is-list':'fact-bars';bars.forEach(([label,value])=>{const row=document.createElement('span'),name=document.createElement('small'),track=document.createElement('i');row.className='fact-bar';name.textContent=label;track.style.setProperty('--share',`${Math.max(3,Math.round(value*100/most))}%`);row.append(name,track);chart.append(row);});host.append(chart);}
   if(still||!numbers.length)return;const started=performance.now(),step=now=>{const share=Math.min(1,(now-started)/700),eased=1-Math.pow(1-share,3);numbers.forEach(([node,part])=>{const value=Number(part.replace(/[,%]/g,''));node.textContent=share===1?part:`${Math.round(value*eased).toLocaleString('en-IN')}${part.endsWith('%')?'%':''}`;});if(share<1&&host.isConnected)requestAnimationFrame(step);};requestAnimationFrame(step);
 }
 function feeInsightItems(){
