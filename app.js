@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-proof';
+const APP_BUILD='2026-12-28-fee-dates';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -27,12 +27,16 @@ function indiaDateTime(value){const date=new Date(value);return Number.isNaN(dat
 function indiaTimeSeconds(value){const date=new Date(value);return Number.isNaN(date.getTime())?'':date.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit'});}
 function lastVerifiedDataTimestamp(dashboard=data){if(!dashboard)return '';const full=Date.parse(dashboard.lastSuccess||''),payment=Date.parse(dashboard.lastPaymentCheck||'');return !dashboard.dashboardStale&&Number.isFinite(payment)&&(!Number.isFinite(full)||payment>full)?dashboard.lastPaymentCheck:dashboard.lastSuccess||dashboard.lastPaymentCheck||'';}
 function shortDateTime(value){const time=Date.parse(value||'');return Number.isFinite(time)?new Date(time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';}
+// Kakatiya and Sri Gayatri fees come from another system with its own date. The
+// SchoolKnot time must never be shown for them.
+const KTS_SCHOOLS=['Kakatiya School','Sri Gayatri School'];
+function oldFeeSchools(dashboard=data){const own=currentAccessGroup();return KTS_SCHOOLS.filter(group=>(!isInChargeLogin()||own===group)&&Array.isArray(dashboard?.groups?.[group])&&dashboard.groups[group].length&&dashboard.ktsFeesTill&&!(Date.now()-Date.parse(dashboard.ktsFeesTill[group]||'')<86400000)).map(group=>({group,till:shortDateTime(dashboard.ktsFeesTill[group])}));}
 // Payments are complete up to the moment they were read from SchoolKnot, which
 // is a few minutes before they finish saving.
-function feesUpdatedTill(dashboard=data){const full=Date.parse(dashboard?.lastSuccess||''),read=Date.parse(dashboard?.lastPaymentCheck||'');return Number.isFinite(read)&&Number.isFinite(full)&&full>=read&&full-read<30*60000?dashboard.lastPaymentCheck:lastVerifiedDataTimestamp(dashboard);}
+function feesUpdatedTill(dashboard=data){if(isInChargeLogin()&&KTS_SCHOOLS.includes(currentAccessGroup()))return dashboard?.ktsFeesTill?.[currentAccessGroup()]||'';const full=Date.parse(dashboard?.lastSuccess||''),read=Date.parse(dashboard?.lastPaymentCheck||'');return Number.isFinite(read)&&Number.isFinite(full)&&full>=read&&full-read<30*60000?dashboard.lastPaymentCheck:lastVerifiedDataTimestamp(dashboard);}
 function lastVerifiedDataLabel(dashboard=data){const stamp=lastVerifiedDataTimestamp(dashboard);return stamp?indiaDateTime(stamp):'Not updated yet';}
 function setInchargeFreshnessNotice(message,{state='current',retry=false}={}){if(!isInChargeLogin())return;const notice=document.getElementById('inchargeSimpleNotice');if(!notice)return;notice.replaceChildren();notice.className=`incharge-freshness is-${state}`;const text=document.createElement('span');text.textContent=message;notice.append(text);if(retry){const button=document.createElement('button');button.type='button';button.className='incharge-freshness-retry';button.textContent='Retry';button.setAttribute('aria-label','Retry payment update');button.onclick=retryInchargePaymentUpdate;notice.append(button);}}
-function refreshInchargeFreshnessNotice(){if(!isInChargeLogin())return;const till=data?shortDateTime(feesUpdatedTill(data)):'';setInchargeFreshnessNotice(till?`Updated till ${till}`:data?'Student list ready':'Opening student list…',{state:data?'current':'updating'});}
+function refreshInchargeFreshnessNotice(){if(!isInChargeLogin())return;const till=data?shortDateTime(feesUpdatedTill(data)):'';setInchargeFreshnessNotice(till?`Updated till ${till}`:data?'Student list ready':'Opening student list…',{state:!data?'updating':oldFeeSchools().length?'failed':'current'});}
 function retryInchargePaymentUpdate(){loginPaymentDeltaWarning='';loginPaymentDeltaStarted=false;if(data?.dashboardStale)loadData({refresh:true});else startLoginPaymentDelta({manual:true});}
 
 // Staff see one of four plain messages about payments, whatever the server or
@@ -44,7 +48,7 @@ function plainPaymentStatus(label){
   const kind=CHECKING_STATUS.has(label)?'checking':NOT_UPDATED_STATUS.has(label)?'waiting':READY_STATUS.has(label)?'ready':'';if(!kind)return null;
   if(!data)return kind==='waiting'?{label:'Could not open the student list',detail:'Check the internet, then tap the green refresh button.',tone:'warning'}:{label:'Opening student list',detail:'Please wait a moment.',tone:''};
   if(data.financialDataUnavailable)return {label:'Opening full student list',detail:'Please wait. This page will update by itself.',tone:'warning'};
-  const stamp=feesUpdatedTill(data),till=shortDateTime(stamp),wait=data.workflowWritable===true?'':'Please wait before saving changes.';
+  const stamp=feesUpdatedTill(data),till=shortDateTime(stamp),old=oldFeeSchools(),wait=data.workflowWritable!==true?'Please wait before saving changes.':old.map(item=>`${item.group}: ${item.till?`till ${item.till}`:'date not known'}`).join(' · ');
   if(!till)return {label:'Student list ready',detail:wait,tone:''};
   // Amber only when the fees are more than a day old.
   return {label:`Updated till ${till}`,detail:wait,tone:Date.now()-Date.parse(stamp)>86400000?'warning':''};
@@ -242,7 +246,7 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
       if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
-  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(generation!==dataRequestGeneration)return {ok:false,stale:true};if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.data.workflowWritable=plain.workflowWritable===true;plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,dashboardWorkflowBase(plain,plain.data),plain.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};}return plain;};
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(generation!==dataRequestGeneration)return {ok:false,stale:true};if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.data.workflowWritable=plain.workflowWritable===true;plain.data.ktsFeesTill=plain.ktsFeesTill||null;plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,dashboardWorkflowBase(plain,plain.data),plain.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};}return plain;};
   let result;
   try{result=await callApi('dashboard');}catch(error){if(generation!==dataRequestGeneration)return {ok:false,stale:true};try{return await loadPlainDashboard();}catch(ignored){throw error;}}if(generation!==dataRequestGeneration)return {ok:false,stale:true};
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
@@ -254,7 +258,7 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      dashboard.workflowWritable=result.workflowWritable===true;const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
+      dashboard.workflowWritable=result.workflowWritable===true;dashboard.ktsFeesTill=result.ktsFeesTill||null;const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(String(error?.message||'').includes('does not match this passcode')||String(error?.message||'').toLowerCase().includes('session expired'))throw error;return await loadPlainDashboard();}
   }
@@ -595,7 +599,7 @@ function openUpdatePopup(title,message){
   clearInterval(updatePopupTimer);updatePopupTimer=setInterval(tick,1000);tick();loginFactItemsCache=null;startInchargeFactRotation();
 }
 function closeUpdatePopup(){clearInterval(updatePopupTimer);updatePopupTimer=null;clearTimeout(updatePopupEnding);updatePopupEnding=null;stopInchargeFactRotation();const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.hidden=true;overlay.classList.remove('is-done');}}
-function finishUpdatePopup(title,message){if(!updatePopupTimer)return;clearInterval(updatePopupTimer);updatePopupTimer=null;setUpdatePopupText(title,message);document.getElementById('inchargeUpdateTimer').textContent='';document.getElementById('inchargeUpdateButton').textContent='Close';document.getElementById('inchargeUpdateOverlay').classList.add('is-done');updatePopupEnding=setTimeout(closeUpdatePopup,4000);}
+function finishUpdatePopup(title,message){if(!updatePopupTimer)return;const old=/^(Everything|Payments)/.test(title)?oldFeeSchools():[];if(old.length){if(isInChargeLogin()){title=old[0].till?`Fees are till ${old[0].till}`:'New payments did not come';message='Please check with the office before telling a parent that fees are not paid.';}else message=`${message} Not included: ${old.map(item=>`${item.group}${item.till?` (till ${item.till})`:''}`).join(', ')}.`;}clearInterval(updatePopupTimer);updatePopupTimer=null;setUpdatePopupText(title,message);document.getElementById('inchargeUpdateTimer').textContent='';document.getElementById('inchargeUpdateButton').textContent='Close';document.getElementById('inchargeUpdateOverlay').classList.add('is-done');updatePopupEnding=setTimeout(closeUpdatePopup,4000);}
 function dismissUpdatePopup(){if(loginStatsPreviewActive)skipLoginFacts();else closeUpdatePopup();}
 function beginLoginRefreshPopup(){loginRefreshInProgress=true;loginRefreshVerified=false;openUpdatePopup('Updating all fee details','Payments, concessions and new students are being checked. This takes a few minutes.');}
 function hideInchargeUpdateOverlay(force=false){

@@ -18,14 +18,14 @@ assert.match(touchTargets, /font-size:clamp\(9px,2\.7vw,11px\)!important/, 'phon
 assert.match(touchTargets, /max-width:360px[\s\S]*?font-size:9px!important/, 'narrow phones keep labels above the old 8px override');
 assert.match(touchTargets, /min-width:701px[\s\S]*?font-size:9px/, 'desktop action labels remain readable at compact table widths');
 
-const freshnessSource = ['function lastVerifiedDataTimestamp', 'function shortDateTime', 'function feesUpdatedTill', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
+const freshnessSource = ['function lastVerifiedDataTimestamp', 'function shortDateTime', 'const KTS_SCHOOLS=', 'function oldFeeSchools', 'function feesUpdatedTill', 'function setInchargeFreshnessNotice', 'function refreshInchargeFreshnessNotice']
   .map(name => source.slice(source.indexOf(name), source.indexOf('\n', source.indexOf(name))))
   .join('\n');
 const notice = {children: [], className: '', replaceChildren(){this.children=[];}, append(node){this.children.push(node);}};
 const context = vm.createContext({
   data: null, loginPaymentDeltaWarning: '', loginStatsAwaitingDashboard: false,
   loginPaymentDeltaInFlight: false, loginRefreshInProgress: false,
-  isInChargeLogin: () => true,
+  isInChargeLogin: () => true, currentAccessGroup: () => 'SSC 1-5', Array,
   document: {getElementById: id => id === 'inchargeSimpleNotice' ? notice : null, createElement: tag => ({tag, textContent:'', className:'', setAttribute(){}, onclick:null})},
   retryInchargePaymentUpdate() {},
   Date, Number, Math
