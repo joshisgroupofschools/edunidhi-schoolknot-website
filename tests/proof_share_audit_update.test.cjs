@@ -13,7 +13,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   assert.deepEqual(outcome({},[{day:'2026-12-01',amount:900},{day:'2026-12-24',amount:700}]),['Not paid by the date. Paid ₹700 late, on 24/12','bad'],'an earlier payment is not credited to this permission');
   assert.deepEqual(outcome({},[]),['Not paid','bad']);assert.equal(outcome({permissionDate:'2026-12-28'},[])[1],'plain','today is still running');
   assert.deepEqual(outcome({removedAt:'2026-12-06T05:00:00Z'},[]),['Removed on 2026-12-06T05:00:00Z'.replace('2026-12-06T05:00:00Z','06T05:00:00Z/12'),'plain']);
-  assert.match(source,/missing=fresh\?'Saving…':'Not recorded'/,'unknown old details are never guessed');
+  assert.match(source,/\['Given on','Valid till','Type','What happened'\]/,'the record shows only what staff read');
   assert.match(html,/@media print\{[\s\S]*?body\.print-ledger>\*:not\(#ledgerModal\)\{display:none!important\}/,'only the student record is printed');
 }
 { // Sharing: those left, or everyone with the finished ones ticked.

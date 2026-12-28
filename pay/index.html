@@ -29,6 +29,8 @@ button{font-family:inherit}.go{display:block;width:100%;min-height:48px;margin-t
 .spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;margin:4px 0 12px;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
 .receipt table{width:100%;border-collapse:collapse;margin:10px 0}.receipt td,.receipt th{padding:7px 0;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:top}.receipt th{font-weight:600;color:var(--muted);padding-right:12px;white-space:nowrap}.receipt td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.receipt .sum td{font-weight:800;font-size:15px;border-bottom:0}
 @media print{header{border-top:0}body{background:#fff}.card{border:0}.noprint{display:none!important}}
+  .rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:2px solid #14243c}.rtop h1{margin:0;font-size:18px}.rtop b{white-space:nowrap;font-size:14px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;margin:12px 0;border:1px solid #ccd7e2;border-width:1px 0 0 1px}.facts div{min-width:0;padding:6px 10px;border:1px solid #ccd7e2;border-width:0 1px 1px 0}.facts .wide{grid-column:1/-1}.facts span{display:block;font-size:12px;color:#4d6480}.facts b{font-size:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -160,10 +162,10 @@ button{font-family:inherit}.go{display:block;width:100%;min-height:48px;margin-t
   function receipt(c, p, button) {
     var old = button.textContent; button.disabled = true; button.textContent = 'Opening';
     call({ action: 'viewReceipt', session: data.session, studentId: c.id, ref: p.ref }).then(function (t) {
-      var row = function (a, b) { return el('tr', {}, [el('th', { scope: 'row' }, a), el('td', {}, b)]); };
-      show(el('section', { className: 'card receipt' }, [el('h1', {}, 'Fee receipt'), el('p', { className: 'soft' }, 'Kakatiya Techno School'),
-        el('table', {}, el('tbody', {}, [row('Receipt number', t.receiptNo), row('Date', day(t.date.replace(' ', 'T') + ':00+05:30') + (t.date.slice(11, 16) ? ', ' + t.date.slice(11, 16) : '')), row('Student', t.name), row('Class', t.cls), row('Admission number', t.admission), row('Easebuzz ID', t.easebuzzId)])),
-        el('table', {}, el('tbody', {}, t.lines.map(function (l) { return el('tr', {}, [el('td', {}, l.fee + (l.due ? ', due ' + day(l.due + 'T12:00:00+05:30') : '')), el('td', {}, rs(l.amount))]); }).concat(el('tr', { className: 'sum' }, [el('td', {}, 'Total paid'), el('td', {}, rs(t.amount))])))),
+      var fact = function (a, b, wide) { return el('div', { className: wide ? 'wide' : '' }, [el('span', {}, a), el('b', {}, b)]); };
+      show(el('section', { className: 'card receipt' }, [el('div', { className: 'rtop' }, [el('h1', {}, 'Kakatiya Techno School'), el('b', {}, 'Fee receipt')]),
+        el('div', { className: 'facts' }, [fact('Student', t.name, true), fact('Class', t.cls), fact('Admission number', t.admission), fact('Receipt number', t.receiptNo), fact('Date', day(t.date.replace(' ', 'T') + ':00+05:30') + (t.date.slice(11, 16) ? ', ' + t.date.slice(11, 16) : '')), fact('Easebuzz ID', t.easebuzzId, true)].concat(t.utr ? [fact('UTR', t.utr, true)] : [])),
+        el('table', {}, el('tbody', {}, t.lines.map(function (l) { return el('tr', {}, [el('td', {}, l.fee + (l.due ? ', due ' + day(l.due + 'T12:00:00+05:30') : '')), el('td', {}, rs(l.amount))]); }).concat(el('tr', { className: 'sum' }, [el('td', {}, 'Total received'), el('td', {}, rs(t.amount))])))),
         el('button', { className: 'go noprint', type: 'button', onclick: function () { window.print(); } }, 'Print or save'), el('button', { className: 'link noprint', type: 'button', onclick: function () { reload(); } }, 'Back')]));
     }).catch(function (e) { if (e.again) return askPhone(e.error); if (e.refresh) return reload(e.error); button.disabled = false; button.textContent = old; app.prepend(el('div', { className: 'note', role: 'alert' }, e.error || 'Please try again.')); });
   }

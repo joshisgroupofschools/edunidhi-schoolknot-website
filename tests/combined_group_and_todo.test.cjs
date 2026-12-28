@@ -21,16 +21,16 @@ const months=[{name:'OCTOBER'},{name:'NOVEMBER'},{name:'DECEMBER'}],students=[..
 for(const item of students)item.phone='1';
 const group=(name,clear)=>({label:name,name,clear}),classes=[90,50,20].map((clear,index)=>({name:`Class ${index}`,search:`${index}`,group:'SSC 1-5',clear,students:Array(10),list:[]}));
 const text=node=>[node.text,...(node.kids||[]).map(text)].filter(Boolean).join(' | ');
-const all=text(context.analyticsActions({...group('Overall',50),byMonth:[95,80,50],students,week:5,before:9},[group('EUROKIDS',80),group('SSC 6-10',20)],classes,months));
-assert.match(all,/^What.*|/);assert.match(all,/3 students have only December pending\. Give them the same attention as old dues\./);assert.match(all,/2 students have fees pending from November\. Clear them before it becomes 3 months\./);assert.match(all,/Class 2 · 80% owe \| Class 1 · 50% owe/);assert.ok(all.indexOf('only December')<all.indexOf('from November')&&all.indexOf('from November')<all.indexOf('no payment date'),'the newest dues come first');
-assert.equal(context.analyticsActions({...group('SSC KG',100),byMonth:[100],students:[{owes:''}],week:5,before:5},[],[],[{name:'JUNE'}]),null,'nothing is invented when nothing is owed');
-assert.doesNotMatch(fn('analyticsActions')+fn('analyticsTiles'),/innerHTML|money\((?!SMALL_BALANCE\))|₹/,'counts and percentages, never what a student owes');
-const list=context.analyticsActions({...group('SSC KG',50),byMonth:[95,80,50],students,week:5,before:5},[],[],months).kids[0].kids;assert.equal(list.length,3);
+const all=context.analyticsActions({...group('Overall',50),students},months).map(item=>`${item.count} ${item.text}. ${item.todo}`).join(' | ');
+assert.match(all,/3 only December pending\. Easiest to finish\. Message them first\./);assert.match(all,/2 pending from November\. Finish before it becomes 3 months\./);assert.ok(all.indexOf('only December')<all.indexOf('from November')&&all.indexOf('from November')<all.indexOf('no payment date'),'the newest dues come first');
+assert.equal(context.analyticsActions({...group('SSC KG',100),students:[{owes:''}]},[{name:'JUNE'}]).length,0,'nothing is invented when nothing is owed');
+assert.doesNotMatch(fn('analyticsActions')+fn('analyticsTodo')+fn('analyticsOverview'),/innerHTML|money\((?!SMALL_BALANCE\))|₹/,'counts and percentages, never what a student owes');
+const list=context.analyticsActions({...group('SSC KG',50),students},months);assert.equal(list.length,3);
 // Up to ten things to do, each opening the right students.
 const mix=[{owes:'only',small:1,till:'2026-12-20',phone:'1'},{owes:'only',till:'2026-12-28',phone:'1'},{owes:'old',paid:'2026-12-27',phone:'1',till:'2027-01-05',times:3},{owes:'older',paid:'2026-10-01',phone:''},{owes:'',till:'2026-12-20',phone:'1'},{owes:''}];
-const ten=context.analyticsActions({...group('SSC KG',33),byMonth:[95,67,33],students:mix,week:2,before:9},[],classes,months).kids[0].kids;assert.equal(ten.length,10,'never more than ten');
-const opened=[];context.openAnalyticsList=(title,label,match)=>{if(match)opened.push([title,mix.map((s,i)=>match(s)?i:-1).filter(i=>i>=0)]);};const click=node=>{if(node.onclick)node.onclick();(node.kids||[]).forEach(click);};ten.forEach(click);
-assert.deepEqual(JSON.parse(JSON.stringify(opened)),[['Only December due',[0,1]],['Dues from November',[2]],['Owe Rs 3000 or less',[0]],['Dues from October or before',[3]],['Permission over, still owe',[0]],['Permission ends today or tomorrow',[1]],['Owe, no payment date',[3]],['Paid a part in 7 days',[2]],['Given time 3 times or more',[2]]]);
+const ten=context.analyticsActions({...group('SSC KG',33),students:mix},months);assert.ok(ten.length<=10,'never more than ten');
+const opened=[];context.openAnalyticsList=(title,label,match)=>{if(match)opened.push([title,mix.map((s,i)=>match(s)?i:-1).filter(i=>i>=0)]);};for(const item of ten){context.openAnalyticsList(...item.list);assert.equal(opened[opened.length-1][1].length,item.count,'the number shown is the list that opens');}
+assert.deepEqual(JSON.parse(JSON.stringify(opened)),[['Only December due',[0,1]],['Dues from November',[2]],['Dues from October or before',[3]],['Permission over, still owe',[0]],['Permission ends today or tomorrow',[1]],['Owe Rs 3000 or less',[0]],['Paid a part in 7 days',[2]],['Owe, no payment date',[3]],['Given time 3 times or more',[2]],['Owe, no phone number',[3]]]);
 // Ten people always add to ten, and one bar always adds to 100%.
 vm.runInContext(['analyticsShares','analyticsTens','analyticsSpeed'].map(line).join('\n'),context);
 for(const [clear,old] of [[24,43],[0,0],[100,0],[33.4,33.3],[99.6,.4],[5,5]]){const shares=context.analyticsShares({clear,old});assert.equal(Math.round(shares.reduce((a,b)=>a+b,0)),100);assert.equal(context.analyticsTens(shares).reduce((a,b)=>a+b,0),10);}
@@ -39,6 +39,6 @@ assert.deepEqual([[5,9],[9,5],[5,5.2]].map(([week,before])=>context.analyticsSpe
 assert.match(fn('updateInchargeSelectedBalance'),/Number\(monthAmounts\(student\)/);assert.doesNotMatch(fn('updateInchargeSelectedBalance'),/pastDueMonthAmounts/);
 for(const name of ['filterChanged','monthChanged','changeInchargeMonth','clearFilters','showMyGroupData','selectTodayWork','selectManagementGroup'])assert.match(fn(name),/reportList=null|closeReportList\(\)/,`${name} leaves the report list`);
 // Whole people only, and no thanking.
-assert.match(fn('analyticsTiles'),/'paid the full year'/);assert.match(fn('analyticsTiles'),/Out of every 10 given permission/);
+assert.match(fn('analyticsOverview'),/'paid the full year'/);assert.match(fn('analyticsOverview'),/Out of every 10 given permission/);
 assert.doesNotMatch(source,/Rough idea|Thank them/);
 console.log('Combined group and what-to-do checks passed.');

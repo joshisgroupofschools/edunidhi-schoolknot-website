@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert(start>=0&&end>start,from);return source.slice(start,end);};
-const context={data:null,Date,Number,Set,Array,login:'All Groups',isInChargeLogin:()=>context.login!=='All Groups',currentAccessGroup:()=>context.login};
+const context={data:null,today:'',indiaTodayKey:()=>'',shortDayMonth:()=>context.today,Date,Number,Set,Array,login:'All Groups',isInChargeLogin:()=>context.login!=='All Groups',currentAccessGroup:()=>context.login};
 vm.runInNewContext(cut('function lastVerifiedDataTimestamp','\n')+'\n'+cut('function shortDateTime','function lastVerifiedDataLabel(')+cut('const CHECKING_STATUS','function status(')+';this.plain=plainPaymentStatus;',context);
 const labels=['Update queued','Checking latest payments','Update failed','Payments not updated','Showing saved balances','Saved balances ready','Data service unavailable'];
 for(const state of [null,{financialDataUnavailable:true},{workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z'},{workflowWritable:false,dashboardStale:true}]){
@@ -12,6 +12,7 @@ context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z'};
 assert.match(context.plain('Update failed').label,/^Updated till 23 Dec, 20:40$/);assert.equal(context.plain('Update failed').detail,'');assert.equal(context.plain('Update failed').tone,'warning','fees more than a day old show an amber dot');
 context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z',lastPaymentCheck:'2026-12-22T15:10:00Z'};assert.match(context.plain('Update failed').label,/23 Dec/,'an older partial check never hides a later full update');
 context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z',lastPaymentCheck:'2026-12-23T15:06:00Z'};assert.match(context.plain('Update failed').label,/20:36/,'the minute shown is when payments were read');
+context.today='23 Dec';assert.equal(context.plain('Update failed').label,'Updated till 20:36','today needs only the time');context.today='';
 context.data={workflowWritable:true,lastSuccess:new Date().toISOString()};assert.equal(context.plain('Checking latest payments').tone,'');
 // Kakatiya and Sri Gayatri never show the SchoolKnot time as their own.
 {const now=new Date().toISOString(),state={workflowWritable:true,lastSuccess:now,groups:{'SSC 1-5':[{}],'Kakatiya School':[{}],'Sri Gayatri School':[{}]},ktsFeesTill:{'Kakatiya School':'2026-12-18T10:00:00Z'}};context.data=state;
