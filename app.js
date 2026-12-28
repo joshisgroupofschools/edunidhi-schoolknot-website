@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-messages-2';
+const APP_BUILD='2026-12-28-kakatiya-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -508,9 +508,9 @@ function dailyTarget(students){
   return {owing,days,last:toIsoDate(last),target:days?Math.ceil(start/days):0,paid:students.filter(paidToday).length};
 }
 function todayGoalFacts(students){
-  if(schoolHoliday(indiaToday()))return[];const {owing,days,last,target,paid}=dailyTarget(students);if(!owing||!target)return[];
-  const till=parseDate(last).toLocaleDateString('en-IN',{day:'numeric',month:'short'}),number=value=>value.toLocaleString('en-IN'),many=(value,word)=>`${number(value)} ${word}${value===1?'':'s'}`;
-  const text=`Target for today: ${many(target,'student')}. ${many(owing,'student')} ${owing===1?'has':'have'} a balance and ${many(days,'working day')} ${days===1?'is':'are'} left till ${till}. ${!paid?'Let us start!':paid>=target?`${number(paid)} paid today. Target reached, excellent work!`:`${number(paid)} paid today, ${number(target-paid)} more to go!`}`;
+  if(schoolHoliday(indiaToday()))return[];const {owing,target,paid}=dailyTarget(students);if(!owing||!target)return[];
+  const number=value=>value.toLocaleString('en-IN');
+  const text=`Target today: ${number(target)} student${target===1?'':'s'}. ${!paid?'Let us start!':paid>=target?`${number(paid)} paid. Target reached!`:`${number(paid)} paid, ${number(target-paid)} more to go!`}`;
   factBars.set(text,[['Target',target],['Paid today',paid]]);return [text];
 }
 // What happened after parents were given time. Only permissions whose date is
@@ -613,33 +613,50 @@ function showLoginStatsPreview(){
 function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');if(loginStatsFactsSkipped){if(title)title.hidden=true;if(grid)grid.replaceChildren();return;}renderFeeInsightPanel(grid,title);}
 
 function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];loginFactItemsCache=null;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
-// Sri Gayatri's collection, receipts, reports, finance and expenses are the
-// school's own fee software, shown inside this page. Both work on the same
-// records, so no receipt is copied or moved. The Edunidhi login opens it: the
+// The collection, receipts, reports and accounts of Sri Gayatri and Kakatiya are
+// the schools' own fee software, shown inside this page. Both work on the same
+// records, so no receipt is copied or moved, and that software still opens alone. The Edunidhi login opens it: the
 // server checks the login and returns a sign-in for the accounts.
-const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1',ACCOUNTS_SESSION='kts_session_edunidhi';
-// Pages of the accounts that this login may open. Students is this page's own list.
-const SCHOOL_PAGES=[['','Students',true],['RECEIPTS','Receipts',true],['ANALYTICS','Reports',true],['SRI_GAYATRI_FINANCE','Finance',true],['SCHOOL_ACCOUNTS','School expenses',true]];
+const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
+// Students is this page's own list. Kakatiya opens for the management login only;
+// its staff keep using their own software.
+const ACCOUNT_SCHOOLS={
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SRI_GAYATRI_FINANCE','Finance'],['SCHOOL_ACCOUNTS','School expenses']]},
+  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',management:true,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['CASH_EXPENSES','Cash expenses'],['CASH_CLOSING','Accounts closing']]}
+};
+let accountsGroup=ACCOUNTS_GROUP;
+function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&(!school.management||currentAccessGroup()==='All Groups')?school:null;}
+function shownSchoolGroup(){if(!data||!sessionToken)return '';const group=isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value;return accountSchool(group)?group:'';}
 // accountsMode: '' = only this page's list, 'page' = an accounts page below the
 // header, 'form' = one form over the list.
 let accountsRequest=null,accountsLast=null,accountsMode='',accountsPage='',accountsReady=false,accountsShown=false,accountsSavedTimer=null,accountsSignIn=null,accountsSignedInAt=0,accountsPreloaded='';
-function accountsGroupShown(){return Boolean(data&&sessionToken)&&(isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value)===ACCOUNTS_GROUP;}
 function renderSchoolTabs(){
-  const tabs=document.getElementById('schoolTabs');if(!tabs)return;const shown=accountsMode==='page'||accountsGroupShown(),staff=isInChargeLogin();tabs.hidden=!shown;document.body.classList.toggle('school-accounts-group',shown);if(!shown){closeSchoolMore();return;}
-  if(tabs.dataset.staff!==String(staff)){
-    tabs.dataset.staff=String(staff);tabs.replaceChildren(...SCHOOL_PAGES.filter(([, ,all])=>all||!staff).map(([view,label])=>{const button=document.createElement('button');button.type='button';button.dataset.view=view;button.textContent=label;button.onclick=()=>view?openSchoolPage(view):closeSchoolAccounts();return button;}));
+  const tabs=document.getElementById('schoolTabs');if(!tabs)return;const group=accountsMode==='page'?accountsGroup:shownSchoolGroup(),shown=Boolean(group);tabs.hidden=!shown;document.body.classList.toggle('school-accounts-group',shown);if(!shown){closeSchoolMore();preloadSchoolAccounts(ACCOUNTS_GROUP,4000);return;}
+  const pages=ACCOUNT_SCHOOLS[group].pages;tabs.setAttribute('aria-label',`${group} pages`);
+  if(tabs.dataset.group!==group){
+    tabs.dataset.group=group;tabs.replaceChildren(...pages.map(([view,label])=>{const button=document.createElement('button');button.type='button';button.dataset.view=view;button.textContent=label;button.onclick=()=>view?openSchoolPage(view,group):closeSchoolAccounts();return button;}));
     {const more=document.createElement('button');more.type='button';more.id='schoolMoreButton';more.textContent='More \u25be';more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');more.onclick=event=>{event.stopPropagation();toggleSchoolMore();};tabs.append(more);}
   }
-  const open=accountsMode==='page'?accountsPage:'',known=SCHOOL_PAGES.some(([view])=>view===open);
+  const open=accountsMode==='page'?accountsPage:'',known=pages.some(([view])=>view===open);
   tabs.querySelectorAll('button').forEach(button=>{if(button.id==='schoolMoreButton'?!known:button.dataset.view===open)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
-  // Open the accounts quietly once, so the first form comes up at once.
-  if(accountsPreloaded!==sessionToken){accountsPreloaded=sessionToken;setTimeout(()=>{if(accountsPreloaded===sessionToken&&sessionToken&&!document.querySelector('#schoolAccounts iframe'))loadSchoolAccounts();},1500);}
+  preloadSchoolAccounts(group,300);
 }
+// Open the accounts quietly before anyone asks, so the first form comes up at once.
+let accountsPreloadTimer=null;
+function preloadSchoolAccounts(group,wait){
+  const key=`${sessionToken}|${group}`,allowed=accountSchool(group)&&data&&sessionToken&&(!isInChargeLogin()||currentAccessGroup()===group);if(!allowed||accountsMode||accountsPreloaded===key)return;
+  // Leaving a school keeps its accounts open; only another school replaces them.
+  if(wait>1000&&document.querySelector('#schoolAccounts iframe'))return;
+  accountsPreloaded=key;clearTimeout(accountsPreloadTimer);accountsPreloadTimer=setTimeout(()=>{if(accountsPreloaded===key&&sessionToken&&!accountsMode){useAccountsOf(group);if(!accountsFrame())loadSchoolAccounts();}},wait);
+}
+function accountsFrame(){return document.querySelector('#schoolAccounts iframe');}
+// One school's accounts are open at a time.
+function useAccountsOf(group){if(accountsGroup===group)return;accountsGroup=group;accountsReady=false;accountsRequest=null;accountsPreloaded=`${sessionToken}|${group}`;accountsFrame()?.remove();}
 function closeSchoolMore(){const menu=document.getElementById('schoolMore');if(!menu||menu.hidden)return;menu.hidden=true;document.getElementById('schoolMoreButton')?.setAttribute('aria-expanded','false');}
 function toggleSchoolMore(){
   const menu=document.getElementById('schoolMore'),button=document.getElementById('schoolMoreButton');if(!menu||!button)return;if(!menu.hidden){closeSchoolMore();return;}
-  const tool=id=>{const source=document.getElementById(id);return [source.textContent,()=>source.click(),source.disabled];};
-  const items=[['Add student',()=>openSchoolForm('ADD_STUDENT')],['Add many from Excel',()=>openSchoolForm('BULK_UPLOAD')],['All records and left students',()=>openSchoolPage('LEDGER')],['Shared receipts',()=>openSchoolPage('FLAGGED_RECEIPTS')],['School settings',()=>openSchoolForm('SCHOOL_SETTINGS')],['Help',()=>openSchoolForm('HELP')],...(isInChargeLogin()?[null,['Payment analytics',openPaymentAnalytics]]:[null,tool('bulkPermissionButton'),tool('toleranceButton'),tool('paymentAnalyticsButton'),tool('loginAuditButton')])];
+  const group=document.getElementById('schoolTabs').dataset.group;if(accountsMode!=='page')useAccountsOf(group);
+  const items=[['Add student',()=>openSchoolForm('ADD_STUDENT')],['Add many from Excel',()=>openSchoolForm('BULK_UPLOAD')],['All records and left students',()=>openSchoolPage('LEDGER')],['Shared receipts',()=>openSchoolPage('FLAGGED_RECEIPTS')],...(group==='Kakatiya School'?[['Class fees',()=>openSchoolForm('CLASS_MASTER')]]:[]),['School settings',()=>openSchoolForm('SCHOOL_SETTINGS')],['Help',()=>openSchoolForm('HELP')]];
   menu.replaceChildren(...items.map(item=>{if(!item)return document.createElement('hr');const entry=document.createElement('button');entry.type='button';entry.setAttribute('role','menuitem');entry.textContent=item[0];entry.disabled=Boolean(item[2]);entry.onclick=()=>{closeSchoolMore();item[1]();};return entry;}));
   menu.hidden=false;const place=button.getBoundingClientRect();menu.style.top=`${Math.round(place.bottom+6)}px`;menu.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-menu.offsetWidth-8)))}px`;button.setAttribute('aria-expanded','true');
 }
@@ -647,8 +664,8 @@ document.addEventListener('click',event=>{if(!event.target.closest?.('#schoolMor
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;closeSchoolMore();if(accountsMode==='form'&&!accountsShown)closeSchoolForm();});
 function fitSchoolAccounts(){const panel=document.getElementById('schoolAccounts');if(panel&&accountsMode==='page')panel.style.setProperty('--accounts-top',`${Math.max(0,Math.round(panel.getBoundingClientRect().top+window.scrollY))}px`);}
 function accountsSession(){
-  const token=sessionToken;if(accountsSignIn?.token===token&&Date.now()-accountsSignIn.at<12*3600000)return accountsSignIn.promise;
-  const entry={token,at:Date.now()};entry.promise=callApi('schoolAccounts').then(result=>{if(!result?.ok||!result.data?.token)throw new Error(result?.error||'The accounts did not open.');if(sessionToken!==token)throw new Error('Signed out.');return result.data;});
+  const token=sessionToken,group=accountsGroup;if(accountsSignIn?.token===token&&accountsSignIn.group===group&&Date.now()-accountsSignIn.at<12*3600000)return accountsSignIn.promise;
+  const entry={token,group,at:Date.now()};entry.promise=callApi('schoolAccounts',{schoolId:ACCOUNT_SCHOOLS[group].id}).then(result=>{if(!result?.ok||!result.data?.token||result.data.schoolId!==ACCOUNT_SCHOOLS[group].id)throw new Error(result?.error||'The accounts did not open.');if(sessionToken!==token)throw new Error('Signed out.');return result.data;});
   entry.promise.catch(()=>{if(accountsSignIn===entry)accountsSignIn=null;});accountsSignIn=entry;return entry.promise;
 }
 function accountsMessage(text='',retry=false){
@@ -659,31 +676,31 @@ function accountsMessage(text='',retry=false){
   if(accountsMode==='form')add('Close',closeSchoolForm);panel.prepend(box);
 }
 function loadSchoolAccounts(){
-  const panel=document.getElementById('schoolAccounts'),token=sessionToken;accountsReady=false;if(accountsMode)accountsMessage('Opening\u2026');
+  const panel=document.getElementById('schoolAccounts'),token=sessionToken,group=accountsGroup,school=ACCOUNT_SCHOOLS[group];accountsReady=false;if(accountsMode)accountsMessage('Opening\u2026');
   accountsSession().then(session=>{
-    if(sessionToken!==token||panel.querySelector('iframe'))return;accountsSignedInAt=Date.now();sessionStorage.setItem(ACCOUNTS_SESSION,JSON.stringify(session));
-    const frame=document.createElement('iframe');frame.title='Sri Gayatri fees';frame.src=ACCOUNTS_PAGE;panel.append(frame);fitSchoolAccounts();
-  }).catch(()=>{if(sessionToken===token&&accountsMode&&!panel.querySelector('iframe'))accountsMessage('This did not open. Please check the internet and try again.',true);});
+    if(sessionToken!==token||accountsGroup!==group||panel.querySelector('iframe'))return;accountsSignedInAt=Date.now();sessionStorage.setItem(school.session,JSON.stringify(session));
+    const frame=document.createElement('iframe');frame.title=`${group} fees`;frame.src=`${ACCOUNTS_PAGE}&school=${school.id}`;panel.append(frame);fitSchoolAccounts();
+  }).catch(()=>{if(sessionToken===token&&accountsGroup===group&&accountsMode&&!panel.querySelector('iframe'))accountsMessage('This did not open. Please check the internet and try again.',true);});
 }
 function sendAccountsRequest(){const frame=document.querySelector('#schoolAccounts iframe');if(!accountsReady||!accountsRequest||!frame)return;frame.contentWindow.postMessage({source:'edunidhi',...accountsRequest},window.location.origin);accountsRequest=null;if(accountsMode==='page')accountsMessage();}
 function setAccountsMode(mode){
   accountsMode=mode;accountsShown=false;const panel=document.getElementById('schoolAccounts');panel.hidden=!mode;panel.classList.toggle('is-form',mode==='form');document.body.classList.toggle('accounts-open',mode==='page');document.body.classList.toggle('accounts-form',mode==='form');
 }
-function openAccounts(mode,request){
-  if(!sessionToken)return;setAccountsMode(mode);accountsRequest=accountsLast=request;accountsMessage('Opening\u2026');
+function openAccounts(mode,request,group=accountsGroup){
+  if(!sessionToken||!accountSchool(group))return;useAccountsOf(group);setAccountsMode(mode);accountsRequest=accountsLast=request;accountsMessage('Opening\u2026');
   if(document.querySelector('#schoolAccounts iframe'))sendAccountsRequest();else loadSchoolAccounts();
 }
-function openSchoolPage(view){accountsPage=view;openAccounts('page',{view});renderSchoolTabs();window.scrollTo(0,0);fitSchoolAccounts();}
+function openSchoolPage(view,group=accountsGroup){accountsPage=view;openAccounts('page',{view},group);renderSchoolTabs();window.scrollTo(0,0);fitSchoolAccounts();}
 // A form opens over whatever is on the screen, and closing it leaves the list
 // exactly where it was.
 let accountsUnder='';
-function openSchoolForm(form,studentId=''){accountsUnder=accountsMode==='page'?accountsPage:'';openAccounts('form',{form,...(studentId?{studentId}:{})});}
+function openSchoolForm(form,studentId='',group=accountsGroup){accountsUnder=accountsMode==='page'?accountsPage:'';openAccounts('form',{form,...(studentId?{studentId}:{})},group);}
 function closeSchoolForm(message=''){if(accountsMode!=='form')return;accountsRequest=null;const under=accountsUnder;accountsUnder='';if(under)openSchoolPage(under);else{setAccountsMode('');accountsMessage();renderSchoolTabs();}if(typeof message==='string'&&message)status('Not opened',message,true);}
 // Going back to the students keeps the accounts loaded. Logging out removes
 // them with their sign-in.
 function closeSchoolAccounts(signOut=false){
   const panel=document.getElementById('schoolAccounts');if(!panel)return;setAccountsMode('');accountsRequest=null;accountsUnder='';accountsPage='';accountsMessage();
-  if(signOut){clearTimeout(accountsSavedTimer);accountsReady=false;accountsSignIn=null;accountsPreloaded='';panel.replaceChildren();try{sessionStorage.removeItem(ACCOUNTS_SESSION);}catch(ignored){}}
+  if(signOut){clearTimeout(accountsSavedTimer);accountsReady=false;accountsSignIn=null;accountsPreloaded='';clearTimeout(accountsPreloadTimer);panel.replaceChildren();try{Object.values(ACCOUNT_SCHOOLS).forEach(school=>sessionStorage.removeItem(school.session));}catch(ignored){}}
   renderSchoolTabs();
 }
 window.addEventListener('resize',fitSchoolAccounts);
@@ -700,23 +717,26 @@ window.addEventListener('message',event=>{
   // fee records at most once a minute, so look again after that minute.
   if(event.data.type==='saved'){refreshKtsFees({manual:true});clearTimeout(accountsSavedTimer);accountsSavedTimer=setTimeout(()=>refreshKtsFees({manual:true}),70000);}
 });
-function accountsStudentId(student){return displayGroup(student.group)===ACCOUNTS_GROUP?String(student.admission||'').match(/^KTS::SRI_GAYATRI::(.+)$/i)?.[1]||'':'';}
+function accountsStudentId(student){const school=accountSchool(displayGroup(student.group)),parts=String(student.admission||'').split('::');return school&&parts.length>2&&parts[0]==='KTS'&&parts[1]===school.id?parts.slice(2).join('::'):'';}
+function openStudentForm(form,student){openSchoolForm(form,accountsStudentId(student),displayGroup(student.group));}
 // Sri Gayatri has the same three actions in every list. The school's own login
 // is the principal, who can see the ledger but not change fees.
 function buildSchoolActions(student){
-  const id=accountsStudentId(student);if(!id)return null;const wrap=document.createElement('div');wrap.className='actions work-actions school-actions';
+  if(displayGroup(student.group)!==ACCOUNTS_GROUP||!accountsStudentId(student))return null;const wrap=document.createElement('div');wrap.className='actions work-actions school-actions';
   const add=(className,label,title,icon,onclick,disabled=false)=>{const button=actionButton(`work-btn ${className}`,label,title,icon);button.disabled=disabled;if(!disabled)button.onclick=onclick;wrap.append(button);};
-  const none=!(outstandingTotal(student)>0);add('collect-btn','Collect fees',none?'No fees are left to collect':'Collect fees from this student','<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>',()=>openSchoolForm('PAYMENT',id),none);
+  const none=!(outstandingTotal(student)>0);add('collect-btn','Collect fees',none?'No fees are left to collect':'Collect fees from this student','<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>',()=>openStudentForm('PAYMENT',student),none);
   add('ledger-btn','Ledger','Open the fee ledger',WORK_ICONS.ledger,()=>openLedger(student));
-  add('settings-btn','Settings','Change this student\u2019s details and fees','<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',()=>openSchoolForm('FEE_STRUCTURE',id));
+  add('settings-btn','Settings','Change this student\u2019s details and fees','<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',()=>openStudentForm('FEE_STRUCTURE',student));
   return wrap;
 }
 // The work of the chosen list (slip given, message, call) is one small line
 // under the name, so the actions stay the same everywhere.
 function schoolTaskLine(student){
   const selected=document.getElementById('permissionFilter').value,line=document.createElement('div');line.className='school-task';if(!accountsStudentId(student)||data?.financialDataUnavailable)return null;
-  const add=(label,title,onclick,done=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.title=title;button.setAttribute('aria-label',title);if(done){button.classList.add('is-done');button.dataset.saved='yes';}if(onclick)button.onclick=()=>onclick(button);else button.disabled=true;line.append(button);},blocked=newDateNeeded(student),giveDate=()=>{if(blocked)add('Give new date','WhatsApp and SMS open after the new date is saved',()=>openPermissionActions(student));};
+  const add=(label,title,onclick,done=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.title=title;button.setAttribute('aria-label',title);if(done){button.classList.add('is-done');button.dataset.saved='yes';}if(onclick)button.onclick=()=>onclick(button);else button.disabled=true;line.append(button);return button;},blocked=newDateNeeded(student),giveDate=()=>{if(blocked)add('Give new date','WhatsApp and SMS open after the new date is saved',()=>openPermissionActions(student));};
   const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',contact=()=>{giveDate();if(!phone){line.append('No phone number');return;}add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',blocked?null:()=>openWhatsApp(phone,reminderText(student)));add('Call','Call the parent',()=>{window.location.href=`tel:+${phone}`;});};
+  // Kakatiya keeps its card buttons, so collecting is a small line under the name.
+  if(displayGroup(student.group)!==ACCOUNTS_GROUP){add('Collect fees',outstandingTotal(student)>0?'Collect fees from this student':'No fees are left to collect',outstandingTotal(student)>0?()=>openStudentForm('PAYMENT',student):null);add('Settings','Change this student\u2019s details and fees',()=>openStudentForm('FEE_STRUCTURE',student));return line;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'){const done=workItemDone(student,selected);add(done?'\u2713 Slip issued':'Mark slip issued',done?'Tap again to undo':'Mark the permission slip as issued',button=>{if(!done&&(student.partialPaymentReviewPending||!permissionIsActive(student))){openPermissionActions(student);status('Choose the new date first','Save the permission date, then mark the slip.');return;}savePermissionWorkIssued(student,button,'PERMISSION');},done);}
   else if(selected==='TODAY_ACTION_LIST')contact();
   else if(selected.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student);if(!task)return null;const reason=document.createElement('span');reason.textContent=task.label;line.append(reason);giveDate();if(phone){add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',blocked?null:()=>openWhatsApp(phone,reminderText(student)));add('SMS',blocked?'Give the new date first':'Open this message as an SMS',blocked?null:()=>openSms(phone,reminderText(student)));}else line.append('No phone number');add(task.sent?'\u2713 Message sent \u00b7 Undo':'Message sent',task.sent?'Tap again to undo':'Mark the message as sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key),task.sent);const diary=diaryWritten(student,task);add(diary?'\u2713 Diary written \u00b7 Undo':'Diary written',diary?'Tap again to undo':'Mark the diary as written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),diary);line.lastChild.classList.add('diary-mark');}
@@ -1041,7 +1061,6 @@ let todayWorkInsightIndex=0,todayInsightFacts=null,todayInsightTimer=null;
 function inchargeMotivationFacts(){const selected=document.getElementById('groupFilter')?.value||'All',inCharge=isInChargeLogin(),allowed=inCharge?(currentAccessGroups()||[currentAccessGroup()]):selected==='All'?null:groupMembers(selected),students=allowed?allowed.flatMap(group=>Array.isArray(data?.groups?.[group])?data.groups[group]:[]):allStudents();return motivationFacts(students,factCohort(inCharge?'All':selected),groupTitle(inCharge?currentAccessGroup():selected==='All'?'':selected));}
 function renderTodayWorkInsight(){const details=document.getElementById('todayWorkInsight'),text=document.getElementById('todayWorkInsightText');if(!details||!text||!data)return;const facts=todayInsightFacts||(todayInsightFacts=inchargeMotivationFacts());details.hidden=!facts.length;if(!facts.length){text.textContent='';return;}todayWorkInsightIndex%=facts.length;const fact=facts[todayWorkInsightIndex];if(text.dataset.fact!==fact){text.dataset.fact=fact;paintFact(text,fact);text.classList.remove('fact-in');void text.offsetWidth;text.classList.add('fact-in');}if(!todayInsightTimer)restartTodayInsightTimer();}
 function restartTodayInsightTimer(){clearInterval(todayInsightTimer);todayInsightTimer=setInterval(()=>{const details=document.getElementById('todayWorkInsight');if(!data||document.hidden||!details?.open||details.hidden||loginStatsPreviewActive)return;todayWorkInsightIndex++;renderTodayWorkInsight();},5000);}
-function nextTodayWorkInsight(){todayWorkInsightIndex++;renderTodayWorkInsight();restartTodayInsightTimer();}
 function renderPermissionActions(){
   if(!data)return;
   initInchargeMonthControl();
@@ -1071,7 +1090,7 @@ function renderPermissionActions(){
    const messageTarget=todayMessageTarget(messageTotal,messagePending,messageSent);currentWorkCounts={studentCount:students.length,cardPending,cardTotal,collectCardPending,collectCardTotal,slipPending,slipTotal,slipCountsReconciled,actionCount,messagesPending:messageTarget.pending,messagesSent:messageSent,messageCountsReconciled:messageTarget.reconciled,sendCount,stopCount};if(isInChargeLogin()&&(!slipCountsReconciled||!messageTarget.reconciled)){const issue=slipCountsReconciled?'parent message counts':'slip queue counts';setInchargeFreshnessNotice(`The ${issue} need a refresh. Please retry before continuing.`,{state:'failed',retry:true});}loginFactItemsCache=null;
    const count=value=>Number(value).toLocaleString('en-IN'),labels={inchargeCardsCount:count(cardTotal),inchargeCardsShare:special?'Fees clear till now':`${count(cardPending)} left · ${count(cardTotal-cardPending)} issued`,inchargeCollectCardsCount:count(collectCardTotal),inchargeCollectCardsShare:`${count(collectCardPending)} left · ${count(collectCardTotal-collectCardPending)} collected`,inchargeSlipsCount:count(slipTotal),inchargeSlipsShare:slipCountsReconciled?`${count(slipPending)} left · ${count(slipTotal-slipPending)} issued`:'Refresh before issuing',inchargeActionCount:count(actionCount),inchargeActionShare:special?'Ask for a payment date':`STOP ${count(stopCount)} · SEND ${count(sendCount)}${oneDayCount?` · One day ${count(oneDayCount)}`:''}`,inchargeGivenCount:count(messageTarget.pending),inchargeGivenShare:messageTotal?`${count(messagesLeft)}/${count(messageTotal)} messages yet to send\n${count(diariesLeft)}/${count(messageTotal)} diaries yet to write`:'No messages today'};Object.entries(labels).forEach(([id,value])=>{const target=document.getElementById(id);if(!target)return;if(id==='inchargeGivenShare')target.replaceChildren(...value.split('\n').map(part=>{const line=document.createElement('i');line.textContent=part;return line;}));else target.textContent=value;});
    for(const [id,value] of [['inchargeCardsCount',cardTotal],['inchargeCollectCardsCount',collectCardTotal],['inchargeSlipsCount',slipTotal],['inchargeActionCount',actionCount]]){const target=document.getElementById(id);if(!target||!students.length)continue;const share=document.createElement('em');share.className='work-percent';share.textContent=`${Math.round(value/students.length*100)}%`;share.title=`Out of ${count(students.length)} students`;target.append(' ',share);}
-   const breakup=document.getElementById('messageBreakup');if(breakup)breakup.replaceChildren(...[['Ended yesterday','PERMISSION_EXPIRED'],['Given today','PERMISSION_GIVEN_TODAY'],['Ending tomorrow','PERMISSION_EXPIRING_TOMORROW'],['Paid in 7 days','PARTIAL_PAYMENT_RECEIVED'],['Paid today','PAID_TODAY']].map(([label,key])=>{const paid=key==='PAID_TODAY',part=document.createElement(paid?'button':'span'),number=document.createElement('b');number.textContent=count(paid?paidToday:messageParts[key]);if(paid){part.type='button';part.className='paid-today';part.title='See everyone who paid today';part.onkeydown=event=>event.stopPropagation();part.onclick=event=>{event.stopPropagation();openPaidToday();};}part.append(number,` ${label}`);return part;}));
+   const breakup=document.getElementById('messageBreakup');if(breakup)breakup.replaceChildren(...[['Ended yesterday','PERMISSION_EXPIRED'],['Given today','PERMISSION_GIVEN_TODAY'],['Ending tomorrow','PERMISSION_EXPIRING_TOMORROW'],['Paid today','PAID_TODAY']].map(([label,key])=>{const paid=key==='PAID_TODAY',part=document.createElement(paid?'button':'span'),number=document.createElement('b');number.textContent=count(paid?paidToday:messageParts[key]);if(paid){part.type='button';part.className='paid-today';part.title='See everyone who paid today';part.onkeydown=event=>event.stopPropagation();part.onclick=event=>{event.stopPropagation();openPaidToday();};}part.append(number,` ${label}`);return part;}));
    const insight=document.getElementById('todayWorkInsight');if(insight){insight.hidden=!Boolean(data);todayInsightFacts=null;if(data&&insight.open&&typeof renderTodayWorkInsight==='function')renderTodayWorkInsight();}
   const groupLabel=groupTitle(isInChargeLogin()?currentAccessGroup():(selectedGroup==='All'?'All Groups':selectedGroup)),workHeading=`${groupLabel} \u00b7 ${students.length} students`,heading=document.getElementById('inchargeWorkHeading'),headerTitle=document.getElementById('workHeaderTitle');if(heading)heading.textContent=workHeading;setHeaderTitle(workHeading);showInchargeMotivation();showMessageListSwitch();
    const pendingByCard={BIOMETRIC_TO_ISSUE:special?0:cardPending,PERMISSION_TO_ISSUE_PAID:slipPending,COLLECT_BACK_CARD:collectCardPending,TODAY_ACTION_LIST:actionCount,COLLECT_BACK_SLIP:collectSlipPending,PARENT_MESSAGES_TODAY:messagePending};document.querySelectorAll('[data-work-card]').forEach(card=>{card.classList.toggle('active',card.dataset.workCard===select.value);const pending=pendingByCard[card.dataset.workCard];if(pending!==undefined){card.classList.toggle('is-pending',pending>0);card.classList.toggle('is-complete',pending===0);}});
@@ -1608,7 +1627,7 @@ function openLedger(student){
   const shown=()=>activeLedgerAdmission===identity,cacheKey='student-ledger:'+encodeURIComponent(identity),use=saved=>{student.ledger=Array.isArray(saved?.receipts)?saved.receipts:[];student.feeTerms=Array.isArray(saved?.feeTerms)?saved.feeTerms:[];student.permissionProof=saved?.permissionProof||student.permissionProof||null;student.ledgerLoaded=true;};
   document.getElementById('ledgerTitle').textContent=safe(student.name);
   document.getElementById('ledgerSub').textContent=[safe(student.className),displayGroup(student.group),'Admission No. '+safe(/^KTS::/i.test(String(student.displayAdmission||student.admission||''))?(student.rollNo||'Not listed'):(student.displayAdmission||student.admission))].filter(Boolean).join(' · ');
-  document.getElementById('ledgerModal').hidden=false;const receipts=document.getElementById('ledgerReceipts'),accountsId=accountsStudentId(student);receipts.hidden=!accountsId;receipts.onclick=()=>{closeLedger();openSchoolForm('LEDGER',accountsId);};
+  document.getElementById('ledgerModal').hidden=false;const receipts=document.getElementById('ledgerReceipts'),accountsId=accountsStudentId(student);receipts.hidden=!accountsId;receipts.onclick=()=>{closeLedger();openStudentForm('LEDGER',student);};
   if(student.ledgerLoaded)renderLedger(student,'Checking for newer records…');
   else{const list=document.getElementById('ledgerList');list.replaceChildren(ledgerSummary(student),analyticsNode('p','ledger-note','Opening payments and permissions…'));readDeviceCache(cacheKey).then(saved=>{if(!shown()||student.ledgerLoaded||!saved?.receipts)return;use(saved);renderLedger(student,'Checking for newer records…');}).catch(()=>{});}
   // Always ask again, so a permission saved a moment ago is on the record.
@@ -1671,7 +1690,9 @@ function loginAuditTable(entries,today=indiaTodayKey()){
   const start=parseDate(today);
   for(let offset=0;offset<7;offset++){
     const date=new Date(start);date.setDate(date.getDate()-offset);const day=toIsoDate(date),row=analyticsNode('tr'),label=analyticsNode('th','',offset===0?'Today':offset===1?'Yesterday':date.toLocaleDateString('en-IN',{weekday:'short'}));label.scope='row';label.append(analyticsNode('small','',shortDayMonth(day)));row.append(label);
-    columns.forEach(group=>{const cell=analyticsNode('td'),times=named.filter(entry=>entry.date===day&&entry.group===group).map(entry=>safe(entry.time)).sort();if(!times.length)cell.append(analyticsNode('i','','–'));times.forEach(time=>{const [hour,minute]=time.split(':').map(Number);cell.append(analyticsNode('span','',`${String(hour).padStart(2,'0')}:${String(minute||0).padStart(2,'0')}`));});row.append(cell);});body.append(row);
+    columns.forEach(group=>{const cell=analyticsNode('td'),times=named.filter(entry=>entry.date===day&&entry.group===group).map(entry=>safe(entry.time)).sort();if(!times.length)cell.append(analyticsNode('i','','–'));const list=times.map(time=>{const [hour,minute]=time.split(':').map(Number);return analyticsNode('span','',`${String(hour).padStart(2,'0')}:${String(minute||0).padStart(2,'0')}`);});
+      // Management signs in many times a day: show how many, and the times on a tap.
+      if(times.length&&(group==='All Groups'||times.length>5)){const fold=analyticsNode('details','audit-times'),count=analyticsNode('summary','',`${times.length} time${times.length===1?'':'s'}`);fold.append(count,...list);cell.append(fold);}else cell.append(...list);row.append(cell);});body.append(row);
   }
   table.append(head,body);return table;
 }
