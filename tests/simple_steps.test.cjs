@@ -16,5 +16,5 @@ const free={due:5000,group:'SSC 1-5',admission:'2'};
 assert.equal(context.bulkOneDayStudents([free,student({till:'2026-12-21'}),{...free,till:'2027-01-04'},{...free,group:'SSC KG'}]).length,1,'only students without a running date');
 const dashboard={groups:{'SSC 1-5':[free]}},result=context.applyWorkflowChangesToDashboard(dashboard,[{type:'oneDayBulk',group:'SSC 1-5',date:'2026-12-29',updatedAt:'2026-12-29T05:00:00Z',items:[{admission:'2',originalAction:'STOP',eventKey:'ONE_DAY_PERMISSION|SSC 1-5|2|2026-12-29|t'}]}]);
 assert.equal(result.applied,1);assert.equal(context.oneDayPermissionActive(free),true);assert.equal(free.messageTasks[0].messageType,'ONE_DAY_COMMITMENT','the parent message is due');
-assert.match(html,/id="bulkPermissionKind"[\s\S]{0,200}One day \(today only\)\. Message, no slip/);assert.match(source,/\['LINK_PAYMENTS','Link payments'\]/);
+assert.match(html,/id="bulkPermissionKind"[\s\S]{0,200}One day \(today only\)\. Message, no slip/);assert.match(source,/\['LINK_PAYMENTS','Online payments'\]/);
 console.log('simple steps ok');
