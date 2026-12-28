@@ -95,7 +95,7 @@ assert.equal(resetStudent.cardStatus,'','a current explicit empty card state cle
 const factsStart=source.indexOf('const factBoards=new Map();'),factsEnd=source.indexOf('\n// The last facts are kept on the device',factsStart),insightStart=source.indexOf('function feeInsightItems('),insightEnd=source.indexOf('\nfunction ',insightStart+10);
 assert.ok(factsStart>=0&&factsEnd>factsStart&&insightStart>=0&&insightEnd>insightStart,'fact generation helpers exist');
 const insightContext=vm.createContext({loginFactsSavedAt:0,factBars:new Map(),inchargeGroupProgress:null,safe:value=>String(value??''),
-  data:{groups:{}},isInChargeLogin:()=>false,currentAccessGroup:()=>'All Groups',currentAccessGroups:()=>null,factCohort:()=>null,paymentWeekFacts:()=>[],saveFacts(){},savedFacts:()=>[],
+  data:{groups:{}},analyticsMonths:()=>[],groupTitle:group=>group,isInChargeLogin:()=>false,currentAccessGroup:()=>'All Groups',currentAccessGroups:()=>null,factCohort:()=>null,paymentWeekFacts:()=>[],saveFacts(){},savedFacts:()=>[],
   indiaToday:()=>new Date(),toIsoDate:value=>value instanceof Date?value.toISOString().slice(0,10):'',feeClearanceEligible:student=>!(student.dueTillDate>0),pastDueTotal:student=>Number(student.dueTillDate||0),
   allStudents:()=>roster,pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate||0}),latestPayment:()=>null,
 });
