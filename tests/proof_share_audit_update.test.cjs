@@ -36,7 +36,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   vm.runInContext(fn('loginAuditTable').replace(/\nasync function[\s\S]*/,''),context);
   const [head,body]=context.loginAuditTable([{date:'2026-12-28',time:'18:05',group:'SSC 1-5'},{date:'2026-12-28',time:'00:07',group:'SSC 1-5'},{date:'2026-12-27',time:'12:00',group:'SSC 1-5 + SSC 6-10 + CBSE 1-10'}]).kids;
   assert.deepEqual(plain(head.kids[0].kids.map(flat)),['Date','Management','SSC 1-5','CBSE 1-10','SSC&CBSE 1-10'],'the combined login has its own column');
-  assert.equal(body.kids.length,7);assert.deepEqual(plain(body.kids[0].kids.map(flat)),['Today28','–','12:07 am 6:05 pm','–','–'].map((value,index)=>index?value.replace(/^/,''):value));assert.equal(flat(body.kids[1].kids[4]),'12:00 pm');
+  assert.equal(body.kids.length,7);assert.deepEqual(plain(body.kids[0].kids.map(flat)),['Today28','–','00:07 18:05','–','–'].map((value,index)=>index?value.replace(/^/,''):value));assert.equal(flat(body.kids[1].kids[4]),'12:00');
 }
 { // Update: the wait starts now, not at login, and can be repeated.
   let delay=0,timeout;const calls=[];const context=vm.createContext({Date,pollTimer:null,loginPaymentDeltaInFlight:true,loginPaymentDeltaStarted:true,loginPaymentDeltaTimer:null,loginPaymentDeltaWarning:'',loginStatsPaymentCheckDone:false,loginStatsStartedAt:Date.now()-9e6,clearTimeout(){},clearInterval(){},setTimeout:(callback,ms)=>{timeout=callback;delay=ms;return 1;},setInterval:()=>5,pollStatus(){},restorePaymentRefreshButton:()=>calls.push('button'),finishUpdatePopup:title=>calls.push(title),showLoginPaymentDeltaWarning(){},finishLoginStatsPreviewIfReady(){}});

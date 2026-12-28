@@ -36,6 +36,6 @@ for (const state of [{}, {loginPaymentDeltaInFlight:true}, {loginPaymentDeltaInF
   Object.assign(context, state);
   context.refreshInchargeFreshnessNotice();
   assert.equal(notice.children.length, 1);
-  assert.match(notice.children[0].textContent, /^Updated till 28 Dec, 12:49\sam$/, 'only the time the fees are updated till is shown');
+  assert.match(notice.children[0].textContent, /^Updated till 28 Dec, 00:49$/, 'only the time the fees are updated till is shown');
 }
 console.log('Today’s work priority, queue routing, responsive action targets, and simple payment freshness checks passed.');
