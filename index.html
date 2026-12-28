@@ -777,6 +777,83 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.incharge-mode .incharge-month-labels{font-size:8px}
     body.incharge-mode #studentRows>tr>td[data-key="actions"] .actions{gap:4px!important}
   }
+
+    /* ---- One calm look: white surfaces, one text colour, colour only where it means something. ---- */
+    /* Cards: title, number, then the same small figures along the bottom of every card. */
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto 1fr!important;align-content:stretch!important;gap:0!important;padding:10px 12px 9px 16px!important;border-radius:12px!important}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card>strong{grid-column:1/-1;grid-row:1;padding:0!important;font-size:11px!important;letter-spacing:-.015em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card>span{grid-column:1;grid-row:2;font-size:28px!important;line-height:1.2!important;white-space:nowrap}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .work-percent{margin-left:4px;padding:2px 7px;border-radius:9px;background:#eef3f8;font-size:12px;vertical-align:middle}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .work-share{position:static!important;grid-column:2;grid-row:2;align-self:center;width:32px!important;height:32px!important;min-height:32px!important}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card>small{grid-column:1/-1;grid-row:3;align-self:end;margin-top:7px;padding-top:7px;border-top:1px solid #e8eef5}
+    html body #standardWorkGrid.incharge-work-grid .card-parts{display:flex!important;gap:16px}
+    html body #standardWorkGrid.incharge-work-grid .card-parts i{font-style:normal;font-size:11px;font-weight:600;line-height:1.25;color:#5b7089;white-space:nowrap}
+    html body #standardWorkGrid.incharge-work-grid .card-parts b{display:block;font-size:14px;font-weight:800;color:#14243c;font-variant-numeric:tabular-nums}
+    html body #standardWorkGrid.incharge-work-grid [data-work-card="TODAY_ACTION_LIST"] .card-parts{justify-content:space-between;gap:8px}
+    html body #standardWorkGrid.incharge-work-grid [data-work-card="TODAY_ACTION_LIST"] .card-parts i:nth-child(3) b{color:#c1213d}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card[data-work-card="PARENT_MESSAGES_TODAY"]{grid-template-columns:auto minmax(0,1fr)!important;column-gap:16px!important}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card[data-work-card="PARENT_MESSAGES_TODAY"] #inchargeGivenShare{grid-column:2;grid-row:2;align-self:center;display:block!important;margin:0;padding:0;border:0;font-size:12px!important}
+    html body #standardWorkGrid.incharge-work-grid #inchargeGivenShare i{display:block;font-style:normal;font-weight:600;color:#4d6480;white-space:nowrap}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup{grid-column:1/-1;grid-row:3;align-self:end;display:flex!important;justify-content:space-between;gap:4px;margin-top:7px;padding-top:7px;border-top:1px solid #e8eef5}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>span,html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>button.paid-today{display:block;font-size:11px!important;font-weight:600!important;line-height:1.25!important;text-align:left;color:#5b7089!important;white-space:nowrap;text-decoration:none}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup b{display:block;font-size:14px;font-weight:800;color:#14243c!important;font-variant-numeric:tabular-nums}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>button.paid-today b{color:#087b59!important;text-decoration:underline;text-underline-offset:3px}
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>button.ending-today b{color:#b45309!important}
+    @media(min-width:1000px){html body #standardWorkGrid.incharge-work-grid:not([hidden]):not(.no-card-group){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.12fr) minmax(0,2.4fr)!important}}
+    /* Did you know and the month row: no empty space. */
+    html body .work-strip .today-work-insight{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0!important}
+    html body .work-strip .today-work-insight h3{margin:0;font-size:12px}
+    /* Student list. */
+    html body th[data-key],html body #tableHeaders th[data-key]{background:#f6f9fc!important;color:#5b7089!important;font-size:12px!important;font-weight:700!important}
+    @media(min-width:761px){
+      html body #studentRows>tr>td{background-color:#fff!important;border-bottom:1px solid #e8eef5!important}
+      html body #studentRows>tr:hover>td{background-color:#f8fbfd!important}
+      html body #studentRows>tr>td[data-key="permissionDate"] .permission-date-text:not(.permission-action-label){display:inline-block;width:auto;padding:4px 11px;border-radius:14px;background:#eef3f8;color:#24405f!important;font-size:12.5px!important;font-weight:700!important}
+      html body #studentRows>tr>td.permission-valid .permission-date-text:not(.permission-action-label){background:#e3f4ec!important;color:#066b4c!important}
+      html body #studentRows>tr>td.permission-near-expiry .permission-date-text:not(.permission-action-label){background:#fdf0d5!important;color:#8a4b00!important}
+      html body #studentRows>tr>td.permission-expired .permission-date-text:not(.permission-action-label),html body #studentRows>tr>td.permission-stop-cell .permission-date-text:not(.permission-action-label),html body #studentRows>tr>td.permission-send-cell .permission-date-text:not(.permission-action-label){background:#fdebee!important;color:#b3163a!important}
+    }
+    html body #studentRows>tr.work-first>td{background-color:#fdeaed!important}
+    html body #studentRows>tr>td .actions button.ledger-btn,html body #studentRows>tr>td .actions button.wa-btn,html body #studentRows>tr>td .actions button.sms-btn,html body #studentRows>tr>td .actions button.call-btn,html body #studentRows>tr>td .actions button.contact-btn,html body #studentRows>tr>td .actions button.settings-btn,html body #studentRows>tr>td .actions button.collect-btn{border:1px solid #dbe4ee!important;background:#fff!important;color:#33506f!important;box-shadow:none!important}
+    html body #studentRows>tr>td .actions button.ledger-btn:hover,html body #studentRows>tr>td .actions button.wa-btn:hover,html body #studentRows>tr>td .actions button.sms-btn:hover,html body #studentRows>tr>td .actions button.call-btn:hover,html body #studentRows>tr>td .actions button.contact-btn:hover,html body #studentRows>tr>td .actions button.settings-btn:hover{background:#eef6fb!important}
+    html body #studentRows>tr>td .actions button.wa-btn:not(:disabled){border-color:#a9dcc4!important;background:#effaf4!important;color:#066b4c!important}
+    html body #studentRows>tr>td .actions button.wa-btn svg{fill:#0a9a5c!important}
+    html body #studentRows>tr>td .actions button.collect-btn:not(:disabled){border-color:#008a5e!important;background:#008a5e!important;color:#fff!important}
+    html body #studentRows>tr>td .actions button.ledger-btn:disabled,html body #studentRows>tr>td .actions button.wa-btn:disabled,html body #studentRows>tr>td .actions button.sms-btn:disabled,html body #studentRows>tr>td .actions button.call-btn:disabled{opacity:.4!important}html body #studentRows>tr>td .actions button.work-btn:disabled{opacity:1!important}
+    html body #ledgerModal .dialog-body,html body #ledgerModal .ledger-dialog{background:#f3f6fa}
+    html body #activeFilterSummary{font-weight:700;color:#14243c}
+    /* Header: often used pages in the row, the rest under More. */
+    html body #toolsMoreButton{display:none}
+    @media(min-width:761px){html body.management-mode .management-header-actions>button.less-used{display:none!important}html body.management-mode .management-header-actions>button#toolsMoreButton{display:block}html body #statusPill,html body #statusPill *{white-space:nowrap}}
+    body.accounts-open.accounts-window header::after{content:"";position:absolute;inset:0;z-index:9999;background:#0f172a80}
+    body.accounts-open{overflow:hidden}body.accounts-open main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}body.accounts-open .school-accounts:not(.is-form) iframe{height:calc(100dvh - var(--accounts-top,60px));min-height:0}
+    /* Payment analytics: one screen for each question. */
+    html body .analytics-dialog .dialog-head{align-items:center}html body .analytics-dialog .dialog-sub{display:none}
+    html body .analytics-body{padding-top:10px}
+    .an-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px}
+    .an-tabs{display:flex;gap:4px;min-width:0;padding:4px;border:1px solid #dde6ef;border-radius:11px;background:#fff;overflow-x:auto;scrollbar-width:none}
+    html body .an-tabs button{flex:none;width:auto;height:34px;min-height:34px;margin:0;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#33506f;font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}html body .an-tabs button:hover{background:#eef3f8}html body .an-tabs button[aria-selected=true]{background:#087b59;color:#fff}
+    html body .an-pick{flex:none;width:auto;height:42px;padding:0 12px;border:1px solid #cbd7e5;border-radius:10px;background:#fff;color:#14243c;font:inherit;font-size:14px;font-weight:700}
+    .an-over,.an-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .an-over .an-card h3,.an-two .an-card h3{font-size:13px;color:#4d6480}.an-over .an-say,.an-two .an-say{margin-top:1px;font-size:16px;font-weight:800}
+    .an-ten{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}.an-ten .an-people{gap:6px;margin:2px 0}.an-ten .an-people i{transform:none}
+    .an-ten-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    html body .an-ten-key>*{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;height:auto;min-height:36px;margin:0;padding:4px 10px;border:0;border-left:4px solid #009b68;border-radius:7px;background:#f6f9fc;color:#14243c;font:inherit;font-size:13px;text-align:left}
+    html body .an-ten-key>button{cursor:pointer}html body .an-ten-key>button:hover{background:#e9f1f8}
+    html body .an-ten-key>.is-full{border-left-color:#00573a}html body .an-ten-key>.is-amber{border-left-color:#eda100}html body .an-ten-key>.is-red{border-left-color:#c8323f}
+    .an-ten-key b{font-size:18px;font-weight:800}.an-ten-key em{font-style:normal;font-weight:600;line-height:1.25}.an-ten-key small,.an-todo small{font-size:12px;font-weight:700;color:#0b57a4;white-space:nowrap}
+    .an-weeks{display:flex;align-items:stretch;gap:12px;height:118px;margin:8px 0 2px}.an-weeks>div{display:flex;flex:1 1 0;flex-direction:column;min-width:0}.an-weeks span{display:flex;flex:1 1 auto;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;border-bottom:1px solid #cfdae6}.an-weeks i{flex:0 1 auto;width:min(46px,80%);min-height:2px;border-radius:4px 4px 0 0;background:#aab8c7}.an-weeks b{flex:none;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}.an-weeks small{margin-top:4px;font-size:11.5px;font-weight:600;line-height:1.2;text-align:center;color:#5b7089}.an-weeks .is-now i{background:#2f6fc0}.an-weeks .is-now small{color:#14243c;font-weight:800}
+    .an-race{display:grid;gap:2px;margin:7px 0 0;padding:0;list-style:none}
+    html body .an-race li>*{display:grid;grid-template-columns:18px minmax(0,130px) minmax(0,1fr) 42px;align-items:center;gap:10px;width:100%;height:auto;min-height:27px;margin:0;padding:2px 8px;border:0;border-radius:7px;background:transparent;color:#14243c;font:inherit;font-size:13px;text-align:left}html body .an-race button{cursor:pointer}html body .an-race button:hover{background:#f3f7fb}html body .an-race .is-on>*{background:#e9f6f0}
+    html body .an-two .an-race li>*{grid-template-columns:minmax(0,180px) minmax(0,1fr) 42px;min-height:32px}
+    .an-race em{font-style:normal;font-weight:800;color:#5b7089}.an-race strong{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.an-race b{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.an-race .is-red .an-track{background:#fbe9ec}.an-race .is-red .an-track i{background:#c8323f}.an-race .an-track{display:block}
+    .an-late{margin:8px 0 0;font-size:13px;font-weight:600;color:#4d6480}
+    .an-todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    html body .an-todo>button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 14px;width:100%;height:auto;min-height:92px;margin:0;padding:12px 16px;border:1px solid #dde6ef;border-left:4px solid #2f6fc0;border-radius:12px;background:#fff;color:#14243c;font:inherit;text-align:left;cursor:pointer}html body .an-todo>button:hover{background:#f8fbfd}html body .an-todo>.is-amber{border-left-color:#eda100}html body .an-todo>.is-red{border-left-color:#c8323f}
+    .an-todo b{grid-row:1/4;min-width:58px;font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.an-todo strong{font-size:14.5px;font-weight:800;line-height:1.3}.an-todo span{font-size:13px;line-height:1.35;color:#4d6480}
+    @media(max-width:1100px){.an-todo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.an-over,.an-two,.an-todo{grid-template-columns:minmax(0,1fr);gap:10px}.an-bar{flex-direction:column;align-items:stretch}html body .an-pick{width:100%}.an-weeks{gap:6px}.an-weeks small{font-size:10.5px}html body .an-ten-key>*{font-size:12.5px;padding:4px 7px;gap:6px}html body .an-race li>*{grid-template-columns:16px minmax(0,108px) minmax(0,1fr) 38px;gap:7px;padding:2px 4px;font-size:12.5px}html body .an-two .an-race li>*{grid-template-columns:minmax(0,146px) minmax(0,1fr) 38px}html body .an-todo>button{min-height:78px;padding:10px 13px}
+      html body #standardWorkGrid.incharge-work-grid .incharge-work-card{padding:9px 9px 8px 13px!important}html body #standardWorkGrid.incharge-work-grid .incharge-work-card>strong{font-size:11px!important}html body #standardWorkGrid.incharge-work-grid .incharge-work-card>span{font-size:24px!important}html body #standardWorkGrid.incharge-work-grid .card-parts{gap:12px}html body #standardWorkGrid.incharge-work-grid .card-parts i{font-size:10.5px}html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>span,html body #standardWorkGrid.incharge-work-grid .incharge-work-card .message-breakup>button.paid-today{white-space:normal}}
 </style></head>
 <body>
   <header><div class="top">
@@ -789,11 +866,12 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <button id="managementMobileMenuToggle" type="button" aria-expanded="false" aria-controls="managementMobileActions" onclick="toggleManagementMobileMenu()">&#9776; MENU</button>
     <div id="managementMobileActions" class="management-mobile-actions">
       <div class="management-header-actions" aria-label="Management tools">
-        <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();openBulkPermission()" disabled>Bulk permission</button>
-        <button id="toleranceButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
-        <button id="sendBoldButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();openSendBold()" disabled title="Choose which names come first in the Action list">Action rules</button>
         <button id="paymentAnalyticsButton" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();openPaymentAnalytics()" disabled>Payment analytics</button>
-        <button id="loginAuditButton" class="login-audit-button" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();openLoginAudit()" disabled>Audit log</button>
+        <button id="bulkPermissionButton" type="button" class="header-tolerance" onclick="closeHeaderMenu();closeManagementMobileMenu();openBulkPermission()" disabled>Bulk permission</button>
+        <button id="toleranceButton" type="button" class="header-tolerance less-used" onclick="closeHeaderMenu();closeManagementMobileMenu();setIdCardTolerance()" disabled title="Set an amount or percentage of payable-through-today as the tolerance">Tolerance &#8377;0</button>
+        <button id="sendBoldButton" type="button" class="header-tolerance less-used" onclick="closeHeaderMenu();closeManagementMobileMenu();openSendBold()" disabled title="Choose which names come first in the Action list">Action rules</button>
+        <button id="loginAuditButton" class="login-audit-button less-used" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();openLoginAudit()" disabled>Audit log</button>
+        <button id="toolsMoreButton" type="button" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();toggleToolsMore(this)">More &#9662;</button>
       </div>
       <button id="update" type="button" onclick="closeHeaderMenu();closeManagementMobileMenu();startUpdate()" disabled aria-label="Refresh SchoolKnot data" title="Refresh now">&#8635;</button>
       <button id="adminLogoutButton" class="header-logout" type="button" onclick="closeManagementMobileMenu();lockWebsite('You are logged out.')" hidden>Log out</button>
@@ -877,7 +955,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Sign in times, today and yesterday.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
   </div>
   <div id="paymentAnalyticsModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="paymentAnalyticsTitle" onclick="if(event.target===this)closePaymentAnalytics()">
-    <section class="dialog analytics-dialog"><div class="dialog-head"><div><div id="paymentAnalyticsTitle" class="dialog-title">Payment analytics</div><div class="dialog-sub">Groups, classes and months side by side</div></div><button class="close" type="button" onclick="closePaymentAnalytics()" aria-label="Close payment analytics">&times;</button></div><div id="paymentAnalyticsBody" class="analytics-body"></div></section>
+    <section class="dialog analytics-dialog"><div class="dialog-head"><div><div id="paymentAnalyticsTitle" class="dialog-title">Payment analytics</div><div class="dialog-sub">How fees are coming in</div></div><button class="close" type="button" onclick="closePaymentAnalytics()" aria-label="Close payment analytics">&times;</button></div><div id="paymentAnalyticsBody" class="analytics-body"></div></section>
   </div>
   <div id="filterModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="filterTitle" onclick="if(event.target===this)closeFilters(false)"><section class="dialog filter-dialog"><div class="dialog-head"><div><div id="filterTitle" class="dialog-title">Choose filters</div><div class="dialog-sub">Filter by fee status, month, payment activity or today’s work.</div></div><button class="close" type="button" onclick="closeFilters(false)" aria-label="Close filters">&times;</button></div><div class="filter-form"><label id="groupFilterField" hidden>GROUPS<select id="groupFilterVisible"></select></label><label>FEE STATUS<select id="feeStatusVisible"></select></label><label>MONTH<select id="monthFilterVisible"></select></label><label>PAID<select id="paidFilterVisible"></select></label><label>TODAY'S WORK<select id="permissionFilterVisible"></select></label><div class="filter-form-actions"><button type="button" onclick="resetFilterDraft()">Reset</button><button type="button" class="primary-button" onclick="applyFilters()" disabled>No changes</button></div></div></section></div>
   <div id="howToModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howToTitle" onclick="if(event.target===this)this.hidden=true"><section class="dialog"><div class="dialog-head"><div><div id="howToTitle" class="dialog-title">How to use Edunidhi</div><div class="dialog-sub">SchoolKnot remains the official financial record.</div></div><button class="close" type="button" onclick="document.getElementById('howToModal').hidden=true" aria-label="Close help">&times;</button></div><div class="ledger-list"><p><b>1. Filters</b> Choose a group, fee status, month, payment period, or permission expiry, then press Apply.</p><p><b>2. Update now</b> Fetches SchoolKnot again and saves verified figures.</p><p><b>3. Tolerance</b> Sets the allowed past-due amount, percentage of payable fees, or percentage of one selected month for card eligibility.</p><p><b>4. Login audit</b> Shows successful sign-ins and the access group used.</p><p><b>5. Payment analytics</b> Summarises verified receipts by calendar date, month, weekday and payment method. A receipt is a transaction, not necessarily a unique parent.</p><p>Each student row has a payment ledger, WhatsApp and SMS message drafts, and separate call buttons for father and mother. Click the Permission Till cell to set the date or move an eligible student from STOP to SEND. Check message drafts before sending.</p></div></section></div>
@@ -1191,6 +1269,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       html body #studentRows .work-reason{margin:0;font-size:12.5px;line-height:1.2}
     }
   </style>
-  <script src="app.js?v=2026-12-29-online-pay"></script>
+  <script src="app.js?v=2026-12-30-clean-look"></script>
 </body>
 </html>
