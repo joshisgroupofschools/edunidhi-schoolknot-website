@@ -42,15 +42,15 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.doesNotMatch(actions, /isInChargeLogin/, 'the principal collects fees and opens settings too');
   // Only the investor accounts and the all-schools tools stay with management.
   const pages = vm.runInNewContext(source.match(/const SCHOOL_PAGES=(\[.*?\]);\r?\n/)[1]);
-  assert.equal(pages.filter(page => !page[2]).map(page => page[1]).join(), 'Finance');
-  assert.match(fn('toggleSchoolMore'), /isInChargeLogin\(\)\?\[\]:\[null,tool\('bulkPermissionButton'\)/);
-  // Parent messages: WhatsApp, SMS, Message sent, Diary not written.
+  assert.equal(pages.filter(page => !page[2]).length, 0, 'the principal sees every page; the server leaves out investor records');
+  assert.match(fn('toggleSchoolMore'), /isInChargeLogin\(\)\?\[null,\['Payment analytics',openPaymentAnalytics\]\]:\[null,tool\('bulkPermissionButton'\)/);
+  // Parent messages: WhatsApp, SMS, Message sent, Diary written.
   const order = (text, words) => words.map(word => text.indexOf(word)).every((at, index, all) => at >= 0 && (!index || at > all[index - 1]));
   const line = fn('schoolTaskLine'), work = fn('buildWorkActions');
-  assert.ok(order(line.slice(line.indexOf("startsWith('PARENT_MESSAGES')")), ["add('WhatsApp'", "add('SMS'", "'Message sent'", "'Diary not written'"]));
-  assert.ok(order(work.slice(work.indexOf('const task=parentMessageTask')), ["'WhatsApp'", "'SMS'", "'Message sent'", "'Diary not written'"]));
-  const diary = vm.createContext({String, Boolean}); vm.runInContext(fn('diaryNotWritten') + ';this.f=diaryNotWritten', diary);
-  assert.deepEqual([diary.f({diaryNotWrittenKey: 'a'}, {key: 'a'}), diary.f({diaryNotWrittenKey: 'a'}, {key: 'b'}), diary.f({}, {key: ''}), diary.f({}, null)], [true, false, false, false]);
+  assert.ok(order(line.slice(line.indexOf("startsWith('PARENT_MESSAGES')")), ["add('WhatsApp'", "add('SMS'", "'Message sent'", "'Diary written'"]));
+  assert.ok(order(work.slice(work.indexOf('const task=parentMessageTask')), ["'WhatsApp'", "'SMS'", "'Message sent'", "'Diary written'"]));
+  const diary = vm.createContext({String, Boolean}); vm.runInContext(fn('diaryWritten') + '\nthis.f=diaryWritten', diary);
+  assert.deepEqual([diary.f({diaryWrittenKey: 'a'}, {key: 'a'}), diary.f({diaryWrittenKey: 'a'}, {key: 'b'}), diary.f({}, {key: ''}), diary.f({}, null)], [true, false, false, false]);
   assert.match(fn('buildActions'), /buildSchoolActions\(student\);if\(school\)return school;/);
   assert.match(source, /event\.data\.type==='closed'\)\{closeSchoolForm/);
   assert.doesNotMatch(html + source, /Fees and accounts<|schoolTabFollowUp/);

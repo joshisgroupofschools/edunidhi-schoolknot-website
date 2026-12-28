@@ -12,27 +12,29 @@ const count = source.match(/function todayMessageTarget\(total,pending,sent\)\{[
 const task = source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
-const context = vm.createContext({parentMessageTask: student => student.task});
+const context = vm.createContext({parentMessageTask: student => student.task, diaryWritten: student => Boolean(student.diary)});
 vm.runInContext(`${today}; ${sent}; ${queue}; ${count}; this.pending=parentMessageToday; this.sentToday=parentMessageSentToday; this.matches=workQueueEligible; this.target=todayMessageTarget`, context);
 
 const tasks = [
   {id:'remaining-1', task:{due:true,sent:false}},
   {id:'remaining-2', task:{due:true,sent:false}},
-  {id:'sent-1', task:{due:true,sent:true}},
+  {id:'diary-left', task:{due:true,sent:true}},
+  {id:'message-left', diary:true, task:{due:true,sent:false}},
+  {id:'both-done', diary:true, task:{due:true,sent:true}},
   {id:'not-due', task:{due:false,sent:false}},
 ];
 const remaining = tasks.filter(student => context.matches(student, 'PARENT_MESSAGES_TODAY'));
 const completed = tasks.filter(student => context.matches(student, 'PARENT_MESSAGES_SENT_TODAY'));
-assert.deepEqual(remaining.map(student => student.id), ['remaining-1','remaining-2'], 'remaining count and click-through include only unsent messages due today');
-assert.deepEqual(completed.map(student => student.id), ['sent-1'], 'sent-today messages have a separate completed view');
+assert.deepEqual(remaining.map(student => student.id), ['remaining-1','remaining-2','diary-left','message-left'], 'a student stays until the message is sent and the diary is written');
+assert.deepEqual(completed.map(student => student.id), ['both-done'], 'sent-today messages have a separate completed view');
 assert.equal(remaining.length + completed.length, tasks.filter(student => student.task.due).length, 'remaining and sent partitions cover every task due today');
 assert.equal(remaining.some(student => completed.includes(student)), false, 'remaining and sent queues do not overlap');
-assert.deepEqual(JSON.parse(JSON.stringify(context.target(3, remaining.length, completed.length))), {target:3,completed:1,pending:2,sent:1,reconciled:true}, 'card headline totals reconcile remaining and sent messages');
+assert.deepEqual(JSON.parse(JSON.stringify(context.target(5, remaining.length, completed.length))), {target:5,completed:1,pending:4,sent:1,reconciled:true}, 'card headline totals reconcile remaining and sent messages');
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,7,11))), {target:18,completed:11,pending:7,sent:11,reconciled:true});
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,6,12))), {target:18,completed:12,pending:6,sent:12,reconciled:true}, 'marking one message sent updates both sides of the card count');
-assert.match(source, /Messages sent today \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
+assert.match(source, /Message sent and diary written \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
 assert.ok(source.includes('inchargeGivenCount:count(messageTarget.pending)'), 'the card shows how many messages are left');
-assert.ok(source.includes('inchargeGivenShare:`${count(messageSent)} sent today`'), 'the card separately shows how many were sent');
+assert.match(source, /\$\{count\(messagesLeft\)\}\/\$\{count\(messageTotal\)\} messages yet to send\\n\$\{count\(diariesLeft\)\}\/\$\{count\(messageTotal\)\} diaries yet to write/);
 assert.match(html, /data-work-card="PARENT_MESSAGES_TODAY"/, 'the parent-message card opens the remaining queue');
 
 let currentDay = '2026-12-23';

@@ -11,7 +11,7 @@ const context=vm.createContext({Map,Set,Math,Number,Date,Array,Object,String,JSO
   indiaToday:()=>new Date(2026,11,28,12),displayGroup:value=>value,parseDate:value=>value?new Date(`${String(value).slice(0,10)}T12:00:00`):null,indiaDateKey:value=>String(value||'').slice(0,10),dayFromToday:days=>new Date(Date.UTC(2026,11,28+days)).toISOString().slice(0,10),toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||'').slice(0,10),
   feeClearanceEligible:student=>student.due<=100,analyticsMonths:()=>['OCTOBER','NOVEMBER','DECEMBER'].map(name=>({name})),pastDueTotal:student=>student.due,pastDueMonthAmounts:student=>student.months||{},latestPayment:student=>student.paid?{date:student.paid}:null,paymentWeekFacts:()=>['Week fact'],
   localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}}});
-vm.runInContext(`${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,starClassFacts,todayGoalFacts,afterPermission,permissionResults,promiseFacts,easyWinFacts,pendingMonthFacts,motivationFacts,bestGroupFacts,saveFacts,savedFacts}`,context);
+vm.runInContext(`${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,starClassFacts,todayGoalFacts,dailyTarget,afterPermission,permissionResults,promiseFacts,easyWinFacts,pendingMonthFacts,motivationFacts,bestGroupFacts,saveFacts,savedFacts}`,context);
 const {api}=context,plain=value=>JSON.parse(JSON.stringify(value));
 assert.equal(api.classLabel('4  SAHAS [SSC]'),'Class 4 SAHAS');assert.equal(api.classLabel('LKG SAHAS [SSC]'),'LKG SAHAS');
 const school=[];['A','B','C','D','E','F','G'].forEach((name,index)=>{for(let i=0;i<10;i++)school.push({name:`SECRET NAME ${i}`,group:'SSC 1-5',className:`${index+1} ${name} [SSC]`,due:i<=index?0:5000,months:i<=index?{}:i===9?{NOVEMBER:2000,DECEMBER:3000}:{DECEMBER:5000},paid:i===0?'2026-12-27':'',total:i===0?0:1,totalPaid:10});});
@@ -21,10 +21,16 @@ assert.ok(!wins.some(fact=>/yesterday|full year/.test(fact)),'yesterday was a Su
 // Today and yesterday are one line, so yesterday never looks like the news.
 const at=indiaToday=>{context.indiaToday=()=>new Date(indiaToday);},pay=(today,before)=>[...Array(today).fill({paid:'2026-12-29',due:0}),...Array(before).fill({paid:'2026-12-28',due:0})],line=(a,b)=>plain(api.easyWinFacts(pay(a,b))).filter(fact=>/yesterday/i.test(fact));
 at(new Date(2026,11,29,12));assert.deepEqual([[24,7],[3,7],[0,7]].map(([a,b])=>line(a,b)),[['24 students paid today. Yesterday it was 7. Well done!'],['3 students paid today. Yesterday it was 7. 5 more to beat it!'],['7 students paid yesterday. Can we beat that today?']]);at(new Date(2026,11,28,12));
-// Today against a usual working day, and it cheers at every stage.
-const weeks={payingStudents:{until:'2026-12-28',weeks:[60,48,60,72]}},payers=count=>Array.from({length:20},(_,i)=>({group:'A',className:'1 A',due:0,paid:i<count?'2026-12-28':''}));
-assert.deepEqual([0,4,10,12].map(count=>plain(api.todayGoalFacts(payers(count),weeks))[0]),['Usual day: 10 students pay (average of the last 4 weeks, without Sundays). Let us cross 10 today!','Usual day: 10 students pay (average of the last 4 weeks, without Sundays). Today: 4. 6 to go!','Usual day: 10 students pay (average of the last 4 weeks, without Sundays). Today: 10, the same. One more beats it!','Usual day: 10 students pay (average of the last 4 weeks, without Sundays). Today: 12. Excellent work!']);
-assert.equal(api.todayGoalFacts(payers(3),{payingStudents:{weeks:[3,2]}}).length,0,'no goal without four weeks of payments');
+// The target: everyone who owes, spread over the working days left till the 10th.
+const weeks={payingStudents:{until:'2026-12-28',weeks:[60,48,60,72]}},goal=(owing,part,clear)=>plain(api.todayGoalFacts([...Array(owing-part).fill({due:5000}),...Array(part).fill({due:5000,paid:'2026-12-28'}),...Array(clear).fill({due:0,paid:'2026-12-28'}),{due:0}]))[0],rest=' students have a balance and 12 working days are left till 10 Jan. ';
+assert.equal(goal(195,0,0),`Target for today: 17 students. 195${rest}Let us start!`);
+assert.equal(goal(195,4,2),`Target for today: 17 students. 195${rest}6 paid today, 11 more to go!`,'a part payment counts as paid today');
+assert.equal(goal(185,0,19),`Target for today: 17 students. 185${rest}19 paid today. Target reached, excellent work!`,'students who cleared today stay in the target');
+assert.equal(plain(api.todayGoalFacts([{due:0}])).length,0,'nobody owes');
+const days=(...date)=>{at(new Date(...date,12));const target=api.dailyTarget([{due:5000}]);return [target.days,target.last];};
+assert.equal(days(2027,0,4).join(),'6,2027-01-10');assert.equal(days(2027,0,10).join(),'0,2027-01-10');
+assert.equal(days(2027,0,11).join(),'24,2027-02-10','Sundays, Bhogi, Sankranti and Republic Day are left out');
+at(new Date(2027,0,15,12));assert.equal(api.todayGoalFacts([{due:5000}]).length,0,'no target on a holiday');at(new Date(2026,11,28,12));
 const week=[...Array(10)].map((_,i)=>({group:'SSC KG',className:'UKG A',due:0,paid:i<6?'2026-12-24':''})).concat([...Array(10)].map((_,i)=>({group:'EUROKIDS',className:'UKG B',due:0,paid:i<3?'2026-12-24':'2026-11-01'})));
 assert.deepEqual(plain(api.starClassFacts(week)),['Star class of the week: UKG A (SSC KG). 60% of its students paid in the last 7 days. Which class will beat it?']);
 assert.equal(api.starClassFacts(week.map(item=>({...item,paid:'2026-11-01'}))).length,0);
