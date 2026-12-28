@@ -38,4 +38,6 @@ assert.deepEqual([[5,9],[9,5],[5,5.2]].map(([week,before])=>context.analyticsSpe
 // A month's fee counts even before its due date.
 assert.match(fn('updateInchargeSelectedBalance'),/Number\(monthAmounts\(student\)/);assert.doesNotMatch(fn('updateInchargeSelectedBalance'),/pastDueMonthAmounts/);
 for(const name of ['filterChanged','monthChanged','changeInchargeMonth','clearFilters','showMyGroupData','selectTodayWork','selectManagementGroup'])assert.match(fn(name),/reportList=null|closeReportList\(\)/,`${name} leaves the report list`);
+// Few payments say which month they were for; the card must say how few.
+assert.match(fn('analyticsTiles'),/Rough idea only: .*timingReceipts\)\*100.*of payments show which month/);
 console.log('Combined group and what-to-do checks passed.');
