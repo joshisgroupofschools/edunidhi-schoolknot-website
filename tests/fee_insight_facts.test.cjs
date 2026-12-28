@@ -7,11 +7,11 @@ const block=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,s
 const motivation=block('function showInchargeMotivation(){','\n// The Update pop-up');
 assert.match(motivation,/within the card limit/i);assert.doesNotMatch(motivation,/have no dues/i);
 const store={};let paidToday=0;
-const context=vm.createContext({Map,Set,Math,Number,Date,Array,Object,String,JSON,safe:value=>String(value??''),factBars:new Map(),inchargeGroupProgress:null,data:{groups:{}},currentAccessGroups:()=>null,currentAccessGroup:()=>'SSC 1-5',
+const context=vm.createContext({Map,Set,Math,Number,Date,Array,Object,String,JSON,safe:value=>String(value??''),factBars:new Map(),inchargeGroupProgress:null,data:{groups:{}},login:false,isInChargeLogin(){return context.login;},ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10','EUROKIDS'],currentAccessGroups:()=>null,currentAccessGroup:()=>'SSC 1-5',
   indiaToday:()=>new Date(2026,11,28,12),displayGroup:value=>value,parseDate:value=>value?new Date(`${String(value).slice(0,10)}T12:00:00`):null,indiaDateKey:value=>String(value||'').slice(0,10),dayFromToday:days=>new Date(Date.UTC(2026,11,28+days)).toISOString().slice(0,10),toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||'').slice(0,10),
   feeClearanceEligible:student=>student.due<=100,analyticsMonths:()=>['OCTOBER','NOVEMBER','DECEMBER'].map(name=>({name})),pastDueTotal:student=>student.due,pastDueMonthAmounts:student=>student.months||{},latestPayment:student=>student.paid?{date:student.paid}:null,paymentWeekFacts:()=>['Week fact'],
   localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}}});
-vm.runInContext(`${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,starClassFacts,todayGoalFacts,payingStreakFacts,afterPermission,permissionResults,promiseFacts,easyWinFacts,monthFinishFacts,motivationFacts,saveFacts,savedFacts}`,context);
+vm.runInContext(`${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,starClassFacts,todayGoalFacts,payingStreakFacts,afterPermission,permissionResults,promiseFacts,easyWinFacts,monthFinishFacts,motivationFacts,bestGroupFacts,saveFacts,savedFacts}`,context);
 const {api}=context,plain=value=>JSON.parse(JSON.stringify(value));
 assert.equal(api.classLabel('4  SAHAS [SSC]'),'Class 4 SAHAS');assert.equal(api.classLabel('LKG SAHAS [SSC]'),'LKG SAHAS');
 const school=[];['A','B','C','D','E','F','G'].forEach((name,index)=>{for(let i=0;i<10;i++)school.push({name:`SECRET NAME ${i}`,group:'SSC 1-5',className:`${index+1} ${name} [SSC]`,due:i<=index?0:5000,months:i<=index?{}:i===9?{NOVEMBER:2000,DECEMBER:3000}:{DECEMBER:5000},paid:i===0?'2026-12-27':'',total:i===0?0:1,totalPaid:10});});
@@ -39,6 +39,15 @@ assert.equal(new Set(all).size,all.length);assert.ok(all.length>=5,String(all.le
 // The owner turned these down: they do not help anyone on the day.
 assert.doesNotMatch(source,/Busiest day this year|Most payments come from|only a small balance left|more \$\{row\.need|catches up|just 2 more students|needs the most help: |is the best section|Best in fees|factBoards/);
 for(const fact of all){assert.ok(fact.length<140,fact);assert.doesNotMatch(fact,/₹|SECRET|NaN|undefined|Infinity|cohort|cache|parent messages remain/i);}
+// Always against the best group, never against the one just above.
+const share=(group,clear)=>Array.from({length:100},(_,i)=>({group,due:i<clear?0:5000}));
+context.data.groups={'SSC 1-5':share('SSC 1-5',25),'CBSE 1-10':share('CBSE 1-10',23),EUROKIDS:share('EUROKIDS',49)};
+assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is the best group: 49% of its students are clear. SSC 1-5 is next at 25%.','EUROKIDS is the best group: 49% of its students are clear. CBSE 1-10 is at 23% and needs the most calls.']);
+context.login=true;context.currentAccessGroups=()=>['SSC 1-5'];context.data.groups={'SSC 1-5':share('SSC 1-5',25)};
+context.inchargeGroupProgress=[['CBSE 1-10',26],['EUROKIDS',49],['SSC 1-5',20]].map(([group,percentage])=>({group,percentage,students:100,progressVersion:5}));
+assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is the best group: 49% of its students are clear. SSC 1-5 is at 25%. Aim for 49%!']);
+context.data.groups={'SSC 1-5':share('SSC 1-5',60)};assert.match(api.bestGroupFacts()[0],/^SSC 1-5 is the best group: 60%.*EUROKIDS is next at 49%\. Stay on top!$/);
+context.inchargeGroupProgress=null;assert.equal(api.bestGroupFacts().length,0,'nothing to compare with yet');context.login=false;context.data.groups={};
 assert.equal(api.motivationFacts([]).length,0);
 api.saveFacts(all);const saved=plain(api.savedFacts());assert.deepEqual(saved,all.slice(0,14),'the next login has the facts at once');
 assert.doesNotMatch(JSON.stringify(store),/SECRET/,'no student name is kept for the facts');
