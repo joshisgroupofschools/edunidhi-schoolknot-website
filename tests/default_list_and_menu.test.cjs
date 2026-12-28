@@ -1,19 +1,19 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync('app.js','utf8'),line=name=>{const found=source.match(new RegExp(`^function ${name}\\([^\\n]*`,'m'));assert.ok(found,name);return found[0];};
+const source=fs.readFileSync('app.js','utf8'),line=name=>{const found=source.match(new RegExp(`^function ${name}\\([^\\n]*`,'m'));assert.ok(found,name);return found[0].endsWith('{')?source.slice(found.index,source.indexOf('\n}',found.index)+2):found[0];};
 
 // Everyone is listed until a card is tapped or the month slider is moved.
-const nodes={inchargeMonthSlider:{},inchargeMonthCurrent:{},showAllMonths:{},inchargeMonthLabels:{replaceChildren(){}},monthScope:{replaceChildren(...list){this.list=list;}}};
+const nodes={inchargeMonthSlider:{},inchargeMonthCurrent:{},inchargeMonthLabels:{replaceChildren(){}},monthScope:{replaceChildren(...list){this.list=list;}}};
 const context=vm.createContext({document:{getElementById:id=>nodes[id],createElement:()=>({setAttribute(){}})},MONTH_ORDER:['JUNE','JULY','AUGUST'],defaultWorkMonth:()=>'AUGUST',monthYear:month=>month,monthAmounts:student=>student.months,closeReportList(){},renderRows(){},rowLimit:0,monthGroupFilter:'',selectedWorkMonth:''});
 context.UNSCHEDULED_MONTH='UNSCHEDULED';context.monthExclusive=(s,m)=>s.months[m]>0&&!['JUNE','JULY','AUGUST'].slice(0,['JUNE','JULY','AUGUST'].indexOf(m)).some(x=>s.months[x]>0);context.hasDueThroughMonth=(s,m)=>['JUNE','JULY','AUGUST'].slice(0,['JUNE','JULY','AUGUST'].indexOf(m)+1).some(x=>s.months[x]>0);
 const listed=[{months:{JUNE:5}},{months:{AUGUST:5}},{months:{}}];Object.assign(context,{data:{},allStudents:()=>listed,studentMatchesAccessGroup:()=>true});
 vm.runInContext(`let monthPicked=false,monthScope='ONLY';${['initInchargeMonthControl','showInchargeMonth','resetInchargeMonth','changeInchargeMonth','inchargeMonthMatches','monthScopeMatches'].map(line).join('\n')}\nObject.assign(this,{initInchargeMonthControl,resetInchargeMonth,changeInchargeMonth,inchargeMonthMatches});`,context);
 const students=[{months:{JUNE:5}},{months:{AUGUST:5}},{months:{}}],shown=()=>students.filter(context.inchargeMonthMatches).length;
-context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear or not');assert.equal(nodes.inchargeMonthCurrent.textContent,'All students');assert.equal(nodes.showAllMonths.hidden,true);
-context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');assert.equal(nodes.showAllMonths.hidden,false);
-assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)']);nodes.monthScope.list[1].onclick();assert.equal(shown(),2,'that month and before');nodes.monthScope.list[0].onclick();assert.equal(shown(),1);nodes.monthScope.list[1].onclick();
-context.resetInchargeMonth();assert.equal(shown(),3);assert.equal(nodes.monthScope.hidden,true);context.changeInchargeMonth(0);assert.equal(shown(),1);context.changeInchargeMonth(2);assert.equal(shown(),1,'starts again with only that month');context.resetInchargeMonth();assert.equal(nodes.showAllMonths.hidden,true);
+context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear or not');assert.equal(nodes.inchargeMonthCurrent.textContent,'All students');assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
+context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');
+assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)']);nodes.monthScope.list[1].onclick();assert.equal(shown(),2,'that month and before');nodes.monthScope.list[0].onclick();assert.equal(shown(),1);nodes.monthScope.list[1].onclick();nodes.monthScope.list[1].onclick();assert.equal(shown(),3,'the chosen button again shows everyone');
+context.resetInchargeMonth();assert.equal(shown(),3);context.changeInchargeMonth(0);assert.equal(shown(),1);context.changeInchargeMonth(2);assert.equal(shown(),1,'starts again with only that month');context.resetInchargeMonth();assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
 for(const name of ['selectTodayWork','selectManagementGroup','clearFilters','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
 
 // Sri Gayatri: one Reports page, and three things under More.

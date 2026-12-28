@@ -8,15 +8,15 @@ const context=vm.createContext({Map,Set,Math,Number,String,Array,Object,data:{},
   safe:v=>String(v??''),displayGroup:v=>v,allStudents:()=>students,normalizedIndianMobile:v=>/^\d{10}$/.test(v||'')?v:'',studentComponents:s=>s.components||[],pastDueMonthAmounts:s=>s.owed||{},
   toIsoDate:v=>v instanceof Date?v.toISOString().slice(0,10):String(v||'').slice(0,10),parseDate:v=>v?new Date(`${v}T12:00:00Z`):null,indiaToday:()=>new Date('2026-12-29T12:00:00Z'),monthFromDate:v=>v?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][Number(v.slice(5,7))-1]:'',
   permissionEvents:s=>s.events||[],currentAcademicYearPayments:s=>s.pays||[],isExcludedLateFee:i=>/late/i.test(i.feeHead||'')});
-vm.runInContext(`let familyIndex=null;${['familyOf','usesTransport','lastYearDue','studentMarks','permissionExtendedDays','feeRowName','ledgerFeeRows','sendBoldRule','boldInSendList'].map(fn).join('\n')}\nthis.api={familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,boldInSendList}`,context);
+vm.runInContext(`let familyIndex=null;${['familyOf','usesTransport','lastYearDue','studentMarks','studentSearchMatches','permissionExtendedDays','feeRowName','ledgerFeeRows','sendBoldRule','boldInSendList'].map(fn).join('\n')}\nthis.studentSearchText=()=>'busy goldsmith';this.api={studentSearchMatches,familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,boldInSendList}`,context);
 const {api}=context,plain=v=>JSON.parse(JSON.stringify(v)),marks=s=>plain(api.studentMarks(s)).map(m=>m[0]).join(' ');
 
 const kid=(name,group,fatherMobile,motherMobile,more={})=>({name,group,fatherMobile,motherMobile,...more});
 const a=kid('A','SSC 1-5','9000000001','9000000002'),b=kid('B','SSC 6-10','','9000000002'),c=kid('C','SSC KG','9000000001',''),d=kid('D','SSC 1-5','9000000009',''),e=kid('E','SSC KG','9000000009',''),k1=kid('K1','Kakatiya School','9000000005','',{transport:true}),k2=kid('K2','Kakatiya School','9000000005','',{components:[{feeHead:'Old Due Carryover',amount:10}]}),office=[...Array(6)].map((_,i)=>kid(`O${i}`,'SSC 1-5','9000000099',''));
 students=[a,b,c,d,e,k1,k2,...office];
 assert.deepEqual(plain(api.familyOf(b).map(s=>s.name)).sort(),['A','B','C'],'linked by the father or the mother');
-assert.equal(marks(a),'🧒🧒🧒');assert.equal(marks(d),'','two children are not marked in Joshi schools');assert.equal(api.familyOf(d).length,2,'but both open in one window');
-assert.equal(marks(k1),'🚌 🧒🧒');assert.equal(marks(k2),'⌛ 🧒🧒');assert.equal(marks(office[0]),'','a school number is not a parent');
+assert.equal(marks(a),'🧒🧒🧒');assert.equal(marks(d),'','two children are not marked');assert.equal(api.familyOf(d).length,2,'but both open in one window');
+assert.equal(marks(k1),'🚌');assert.equal(marks(k2),'⌛');assert.equal(marks(office[0]),'','a school number is not a parent');
 assert.equal(marks({...d,components:[{feeHead:'SCHOLARSHIP',amount:5}]}),'','no old fee inside another word');
 
 assert.equal(api.permissionExtendedDays({components:[{dueTillDateAmount:5,dueDate:'2026-08-10'},{dueTillDateAmount:0,dueDate:'2026-06-10'}],events:[{type:'GIVEN',permissionDate:'2026-09-01'},{type:'GIVEN',permissionDate:'2027-01-04'}]}),147);
@@ -28,11 +28,13 @@ const joshi=rows({components:[{feeHead:'TUITION FEE',installment:'Term 2',dueDat
   pays:[{amount:3500,allocationStatus:'reconciled',allocations:[{fee_head:'TUITION FEE Term 1',amount:3000},{fee_head:'TUITION FEE-Term 2',amount:500},{fee_head:'LATE FEE',amount:50}]},{amount:700,allocationStatus:'pending',allocations:[]}]});
 assert.deepEqual(joshi.rows.map(r=>[r.name,r.paid,r.left]),[['Tuition fees – July',3000,0],['Tuition fees – September',500,1500]]);assert.equal(joshi.unsplit,700,'a receipt with no split is said, never guessed');
 
+// Three short words open a whole list.
+const finds=(s,q)=>api.studentSearchMatches(s,q);assert.deepEqual([finds(k1,'bus'),finds(k2,'bus'),finds(k1,'old'),finds(k2,'old'),finds(a,'third'),finds(d,'third'),finds(d,'gold')],[true,false,false,true,true,false,true]);
 const rule={month:'SEPTEMBER',percent:50},bold=(left,fee)=>api.boldInSendList({owed:{SEPTEMBER:left},monthBilled:fee?{SEPTEMBER:fee}:undefined},rule);
 assert.deepEqual([bold(4000,4000),bold(2000,4000),bold(2100,4000),bold(0,4000),bold(500)],[true,false,true,false,true],'more than half is bold, half is not');
 assert.equal(api.boldInSendList({owed:{SEPTEMBER:4000}}),true,'September and 50% until management changes it');
 
-const share=fn('workListText');assert.match(share,/pastDueTotal\(b\)-pastDueTotal\(a\)/,'highest due first');assert.doesNotMatch(share,/a\.name\.localeCompare\(b\.name,'en',\{sensitivity/);assert.match(share,/state==='SEND'&&boldInSendList/);
+const share=fn('workListText');assert.match(share,/pastDueTotal\(b\)-pastDueTotal\(a\)/,'highest due first');assert.doesNotMatch(share,/a\.name\.localeCompare\(b\.name,'en',\{sensitivity/);assert.match(share,/state==='SEND'&&boldInSendList/);assert.match(share,/group=\[\.\.\.group\.filter\(student=>boldInSendList\(student\)\)/,'names of the action rule come first');
 assert.match(fn('openPermissionActions'),/if\(pickPermissionDate\(student\)\)return;/,'the calendar opens directly');assert.match(html,/id="ledgerFamily"/);
 assert.match(html,/id="sendBoldButton"/);assert.match(fn('applyAccessVisibility'),/'sendBoldButton'/,'only the management login sees it');
 assert.match(html,/<option value="ACTION_LIST" hidden disabled>Everyone in the Action list</);
