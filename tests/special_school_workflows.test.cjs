@@ -36,7 +36,13 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   // The switch is in the header, and the Edunidhi login opens the accounts.
   assert.ok(html.indexOf('id="schoolTabs"') < html.indexOf('</header>'), 'the switch is in the header');
   assert.match(fn('accountsSession'), /callApi\('schoolAccounts'\)/); assert.match(source, /if\(sessionToken!==token\|\|panel\.querySelector\('iframe'\)\)return;/);
-  assert.match(fn('collectButton'), /isInChargeLogin\(\)\?''/, 'the principal login cannot collect');
+  // One page: three actions in every list, and the forms open over the list.
+  const actions = fn('buildSchoolActions');
+  assert.deepEqual([...actions.matchAll(/add\('[a-z-]+','([A-Za-z ]+)'/g)].map(match => match[1]), ['Collect fees', 'Ledger', 'Settings']);
+  assert.equal([...actions.matchAll(/if\(!isInChargeLogin\(\)\)/g)].length, 2, 'the principal login only has the ledger');
+  assert.match(fn('buildActions'), /buildSchoolActions\(student\);if\(school\)return school;/);
+  assert.match(source, /event\.data\.type==='closed'\)\{closeSchoolForm/);
+  assert.doesNotMatch(html + source, /Fees and accounts<|schoolTabFollowUp/);
   // An exception date becomes the permission date on the page at once.
   assert.match(fn('storeCardException'), /student\.permissionDate=permission\.permissionDate/);
   assert.match(source, /event\.origin!==window\.location\.origin\|\|event\.source!==frame\.contentWindow/);
