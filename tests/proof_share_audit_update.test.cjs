@@ -17,7 +17,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   assert.match(html,/@media print\{[\s\S]*?body\.print-ledger>\*:not\(#ledgerModal\)\{display:none!important\}/,'only the student record is printed');
 }
 { // Sharing: those left, or everyone with the finished ones ticked.
-  const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||''});
+  const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||'',noCardWorkflowGroup:()=>false});
   vm.runInContext(`function noCardView(){return false;}\n${source.match(/const WORK_TITLES=[^\n]+/)[0]}\n${source.match(/function workTitle[^\n]+/)[0]}\n${fn('workListText')}`,context);
   const list=[{name:'A',className:'1 X',done:true},{name:'B',className:'1 X'}];
   assert.equal(context.workListText('COLLECT_BACK_CARD',list,1),'*CARDS TO COLLECT BACK*\n2 students · 1 left (✅ = done)\n\n*1 X:*\nA ✅, B');

@@ -6,34 +6,40 @@ const source=fs.readFileSync('app.js','utf8');
 const block=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start,`${from} exists`);return source.slice(start,end);};
 const motivation=block('function showInchargeMotivation(){','\n// The Update pop-up');
 assert.match(motivation,/within the card limit/i);assert.doesNotMatch(motivation,/have no dues/i);
-const store={};
+const store={};let paidToday=0;
 const context=vm.createContext({Map,Set,Math,Number,Date,Array,Object,String,JSON,safe:value=>String(value??''),factBars:new Map(),inchargeGroupProgress:null,data:{groups:{}},currentAccessGroups:()=>null,currentAccessGroup:()=>'SSC 1-5',
-  indiaToday:()=>new Date(2026,11,28,12),toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||'').slice(0,10),
+  indiaToday:()=>new Date(2026,11,28,12),displayGroup:value=>value,parseDate:value=>value?new Date(`${String(value).slice(0,10)}T12:00:00`):null,indiaDateKey:value=>String(value||'').slice(0,10),dayFromToday:days=>new Date(Date.UTC(2026,11,28+days)).toISOString().slice(0,10),toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||'').slice(0,10),
   feeClearanceEligible:student=>student.due<=100,analyticsMonths:()=>['OCTOBER','NOVEMBER','DECEMBER'].map(name=>({name})),pastDueTotal:student=>student.due,pastDueMonthAmounts:student=>student.months||{},latestPayment:student=>student.paid?{date:student.paid}:null,paymentWeekFacts:()=>['Week fact'],
   localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}}});
-vm.runInContext(`${block('const factBoards=new Map();','\n// One fact: numbers count up')}\nthis.api={classLabel,classStandings,goalFacts,classLeaderFacts,groupFacts,easyWinFacts,monthFinishFacts,motivationFacts,saveFacts,savedFacts,factBoards}`,context);
+vm.runInContext(`${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,starClassFacts,todayGoalFacts,payingStreakFacts,afterPermission,permissionResults,promiseFacts,easyWinFacts,monthFinishFacts,motivationFacts,saveFacts,savedFacts}`,context);
 const {api}=context,plain=value=>JSON.parse(JSON.stringify(value));
 assert.equal(api.classLabel('4  SAHAS [SSC]'),'Class 4 SAHAS');assert.equal(api.classLabel('LKG SAHAS [SSC]'),'LKG SAHAS');
-const row=(name,students,clear)=>({name,students,clear,percentage:Math.round(clear*100/students)});
-assert.deepEqual(plain(api.goalFacts([row('Class 5',30,20),row('Class 6',30,30),row('Class 7',30,29)],90,79)),['If every class gets just 2 more students to pay, we go from 88% to 91% clear.'],'a class with one student left adds only one');
-assert.equal(api.goalFacts([row('Class 6',30,30),row('Class 7',30,30)],60,60).length,0);
 const school=[];['A','B','C','D','E','F','G'].forEach((name,index)=>{for(let i=0;i<10;i++)school.push({name:`SECRET NAME ${i}`,group:'SSC 1-5',className:`${index+1} ${name} [SSC]`,due:i<=index?0:5000,months:i<=index?{}:i===9?{NOVEMBER:2000,DECEMBER:3000}:{DECEMBER:5000},paid:i===0?'2026-12-27':'',total:i===0?0:1,totalPaid:10});});
-const [title,leader,help]=plain(api.classLeaderFacts(api.classStandings(school))),board=plain(api.factBoards.get(title));
-assert.deepEqual(board.best.map(item=>item[0]),['Class 7 G','Class 6 F','Class 5 E']);assert.deepEqual(board.due[0],['Class 1 A','90% owe']);
-assert.equal(leader,'Class 7 G is the best section with 70% clear. Class 6 F is next with 60%.');assert.equal(help,'Class 1 A needs the most help: 90% of students owe. Call these parents first today.');
 const wins=plain(api.easyWinFacts(school));
 assert.ok(wins.includes('35 students owe only one month. If they pay, 90% of students are clear. Call them first.'),wins.join('|'));
 assert.ok(wins.some(fact=>/^7 students paid yesterday/.test(fact)));
-context.inchargeGroupProgress=[{group:'SSC 1-5',progressVersion:5,students:100,current:40},{group:'CBSE 1-10',progressVersion:5,students:100,current:46},null,{group:'Bad',progressVersion:5,students:Infinity,current:1},{group:'SSC 1-5 + SSC 6-10',progressVersion:5,students:5,current:5}];
-assert.deepEqual(plain(api.groupFacts('SSC 1-5')),['SSC 1-5 is 6% behind CBSE 1-10. About 6 more students and it catches up.','CBSE 1-10 leads all groups: 46% of its students are clear.']);
-assert.equal(plain(api.groupFacts('CBSE 1-10'))[0],'CBSE 1-10 leads all groups with 46% clear. SSC 1-5 is next with 40%.');
+// Today against a usual working day, and it cheers at every stage.
+const weeks={payingStudents:{until:'2026-12-28',weeks:[60,48,60,72]}},payers=count=>Array.from({length:20},(_,i)=>({group:'A',className:'1 A',due:0,paid:i<count?'2026-12-28':''}));
+assert.deepEqual([0,4,10,12].map(count=>plain(api.todayGoalFacts(payers(count),weeks))[0]),['About 10 students pay on a usual day. Let us cross 10 today!',"Today's goal: 10 students. 4 done, 6 to go!",'10 students paid today, already as good as a usual day. One more beats it!','12 students paid today. A usual day has 10. Excellent work!']);
+assert.equal(api.todayGoalFacts(payers(3),{payingStudents:{weeks:[3,2]}}).length,0,'no goal without four weeks of payments');
+const week=[...Array(10)].map((_,i)=>({group:'SSC KG',className:'UKG A',due:0,paid:i<6?'2026-12-24':''})).concat([...Array(10)].map((_,i)=>({group:'EUROKIDS',className:'UKG B',due:0,paid:i<3?'2026-12-24':'2026-11-01'})));
+assert.deepEqual(plain(api.starClassFacts(week)),['Star class of the week: UKG A (SSC KG). 60% of its students paid in the last 7 days. Which class will beat it?']);
+assert.equal(api.starClassFacts(week.map(item=>({...item,paid:'2026-11-01'}))).length,0);
+// Every working day has a payment; Sunday 27 Dec does not break the row.
+const days=['28','26','25','24','23','22'].map(day=>({paid:`2026-12-${day}`}));
+assert.deepEqual(plain(api.payingStreakFacts(days,weeks)),['Parents have paid every working day for the last 6 days. Keep it going today!']);assert.equal(api.payingStreakFacts(days.filter(item=>!item.paid.endsWith('24')),weeks).length,0,'one day without a payment ends it');
+// After permission: only a date that is over counts, and only a payment made after it was given.
+const given=(due,paid,till='2026-12-20',at='2026-12-10')=>({due,paid,permissionHistory:[{changedAt:`${at}T06:00:00Z`,permissionDate:till}]});
+assert.deepEqual([given(0,'2026-12-15'),given(5000,'2026-12-15'),given(5000,'2026-12-10'),given(5000,''),given(5000,'2026-12-15','2026-12-31'),given(5000,'','2026-08-20','2026-08-01'),{due:5000}].map(api.afterPermission),['CLEAR','PART','UNPAID','UNPAID','','','']);
+assert.deepEqual(plain(api.promiseFacts([...Array(6).fill(given(0,'2026-12-15')),...Array(4).fill(given(5000,''))])),['Asking for a date works: 60% of parents who were given time have paid.']);
+assert.equal(api.promiseFacts([given(0,'2026-12-15')]).length,0,'a handful of parents is not a pattern');
 assert.deepEqual(plain(api.monthFinishFacts(school)),['November fees: 90% of students have paid. 7 left. Let us finish November!'],'only old months that are nearly finished');
-const all=plain(api.motivationFacts(school,null,'SSC 1-5'));
-assert.equal(new Set(all).size,all.length);assert.ok(all.length>=8,String(all.length));assert.ok(all.includes('Week fact'));
+const all=plain(api.motivationFacts(school,weeks));
+assert.equal(new Set(all).size,all.length);assert.ok(all.length>=5,String(all.length));assert.ok(all.includes('Week fact'));
 // The owner turned these down: they do not help anyone on the day.
-assert.doesNotMatch(source,/Busiest day this year|Most payments come from|only a small balance left|more \$\{row\.need/);
+assert.doesNotMatch(source,/Busiest day this year|Most payments come from|only a small balance left|more \$\{row\.need|catches up|just 2 more students|needs the most help: |is the best section|Best in fees|factBoards/);
 for(const fact of all){assert.ok(fact.length<140,fact);assert.doesNotMatch(fact,/₹|SECRET|NaN|undefined|Infinity|cohort|cache|parent messages remain/i);}
 assert.equal(api.motivationFacts([]).length,0);
-api.saveFacts(all);api.factBoards.clear();const saved=plain(api.savedFacts());assert.deepEqual(saved,all.slice(0,14),'the next login has the facts at once');assert.ok(api.factBoards.has(title),'the best and highest dues board is kept too');
+api.saveFacts(all);const saved=plain(api.savedFacts());assert.deepEqual(saved,all.slice(0,14),'the next login has the facts at once');
 assert.doesNotMatch(JSON.stringify(store),/SECRET/,'no student name is kept for the facts');
 console.log('Did you know facts passed.');
