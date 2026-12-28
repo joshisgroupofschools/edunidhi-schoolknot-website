@@ -900,6 +900,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn span{font-size:12px!important;font-weight:800;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;text-align:center}
     html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn svg{width:16px!important;height:16px!important;flex:0 0 auto}
     html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn.is-issued{background:#009b68!important;color:#fff!important;border-color:#009b68!important;opacity:1}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn.diary-btn:not(.is-issued){background:#fff7f2!important;color:#a3370a!important;border-color:#f0c4ad!important}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn.diary-btn.is-issued{background:#c2410c!important;border-color:#c2410c!important}
     .work-reason{flex:1 0 100%;margin:0;font-size:12px;font-weight:800;color:#33506f;text-align:center}
     .one-day-btn{border-color:#e0a12d!important;background:#fff6df!important;color:#7a5200!important}
     html body #studentRows>tr>td .permission-action-label{display:block!important;width:100%;text-align:center!important;white-space:normal!important}
@@ -1125,6 +1127,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .school-more{position:fixed;z-index:1100;display:grid;width:min(270px,calc(100vw - 16px));padding:6px;border:1px solid #d5dfe9;border-radius:12px;background:#fff;box-shadow:0 12px 34px #10223830}.school-more hr{width:100%;margin:5px 0;border:0;border-top:1px solid #e3eaf1}
     html body .school-more button{height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#33506f;font-size:14px;font-weight:700;text-align:left}html body .school-more button:hover:not(:disabled){background:#eef3f8}
     .school-task{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:4px;color:#4d6480;font-size:12px;font-weight:700}html body #studentRows .school-task button{width:auto;height:28px;min-height:28px;padding:0 10px;border:1px solid #b9dccd;border-radius:7px;background:#fff;color:#087b59;font-size:12px;font-weight:800}html body #studentRows .school-task button.is-done{background:#009b68;color:#fff}
+    html body #studentRows .school-task button.is-issued{background:#009b68;color:#fff}
+    html body #studentRows .school-task button.diary-mark{background:#fff;color:#a3370a;border-color:#f0c4ad}html body #studentRows .school-task button.diary-mark:is(.is-done,.is-issued){background:#c2410c;color:#fff;border-color:#c2410c}
     @media(max-width:760px){html body #studentRows .school-task button{height:36px;min-height:36px}}
     body.accounts-open main>:not(.school-accounts){display:none!important}
     .accounts-message{display:grid;justify-items:center;gap:12px;padding:56px 16px;border:1px solid #dde6ef;border-radius:12px;background:#fff;color:#33506f;font-size:16px;font-weight:700;text-align:center}.accounts-message p{margin:0}.accounts-message button{height:40px;padding:0 20px;border:0;border-radius:9px;background:#087b59;color:#fff;font-size:14px;font-weight:800}
@@ -1144,6 +1148,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-stack-bar{display:flex;gap:2px;height:26px}.an-stack-bar i{display:grid;place-items:center;flex:1 1 0;min-width:3px;overflow:hidden;font-size:12.5px;font-style:normal;font-weight:800;color:#fff;background:#087b59}.an-stack-bar i.is-amber{background:#eda100;color:#14243c}.an-stack-bar i.is-red{background:#c8323f}.an-stack-bar i:first-child{border-radius:5px 0 0 5px}.an-stack-bar i:last-child{border-radius:0 5px 5px 0}.an-stack-bar i:only-child{border-radius:5px}
     @media(max-width:700px){.an-tiles{grid-template-columns:minmax(0,1fr)}.an-tile{padding:12px 14px}.an-tile h3{min-height:0;font-size:13px}.an-tile p{font-size:12.5px}.an-stack{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.an-stack-bar{grid-column:1/-1;grid-row:2}}
   </style>
-  <script src="app.js?v=2026-12-28-sg-one-page-1"></script>
+  <script src="app.js?v=2026-12-28-diary-mark-1"></script>
 </body>
 </html>
