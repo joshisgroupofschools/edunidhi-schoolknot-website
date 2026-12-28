@@ -33,7 +33,13 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.match(fn('renderPermissionActions'), /inchargeActionShare:special\?'Ask for a payment date'/);
   // Fees and accounts of Sri Gayatri open inside this page.
   assert.match(html, /id="schoolTabs"[^>]*hidden>/); assert.match(source, /ACCOUNTS_PAGE='\.\.\/kts\/\?embed=1'/);
+  // The switch is in the header, and the Edunidhi login opens the accounts.
+  assert.ok(html.indexOf('id="schoolTabs"') < html.indexOf('</header>'), 'the switch is in the header');
+  assert.match(fn('accountsSession'), /callApi\('schoolAccounts'\)/); assert.match(source, /if\(sessionToken!==token\|\|panel\.querySelector\('iframe'\)\)return;/);
+  assert.match(fn('collectButton'), /isInChargeLogin\(\)\?''/, 'the principal login cannot collect');
+  // An exception date becomes the permission date on the page at once.
+  assert.match(fn('storeCardException'), /student\.permissionDate=permission\.permissionDate/);
   assert.match(source, /event\.origin!==window\.location\.origin\|\|event\.source!==frame\.contentWindow/);
-  assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /removeItem\('kts_session_edunidhi'\)/);
+  assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /accountsSignIn=null;[^\n]*removeItem\(ACCOUNTS_SESSION\)/);
 }
 console.log('Schools without cards passed.');

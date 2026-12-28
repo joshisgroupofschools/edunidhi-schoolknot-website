@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-sri-gayatri-2';
+const APP_BUILD='2026-12-28-one-login-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -511,6 +511,19 @@ function afterPermission(student){
   return toIsoDate(latestPayment(student)?.date)>last.given?'PART':'UNPAID';
 }
 function permissionResults(students){const result={CLEAR:0,PART:0,UNPAID:0,total:0};for(const student of students){const outcome=afterPermission(student);if(outcome){result[outcome]++;result.total++;}}return result;}
+// Every group is measured against the best group, never the one just above.
+function groupStandings(){
+  const own=isInChargeLogin()?currentAccessGroup():'',saved=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5&&!String(item.group).includes('+')).map(item=>({group:displayGroup(item.group),percentage:Number(item.percentage)||0}));
+  const loaded=(own?currentAccessGroups()||[own]:ALL_SCHOOL_GROUPS).filter(name=>Array.isArray(data?.groups?.[name])&&data.groups[name].length).map(name=>{const rows=data.groups[name];return {group:displayGroup(name),own:Boolean(own),percentage:Math.round(rows.filter(student=>feeClearanceEligible(student)).length*100/rows.length)};});
+  return [...(own?saved.filter(item=>!loaded.some(row=>row.group===item.group)):[]),...loaded].sort((a,b)=>b.percentage-a.percentage||a.group.localeCompare(b.group));
+}
+function bestGroupFacts(){
+  const rows=groupStandings(),best=rows[0];if(rows.length<2||!best.percentage)return[];const second=rows[1],facts=[];
+  const add=(text,item)=>{factBars.set(text,[[item.group,item.percentage],[best.group,best.percentage]]);facts.push(text);};
+  for(const item of rows.filter(row=>row.own&&row.percentage<best.percentage))add(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${item.group} is at ${item.percentage}%. Aim for ${best.percentage}%!`,item);
+  if(!facts.length){const tied=rows.filter(row=>row.percentage===best.percentage);if(tied.length>1)facts.push(`${tied.map(row=>row.group).join(' and ')} are the best groups: ${best.percentage}% of their students are clear.`);else facts.push(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${second.group} is next at ${second.percentage}%.${best.own?' Stay on top!':''}`);const last=rows[rows.length-1];if(rows.length>2&&!last.own&&!best.own&&last.percentage<best.percentage)add(`${best.group} is the best group: ${best.percentage}% of its students are clear. ${last.group} is at ${last.percentage}% and needs the most calls.`,last);}
+  return facts;
+}
 function promiseFacts(students){
   const result=permissionResults(students),paid=result.CLEAR+result.PART;if(result.total<5||!paid)return[];
   const text=`Asking for a date works: ${Math.round(paid*100/result.total)}% of parents who were given time have paid.`;return paid*2>=result.total?[text]:[`${paid.toLocaleString('en-IN')} parents have paid after they were given time. Ask for a date in every call.`];
@@ -539,13 +552,13 @@ function easyWinFacts(students){
 }
 function motivationFacts(students,cohort=null){
   if(!students.length)return[];
-  const pools=[todayGoalFacts(students,cohort),starClassFacts(students),easyWinFacts(students),promiseFacts(students),paymentWeekFacts(cohort),payingStreakFacts(students,cohort),monthFinishFacts(students)],mixed=[];
+  const pools=[todayGoalFacts(students,cohort),bestGroupFacts(),starClassFacts(students),easyWinFacts(students),promiseFacts(students),paymentWeekFacts(cohort),payingStreakFacts(students,cohort),monthFinishFacts(students)],mixed=[];
   for(let index=0;pools.some(pool=>index<pool.length);index++)pools.forEach(pool=>{if(index<pool.length)mixed.push(pool[index]);});
   return [...new Set(mixed)];
 }
 // The last facts are kept on the device, so the next login shows them at once.
 let loginFactsSavedAt=0;
-function savedFactsKey(){return `edunidhi-motivation-v3:${currentAccessGroup()}`;}
+function savedFactsKey(){return `edunidhi-motivation-v4:${currentAccessGroup()}`;}
 function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.slice(0,14).map(text=>({text,bars:factBars.get(text)||null}))}));}catch(ignored){}}
 function savedFacts(){
   try{const saved=JSON.parse(localStorage.getItem(savedFactsKey())||'null');if(!Array.isArray(saved?.facts)||Date.now()-Number(saved.savedAt)>3*86400000)return[];loginFactsSavedAt=Number(saved.savedAt)||0;return saved.facts.map(item=>{if(item.bars)factBars.set(item.text,item.bars);return String(item.text);});}catch(ignored){return[];}
@@ -587,38 +600,59 @@ function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=
 function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];loginFactItemsCache=null;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
 // Sri Gayatri's collection, receipts, reports, finance and expenses are the
 // school's own fee software, shown inside this page. Both work on the same
-// records, so no receipt is copied or moved.
-const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
-let accountsRequest=null,accountsReady=false,accountsSavedTimer=null;
+// records, so no receipt is copied or moved. The Edunidhi login opens it: the
+// server checks the login and returns a sign-in for the accounts.
+const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1',ACCOUNTS_SESSION='kts_session_edunidhi';
+let accountsRequest=null,accountsReady=false,accountsSavedTimer=null,accountsSignIn=null,accountsSignedInAt=0;
 function accountsGroupShown(){return Boolean(data&&sessionToken)&&(isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value)===ACCOUNTS_GROUP;}
 function renderSchoolTabs(){
-  const tabs=document.getElementById('schoolTabs');if(!tabs)return;const open=document.body.classList.contains('accounts-open');tabs.hidden=!open&&!accountsGroupShown();
+  const tabs=document.getElementById('schoolTabs');if(!tabs)return;const open=document.body.classList.contains('accounts-open');tabs.hidden=!open&&!accountsGroupShown();if(!tabs.hidden)accountsSession().catch(()=>{});
   for(const [id,on] of [['schoolTabFollowUp',!open],['schoolTabAccounts',open]])if(on)document.getElementById(id).setAttribute('aria-current','page');else document.getElementById(id).removeAttribute('aria-current');
 }
 function fitSchoolAccounts(){const panel=document.getElementById('schoolAccounts');if(panel&&!panel.hidden)panel.style.setProperty('--accounts-top',`${Math.max(0,Math.round(panel.getBoundingClientRect().top+window.scrollY))}px`);}
+function accountsSession(){
+  const token=sessionToken;if(accountsSignIn?.token===token&&Date.now()-accountsSignIn.at<12*3600000)return accountsSignIn.promise;
+  const entry={token,at:Date.now()};entry.promise=callApi('schoolAccounts').then(result=>{if(!result?.ok||!result.data?.token)throw new Error(result?.error||'The accounts did not open.');if(sessionToken!==token)throw new Error('Signed out.');return result.data;});
+  entry.promise.catch(()=>{if(accountsSignIn===entry)accountsSignIn=null;});accountsSignIn=entry;return entry.promise;
+}
+function accountsMessage(text,retry=false){
+  const panel=document.getElementById('schoolAccounts'),box=document.createElement('div'),line=document.createElement('p');box.className='accounts-message';box.setAttribute('role','status');line.textContent=text;box.append(line);
+  if(retry){const button=document.createElement('button');button.type='button';button.textContent='Try again';button.onclick=loadSchoolAccounts;box.append(button);}panel.replaceChildren(box);
+}
+function loadSchoolAccounts(){
+  const panel=document.getElementById('schoolAccounts'),token=sessionToken;accountsReady=false;accountsMessage('Opening Sri Gayatri fees and accounts\u2026');
+  accountsSession().then(session=>{
+    if(sessionToken!==token||panel.querySelector('iframe'))return;accountsSignedInAt=Date.now();sessionStorage.setItem(ACCOUNTS_SESSION,JSON.stringify(session));
+    const frame=document.createElement('iframe');frame.title='Sri Gayatri fees and accounts';frame.src=ACCOUNTS_PAGE;panel.replaceChildren(frame);fitSchoolAccounts();
+  }).catch(()=>{if(sessionToken===token&&!panel.querySelector('iframe'))accountsMessage('Fees and accounts did not open. Please check the internet and try again.',true);});
+}
 function sendAccountsRequest(){const frame=document.querySelector('#schoolAccounts iframe');if(!accountsReady||!accountsRequest||!frame)return;frame.contentWindow.postMessage({source:'edunidhi',...accountsRequest},window.location.origin);accountsRequest=null;}
 function openSchoolAccounts(request=null){
   if(!sessionToken)return;const panel=document.getElementById('schoolAccounts');accountsRequest=request;
-  if(!panel.firstElementChild){accountsReady=false;const frame=document.createElement('iframe');frame.title='Sri Gayatri fees and accounts';frame.src=ACCOUNTS_PAGE;panel.append(frame);}
+  if(!panel.querySelector('iframe'))loadSchoolAccounts();
   panel.hidden=false;document.body.classList.add('accounts-open');renderSchoolTabs();window.scrollTo(0,0);fitSchoolAccounts();sendAccountsRequest();
 }
 // Going back to follow up keeps the page, so a half-filled form is not lost.
 // Logging out removes it with its sign-in.
 function closeSchoolAccounts(signOut=false){
   const panel=document.getElementById('schoolAccounts');if(!panel)return;document.body.classList.remove('accounts-open');panel.hidden=true;accountsRequest=null;
-  if(signOut){clearTimeout(accountsSavedTimer);accountsReady=false;panel.replaceChildren();try{sessionStorage.removeItem('kts_session_edunidhi');}catch(ignored){}}
+  if(signOut){clearTimeout(accountsSavedTimer);accountsReady=false;accountsSignIn=null;panel.replaceChildren();try{sessionStorage.removeItem(ACCOUNTS_SESSION);}catch(ignored){}}
   renderSchoolTabs();
 }
 window.addEventListener('resize',fitSchoolAccounts);
 window.addEventListener('message',event=>{
   const frame=document.querySelector('#schoolAccounts iframe');if(!frame||event.origin!==window.location.origin||event.source!==frame.contentWindow||event.data?.source!=='kts')return;
+  // The accounts sign-in ended: get a new one from the Edunidhi login. A second
+  // refusal straight away means it is not working, so say that instead.
+  if(event.data.type==='signin'){accountsSignIn=null;const again=Date.now()-accountsSignedInAt<30000;accountsReady=false;if(again)accountsMessage('Fees and accounts did not open. Please try again.',true);else{frame.remove();loadSchoolAccounts();}return;}
   if(event.data.type==='ready'){accountsReady=true;sendAccountsRequest();}
   // The new payment reaches the follow-up list by itself. The server reads the
   // fee records at most once a minute, so look again after that minute.
   if(event.data.type==='saved'){refreshKtsFees({manual:true});clearTimeout(accountsSavedTimer);accountsSavedTimer=setTimeout(()=>refreshKtsFees({manual:true}),70000);}
 });
 function accountsStudentId(student){return displayGroup(student.group)===ACCOUNTS_GROUP&&outstandingTotal(student)>0?String(student.admission||'').match(/^KTS::SRI_GAYATRI::(.+)$/i)?.[1]||'':'';}
-function collectButton(student){const id=accountsStudentId(student);if(!id)return null;const button=actionButton('collect-btn work-btn','Collect','Collect fees from this student','<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>');button.onclick=()=>openSchoolAccounts({view:'LEDGER',studentId:id});return button;}
+// The school's own login is the principal, who can see accounts but not collect.
+function collectButton(student){const id=isInChargeLogin()?'':accountsStudentId(student);if(!id)return null;const button=actionButton('collect-btn work-btn','Collect','Collect fees from this student','<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>');button.onclick=()=>openSchoolAccounts({view:'LEDGER',studentId:id});return button;}
 function showInchargeMotivation(){
   const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');
   const el=document.getElementById('inchargeMotivation'),inline=document.getElementById('inchargeMotivationInline');
@@ -1140,8 +1174,10 @@ function cardExceptionTill(student){return temporaryAuthorizationActive(student,
 function openCardHoldDialog(student){cardHoldStudent=student;const till=cardExceptionTill(student),input=document.getElementById('cardHoldDate');document.getElementById('cardHoldStudent').textContent=`${safe(student.name)} · ${safe(student.className)}`;input.min=localIsoToday();input.value=till;document.getElementById('revokeCardHoldButton').hidden=!till;setCardHoldNote('');document.getElementById('cardHoldModal').hidden=false;input.focus();try{input.showPicker?.();}catch(error){/* The date box still works by tapping it. */}}
 function closeCardHoldDialog(){document.getElementById('cardHoldModal').hidden=true;cardHoldStudent=null;}
 function setCardHoldNote(text){const note=document.getElementById('cardHoldNote');note.textContent=text;note.hidden=!text;}
-function storeCardException(student,item){student.temporaryAuthorizations=student.temporaryAuthorizations||{};student.temporaryAuthorizations.MUST_HOLD_CARD=item;student.cardHoldAuthorization=item;advanceWorkflowRevision(item.workflowRevision);invalidateStudentMetrics(student);cacheCurrentData();closeCardHoldDialog();renderRows({refreshCounts:true});}
-function saveCardHoldAuthorization(){const student=cardHoldStudent,date=document.getElementById('cardHoldDate').value,button=document.getElementById('saveCardHoldButton');if(!student||button.disabled)return;if(!date||date<localIsoToday()){setCardHoldNote('Choose today or a later date.');return;}button.disabled=true;button.textContent='Saving...';setCardHoldNote('');saveWorkActionWithRetry('saveTemporaryAuthorization',{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD',date}).then(result=>{storeCardException(student,result.data);status('Exception saved',`${safe(student.name)} can have the card till ${formatPermissionDisplayDate(date)}. Now in Cards to issue.`);}).catch(error=>{setCardHoldNote(`Not saved. ${publicActionError(error)}`);status('Exception not saved',publicActionError(error),true);}).finally(()=>{button.disabled=false;button.textContent='Save';});}
+// The exception date is also saved as the permission date, so every list and
+// message shows the date that was given last.
+function storeCardException(student,item){student.temporaryAuthorizations=student.temporaryAuthorizations||{};student.temporaryAuthorizations.MUST_HOLD_CARD=item;student.cardHoldAuthorization=item;const permission=item.permission;if(permission?.permissionDate){student.permissionHistory=(student.permissionHistory||[]).concat([{changedAt:permission.updatedAt,previousDate:String(student.permissionDate||''),permissionDate:permission.permissionDate,source:'MANUAL'}]);student.permissionDate=permission.permissionDate;student.permissionDateSource=permission.permissionDateSource||'INDIVIDUAL';student.permissionDateUpdatedAt=permission.updatedAt;student.permissionRecordConflict=false;delete student.permissionWorkNoPaymentKey;advanceWorkflowRevision(item.authorizationRevision);}advanceWorkflowRevision(item.workflowRevision);invalidateStudentMetrics(student);cacheCurrentData();closeCardHoldDialog();renderRows({refreshCounts:true});}
+function saveCardHoldAuthorization(){const student=cardHoldStudent,date=document.getElementById('cardHoldDate').value,button=document.getElementById('saveCardHoldButton');if(!student||button.disabled)return;if(!date||date<localIsoToday()){setCardHoldNote('Choose today or a later date.');return;}button.disabled=true;button.textContent='Saving...';setCardHoldNote('');saveWorkActionWithRetry('saveTemporaryAuthorization',{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD',date}).then(result=>{storeCardException(student,result.data);status('Exception saved',`${safe(student.name)} can have the card till ${formatPermissionDisplayDate(date)}. Permission till is the same date.`);}).catch(error=>{setCardHoldNote(`Not saved. ${publicActionError(error)}`);status('Exception not saved',publicActionError(error),true);}).finally(()=>{button.disabled=false;button.textContent='Save';});}
 function revokeCardHoldAuthorization(){const student=cardHoldStudent,button=document.getElementById('revokeCardHoldButton'),item=student?.temporaryAuthorizations?.MUST_HOLD_CARD||student?.cardHoldAuthorization;if(!student||!item||button.disabled)return;button.disabled=true;saveWorkActionWithRetry('revokeTemporaryAuthorization',{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD'}).then(result=>{storeCardException(student,{...item,revokedAt:result.data.revokedAt||new Date().toISOString(),workflowRevision:result.data.workflowRevision});status('Exception removed',`${safe(student.name)} is back to the normal fee rule.`);}).catch(error=>{setCardHoldNote(`Not saved. ${publicActionError(error)}`);status('Exception not removed',publicActionError(error),true);}).finally(()=>{button.disabled=false;});}
 function savePermissionActionDate(){if(!permissionActionStudent)return;savePermissionDate(permissionActionStudent,document.getElementById('permissionActionDate'));}
 // Dates, SEND/STOP, slips and messages can be saved against the last verified
