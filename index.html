@@ -590,6 +590,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     body.management-mode #workHeaderTitle,body.incharge-mode #workHeaderTitle{display:block}
     .incharge-work-card .work-share{position:absolute;right:6px;top:6px;width:24px;height:24px;min-height:24px;border:1px solid #cbd9e8;border-radius:6px;background:#fff;color:#087b59;font-size:14px;padding:0;display:grid;place-items:center}
     .incharge-month{margin:8px 2px 2px;padding:7px 10px;border-radius:8px;background:#f5f8fb;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center}
+    .incharge-month{position:relative}#showAllMonths{position:absolute;top:4px;right:8px;margin:0}
     .incharge-month label{font-size:11px;font-weight:700;color:#425b77}
     .incharge-month input{grid-column:1;width:100%;margin:0;accent-color:#009b68}
     .incharge-month-labels{grid-column:1;display:flex;justify-content:space-between;padding:0 1.2%;color:#607894;font-size:9px}
@@ -821,7 +822,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </div>
     <div class="work-strip">
     <details id="todayWorkInsight" class="today-work-insight" hidden open ontoggle="if(this.open)renderTodayWorkInsight()"><summary>Did you know?</summary><p id="todayWorkInsightText"></p><div class="fact-buttons"><button class="incharge-analytics" type="button" onclick="openPaymentAnalytics()">Payment analytics</button></div></details>
-    <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">Loading</span></label><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
+    <div class="incharge-month"><label for="inchargeMonthSlider">MONTH · <span id="inchargeMonthCurrent">All students</span></label><button id="showAllMonths" class="report-list-close" type="button" hidden onclick="resetInchargeMonth();renderRows({refreshCounts:false})">Show all</button><input id="inchargeMonthSlider" type="range" min="0" max="11" step="1" value="6" oninput="changeInchargeMonth(this.value)"><div id="inchargeMonthLabels" class="incharge-month-labels"></div></div>
     </div>
   </section>
   <div id="inchargeSimpleNotice" aria-live="polite"></div>
@@ -1149,6 +1150,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-stack-bar{display:flex;gap:2px;height:26px}.an-stack-bar i{display:grid;place-items:center;flex:1 1 0;min-width:3px;overflow:hidden;font-size:12.5px;font-style:normal;font-weight:800;color:#fff;background:#087b59}.an-stack-bar i.is-amber{background:#eda100;color:#14243c}.an-stack-bar i.is-red{background:#c8323f}.an-stack-bar i:first-child{border-radius:5px 0 0 5px}.an-stack-bar i:last-child{border-radius:0 5px 5px 0}.an-stack-bar i:only-child{border-radius:5px}
     @media(max-width:700px){.an-tiles{grid-template-columns:minmax(0,1fr)}.an-tile{padding:12px 14px}.an-tile h3{min-height:0;font-size:13px}.an-tile p{font-size:12.5px}.an-stack{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.an-stack-bar{grid-column:1/-1;grid-row:2}}
   </style>
-  <script src="app.js?v=2026-12-28-header-1"></script>
+  <script src="app.js?v=2026-12-28-short-1"></script>
 </body>
 </html>
