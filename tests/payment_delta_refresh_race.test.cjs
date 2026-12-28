@@ -7,7 +7,7 @@ function functionSource(name){const start=source.indexOf(`function ${name}(`),en
 
 async function pollFixture({newReceipts=0,changedReceipts=0,inFlightLoads=0}={}){
   let reloads=0,completedPreviews=0;
-  const context=vm.createContext({
+  const context=vm.createContext({loginRefreshInProgress:false,updatePopupTimer:null,finishUpdatePopup(){},
     sessionToken:'synthetic-session',
     loginPaymentDeltaInFlight:true,loginPaymentDeltaStarted:true,loginPaymentDeltaTimer:1,
     loginPaymentDeltaWarning:'',loginDashboardLoadsInFlight:inFlightLoads,paymentDashboardRefreshPending:false,

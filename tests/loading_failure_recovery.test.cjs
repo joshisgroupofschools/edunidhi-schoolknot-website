@@ -11,14 +11,14 @@ assert.match(apiTransport,/action==='dashboard'\|\|action==='data'\?45000/,'lega
 const stopRotation=fn('stopInchargeFactRotation');
 const hide=fn('hideInchargeUpdateOverlay');
 const recover=fn('recoverSavedData');
-let rotationCleared=false,refreshCleared=false,statuses=[],freshness=[];
+let rotationCleared=false,statuses=[],freshness=[];
 let renderedSaved=0,staleWarnings=0,retriesScheduled=0;
 const overlay={hidden:false,classList:{remove(){}}};
 const rows={innerHTML:''};
 const update={disabled:true,textContent:'Updating'};
 const counts=Object.fromEntries(['inchargeCardsCount','inchargeSlipsCount','inchargeActionCount','inchargeCollectCardsCount','inchargeCollectSlipsCount','inchargeGivenCount'].map(id=>[id,{textContent:'Loading...'}]));
-const context=vm.createContext({loginStatsPreviewActive:true,loginStatsTimer:11,loginFactRotationTimer:12,loginFactRotationActive:true,loginRefreshTimer:13,loginRefreshInProgress:true,loginRefreshVerified:false,loginPaymentDeltaInFlight:false,loginPaymentDeltaWarning:'',sessionToken:'session',data:null,
-  clearInterval(id){if(id===12)rotationCleared=true;if(id===13)refreshCleared=true;},stopInchargeFactRotation:null,
+const context=vm.createContext({updatePopupTimer:null,updatePopupEnding:null,loginStatsPreviewActive:true,loginStatsTimer:11,loginFactRotationTimer:12,loginFactRotationActive:true,loginRefreshInProgress:true,loginRefreshVerified:false,loginPaymentDeltaInFlight:false,loginPaymentDeltaWarning:'',sessionToken:'session',data:null,
+  clearInterval(id){if(id===12)rotationCleared=true;},stopInchargeFactRotation:null,
   document:{getElementById(id){return id==='inchargeUpdateOverlay'?overlay:id==='studentRows'?rows:id==='update'?update:counts[id]||{textContent:''};}},
   safe:value=>String(value??''),finishLoginRefreshIfVerified(){},startLoginPaymentDelta(){context.loginPaymentDeltaInFlight=true;},
   finishLoginStatsPreviewIfReady(){if(context.loginStatsPreviewActive&&context.loginStatsDashboardReady&&context.data){context.loginStatsPreviewActive=false;overlay.hidden=true;}},
@@ -31,13 +31,11 @@ assert.equal(overlay.hidden,true,'terminal cold dashboard failure closes the log
 assert.equal(context.loginStatsPreviewActive,false,'failed cold load cannot leave a fact preview active forever');
 assert.equal(rotationCleared,true,'fact rotation stops when its loading overlay is dismissed');
 assert.equal(context.loginRefreshInProgress,false,'a terminal failure releases the refresh guard so staff can retry');
-assert.equal(context.loginRefreshTimer,null,'the failed refresh timer is cleared before retry');
 assert.equal(update.disabled,false,'staff can retry after dashboard failure');
 assert.match(rows.innerHTML,/Could not load students\. Tap refresh to try again\./,'the workspace shows an actionable failure instead of an empty hang');
 assert.equal(counts.inchargeCardsCount.textContent,'Unavailable');
 assert.equal(statuses.length,1);
 assert.equal(freshness.length,1);
-assert.equal(refreshCleared,true);
 context.data={groups:{'SSC 1-5':[{admission:'SAVED-1'}]},dashboardStale:false};
 context.loginStatsPreviewActive=true;context.loginStatsDashboardReady=false;context.loginPaymentDeltaInFlight=false;context.loginRefreshInProgress=false;
 context.recover(new Error('dashboard timed out after cached load'));

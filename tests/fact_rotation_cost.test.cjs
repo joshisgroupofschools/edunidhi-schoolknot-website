@@ -18,7 +18,7 @@ let networkCalls = 0;
 let facts = [];
 const title = {hidden:false};
 const grid = {children:[],replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
-const context = vm.createContext({
+const context = vm.createContext({loginFactsSavedAt:0,paintFact:(node,text)=>{node.textContent=text;},
   loginFactItemsCache:null,loginFactRotationIndex:0,loginFactRotationTimer:null,
   loginFactRotationActive:false,loginStatsPreviewActive:true,
   inchargeStatsFromCache:false,inchargeStatsSavedAt:0,

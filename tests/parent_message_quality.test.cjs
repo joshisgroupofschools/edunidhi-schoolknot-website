@@ -1,61 +1,41 @@
 'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const source = fs.readFileSync('app.js', 'utf8');
-const functionSource = name => {
-  const match = source.match(new RegExp(`function ${name}\\([^\\n]+`));
-  assert.ok(match, `production helper ${name} exists`);
-  return match[0];
-};
-let now = '2026-12-23T12:00:00.000Z';
-class FixedDate extends Date {
-  constructor(...args) { super(...(args.length ? args : [now])); }
-  static now() { return new Date(now).getTime(); }
-}
-const context = vm.createContext({
-  Date: FixedDate, Intl, String, Number, Boolean, Object, Array,
-  safe: value => String(value ?? ''),
-  money: value => `₹${Number(value).toLocaleString('en-IN')}`,
-  pendingMonthRange: () => 'October till December',
-  pastDueTotal: student => Number(student.due || 0),
-  effectivePermissionDate: student => student.expiry || '',
-  parseDate: value => value ? new Date(`${value}T12:00:00`) : null,
-  toIsoDate: value => value instanceof Date ? `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}` : String(value || ''),
-  indiaToday: () => new Date('2026-12-23T12:00:00'),
-  permissionIsActive: student => student.active !== false,
-  permissionGivenToday: () => false,
-  permissionGivenTodayEvent: () => null,
-  permissionExpiresTomorrow: () => false,
-  permissionExpiredYesterday: () => false,
-  expiredPermissions: () => false,
-  permissionNoPaymentToIssue: () => false,
-  permissionToIssueToday: () => false,
-  permissionNoPaymentWorkKey: () => '',
-  studentTier: () => 'STOP',
-  formatPermissionDisplayDate: value => value ? new Date(`${value}T12:00:00`).toLocaleDateString('en-GB') : 'Set date',
-  parentMessageTask: student => student.task || null, latestPayment: () => null,
-  currentAcademicYearPayments: student => student.ledger || [],
-  document: { getElementById: () => ({value: 'PARENT_MESSAGES_TODAY'}) },
-});
-const monthContext=vm.createContext({MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],UNSCHEDULED_MONTH:'UNSCHEDULED_MONTH',pastDueMonthAmountsCache:new WeakMap(),studentComponents:student=>student.items||[],dueMonth:item=>item.month,Number});
-vm.runInContext(`${functionSource('pastDueMonthAmounts')}\n${functionSource('pendingMonthRange')}\nthis.range=pendingMonthRange`,monthContext);
-assert.equal(monthContext.range({items:[{dueTillDateAmount:7825,month:'OCTOBER'},{dueTillDateAmount:13950,month:'DECEMBER'}]}),'October and December','non-contiguous unpaid months must not be described as October till December');
-assert.equal(monthContext.range({items:[{dueTillDateAmount:100,month:'NOVEMBER'}]}),'November','one unpaid month is stated plainly');
-
-const reminderStart = source.indexOf('function reminderText(');
-const reminderEnd = source.indexOf('\nfunction normalizedIndianMobile(', reminderStart);
-assert.ok(reminderStart >= 0 && reminderEnd > reminderStart, 'production reminder generator exists');
-vm.runInContext(`${functionSource('recentWorkPaidAmount')}\n${source.slice(reminderStart, reminderEnd)}\nthis.api={recentWorkPaidAmount,reminderText}`, context);
-
-const base = {name:'SAMPLE STUDENT', className:'10 PIONEERS [CBSE]', due:30600, expiry:'2026-12-25', active:true};
-const text = (category, extra={}) => context.api.reminderText({...base, task:{category, ...(extra.task||{})}, ...extra, ...(extra.task?{task:{category,...extra.task}}:{})});
-assert.equal(text('PERMISSION_GIVEN_TODAY'), 'Dear Parent, permission is given till 25/12/2026 for *SAMPLE STUDENT (Class 10)*. Balance fee: ₹30,600 (October till December). Please pay by this date. Thank you.');
-assert.equal(text('PERMISSION_GIVEN_TODAY',{task:{messageType:'ONE_DAY_COMMITMENT'}}), 'Dear Parent, as you requested, permission is given for today only for *SAMPLE STUDENT (Class 10)*. Balance fee: ₹30,600 (October till December). Please pay today. Thank you.');
-assert.equal(text('PARTIAL_PAYMENT_RECEIVED',{work7DayPaidAmount:16076}), 'Dear Parent, we have received your payment of ₹16,076 for *SAMPLE STUDENT (Class 10)*. Thank you. Balance fee: ₹30,600 (October till December). Please pay it by 25/12/2026.');
-assert.match(text('PARTIAL_PAYMENT_RECEIVED',{work7DayPaidAmount:16076,active:false,expiry:'2026-12-01'}), /Please pay it soon\.$/, 'an old date is never given as the new last date');
-assert.equal(text('PERMISSION_EXPIRED',{expiry:'2026-12-22',active:false}), 'Dear Parent, the last date to pay the fee for *SAMPLE STUDENT (Class 10)* was yesterday, 22/12/2026. Balance fee: ₹30,600 (October till December). Please pay now. Thank you.');
-assert.equal(text('PERMISSION_EXPIRING_TOMORROW',{expiry:'2026-12-24'}), 'Dear Parent, tomorrow, 24/12/2026, is the last date to pay the fee for *SAMPLE STUDENT (Class 10)*. Balance fee: ₹30,600 (October till December). Please pay by tomorrow. Thank you.');
-for (const category of ['PERMISSION_GIVEN_TODAY','PERMISSION_EXPIRED','PERMISSION_EXPIRING_TOMORROW']) assert.doesNotMatch(text(category), /received|₹0\b/i, 'a payment is only mentioned when there was one this week');
-console.log('Parent message wording passed for all five reasons.');
+// The exact words sent to parents, as approved by management.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('app.js','utf8');
+const block=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start,`${from} exists`);return source.slice(start,end);};
+const line=name=>source.match(new RegExp(`function ${name}\\([^\\n]+`))[0];
+const today='2026-12-28',at=day=>`${day}T06:00:00.000Z`;
+class FixedDate extends Date{constructor(...args){super(...(args.length?args:[at(today)]));}static now(){return new Date(at(today)).getTime();}}
+const context=vm.createContext({Date:FixedDate,Intl,String,Number,Boolean,Object,Array,Map,Math,WeakMap,safe:value=>String(value??''),money:value=>`₹${Number(value).toLocaleString('en-IN')}`,
+  MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
+  indiaToday:()=>new Date(2026,11,28,12),indiaDateKey:value=>value?String(value).slice(0,10):'',classLabel:value=>String(value).replace(/\s*\[.*/,''),
+  pastDueTotal:student=>student.due,studentToleranceFor:()=>1000,studentDueStatus:student=>student.due<=0?'NO_DUE':student.due<=1000?'WITHIN_TOLERANCE':'DUE',pastDueMonthAmounts:student=>student.months,
+  latestPayment:student=>student.last||null,automaticPermissionDueDate:student=>student.auto||'',automaticPermissionDateCache:new WeakMap(),
+  temporaryAuthorizationActive:student=>{const item=student.oneDayPermissionAuthorization;return Boolean(item&&!item.revokedAt&&item.expiresOn>=today);},parentMessageTask:student=>student.task||null});
+vm.runInContext([line('parseDate'),line('toIsoDate'),line('oneDayPermissionActive'),block('function smallDue(','function permissionIsActive('),line('latestRecordedPermissionDate'),block('function permissionEvents(','function normalizedIndianMobile('),'this.text=reminderText;this.days=permissionGivenDays;this.till=smallDueTill'].join('\n'),context);
+const given=(day,till,source='MANUAL')=>({changedAt:at(day),permissionDate:till,source}),old=[given('2026-11-05','2026-11-20'),given('2026-12-05','2026-12-20')];
+const student=extra=>({name:'STUDENT ONE',className:'4 SAHAS [SSC]',due:4600,months:{OCTOBER:1500,NOVEMBER:1500,DECEMBER:1600},...extra});
+const saved=(till,day,source='INDIVIDUAL')=>({permissionDate:till,permissionDateSource:source,permissionDateUpdatedAt:at(day),permissionHistory:source==='BULK'?[]:[...old,given(day,till)]});
+assert.equal(context.text(student(saved('2026-12-31',today))),'Dear Parent, *STUDENT ONE (Class 4)* has *₹4,600* pending for *3 months* (October, November, December).\nWe have co-operated by giving permission *3 times*: 5 Nov, 5 Dec and 28 Dec.\nOn your request, you can clear it by *31/12/2026*.');
+assert.equal(context.text(student(saved('2026-12-29',today))),"Dear Parent, you requested to clear *STUDENT ONE's* dues of *₹4,600* for *3 months* (October, November, December) by *tomorrow*.\nWe have already given permission *3 times*: 5 Nov, 5 Dec and 28 Dec. Kindly clear it.");
+assert.equal(context.text(student(saved('2026-12-27','2026-12-22'))),'Dear Parent, you requested time till *yesterday* to clear *₹4,600* for *STUDENT ONE*, but it is still not paid.\n*3 months* (October, November, December) are pending, and we have already co-operated *3 times*: 5 Nov, 5 Dec and 22 Dec.\nKindly clear your dues immediately to avoid any inconvenience.');
+assert.match(context.text(student({...saved('2026-12-27','2026-12-22'),last:{date:'2026-12-24',amount:500}})),/but it is still not fully paid\./,'a part payment is not denied');
+const oneDay=expiresOn=>({oneDayPermissionAuthorization:{eventKey:'K',createdAt:at(expiresOn),expiresOn},permissionHistory:old});
+assert.match(context.text(student(oneDay(today))),/\*3 times\*: 5 Nov, 5 Dec and 28 Dec\.\nOn your request, you can clear it by \*today\*\.$/,'one day permission counts as a permission');
+assert.match(context.text(student({...oneDay('2026-12-27'),permissionHistory:[],task:{category:'PERMISSION_EXPIRED',key:'ONE_DAY_EXPIRED|K'}})),/^Dear Parent, you requested time till \*yesterday\*[\s\S]*already co-operated on 27 Dec\./);
+const bulk=context.text(student(saved('2026-12-31',today,'BULK')));assert.match(bulk,/\nKindly clear it by \*31\/12\/2026\*\.$/);assert.doesNotMatch(bulk,/request|co-operated/,'nobody asked for a bulk permission');
+const bulkTomorrow=context.text(student(saved('2026-12-29',today,'BULK')));assert.match(bulkTomorrow,/the last date to clear \*STUDENT ONE's\*/);assert.doesNotMatch(bulkTomorrow,/request/);
+assert.equal(context.text(student({auto:'2026-12-10'})),'Dear Parent, the last date to clear *₹4,600* for *STUDENT ONE* was *20/12/2026*, but it is still not paid.\n*3 months* (October, November, December) are pending.\nKindly clear your dues immediately to avoid any inconvenience.','an automatic date is never called a request');
+assert.equal(context.text({name:'STUDENT TWO',className:'1 SAHAS [SSC]',due:1850,months:{DECEMBER:1850},work7DayPaidAmount:2150,...saved('2027-01-04','2026-12-27'),task:{category:'PARTIAL_PAYMENT_RECEIVED'}}),'Dear Parent, thank you! We received ₹2,150 for *STUDENT TWO (Class 1)*.\nBalance: *₹1,850* (1 month: December).\nPlease clear it by *04/01/2027*. Thank you');
+const small={name:'STUDENT THREE',className:'5 SANKALP [SSC]',due:960,months:{DECEMBER:960}};
+assert.equal(context.text(small),'Dear Parent, only *₹960* (December) is left for *STUDENT THREE (Class 5)*.\nPlease clear it by *05/01/2027* at your convenience. Thank you!');
+assert.equal(context.till({...small,permissionDate:'2027-01-20',permissionDateUpdatedAt:at(today)}),'2027-01-20','a later saved date is kept');assert.equal(context.till({...small,permissionDate:'2026-12-30',permissionDateUpdatedAt:at(today)}),'2027-01-05');assert.equal(context.till({...small,months:{OCTOBER:960}}),'2027-01-05','the date is never in the past');
+assert.equal(context.text({...small,due:0}),'');
+// Counting: only real records, one for each day, removed ones left out.
+const count=extra=>context.days(student(extra)).length;
+assert.equal(count({permissionHistory:[given('2026-12-05','2026-12-20'),given('2026-12-05','2026-12-22')]}),1,'a date corrected on the same day is one permission');
+assert.equal(count({permissionHistory:[given('2026-12-05','2026-12-20'),{changedAt:'2026-12-05T09:00:00.000Z',permissionDate:''}]}),0,'a permission taken back the same day is not counted');
+assert.equal(count({permissionHistory:[given('2026-03-05','2026-03-20')]}),0,'last school year is not counted');
+assert.equal(count({oneDayPermissionAuthorization:{eventKey:'K',createdAt:at(today),expiresOn:today,revokedAt:'2026-12-28T07:00:00.000Z'},extraPermissions:[{changedAt:at(today),permissionDate:today,source:'ONE_DAY'}]}),0,'a removed one day permission is not counted');
+assert.equal(count({permissionHistory:old,permissionProof:{events:[{changedAt:at('2026-11-05'),type:'PERMISSION',permissionDate:'2026-11-20'},{changedAt:at('2026-10-05'),type:'BULK',permissionDate:'2026-10-20'}]}}),3,'the saved record and the list are joined without counting twice');
+console.log('Parent message wording and permission counts passed.');
