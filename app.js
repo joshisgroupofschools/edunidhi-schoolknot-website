@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-short-1';
+const APP_BUILD='2026-12-28-kakatiya-on-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -618,9 +618,11 @@ function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDe
 // records, so no receipt is copied or moved, and that software still opens alone. The Edunidhi login opens it: the
 // server checks the login and returns a sign-in for the accounts.
 const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
-// Students is this page's own list. Kakatiya still uses its own software.
+// Students is this page's own list. Kakatiya opens for the management login only;
+// its staff keep using their own software.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]}
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
+  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',management:true,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['CASH_EXPENSES','Cash expenses'],['CASH_CLOSING','Accounts closing']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
 function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&(!school.management||currentAccessGroup()==='All Groups')?school:null;}
