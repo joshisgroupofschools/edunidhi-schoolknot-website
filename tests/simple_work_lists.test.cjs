@@ -14,7 +14,7 @@ assert.match(counts,/\.\.\.standardOptions,\.\.\.messageOptions/,'the KG, Euroki
 
 // STOP or SEND counts only when staff chose it after the permission ended.
 let today='2026-12-21';
-const context=vm.createContext({indiaToday:()=>today,oneDayPermissionActive:s=>Boolean(s.oneDay),indiaDateKey:v=>String(v||'').slice(0,10),effectivePermissionDate:s=>s.expiry||'',toIsoDate:v=>String(v||'').slice(0,10),parseDate:v=>v?new Date(v):null,bulkPermissionSlipKey:s=>s.bulk||'',noPaymentSincePermission:s=>s.unpaid!==false,currentYearPaymentWorkKey:s=>s.pay||'',invalidateStudentMetrics(){}});
+const context=vm.createContext({noCardWorkflowGroup:()=>false,indiaToday:()=>today,oneDayPermissionActive:s=>Boolean(s.oneDay),indiaDateKey:v=>String(v||'').slice(0,10),effectivePermissionDate:s=>s.expiry||'',toIsoDate:v=>String(v||'').slice(0,10),parseDate:v=>v?new Date(v):null,bulkPermissionSlipKey:s=>s.bulk||'',noPaymentSincePermission:s=>s.unpaid!==false,currentYearPaymentWorkKey:s=>s.pay||'',invalidateStudentMetrics(){}});
 vm.runInContext(`${line('actionDecision')}\n${line('permissionSlipKey')}\n${block('applyWorkflowChangesToDashboard')}\nthis.api={actionDecision,permissionSlipKey,apply:applyWorkflowChangesToDashboard}`,context);
 const decide=context.api.actionDecision;
 assert.equal(decide({manualActionState:'STOP',expiry:'2026-12-20'}),'','the default STOP is not a choice');

@@ -24,5 +24,16 @@ assert.match(cards, /\.\.\.standardOptions,\.\.\.messageOptions/, 'every login k
 assert.doesNotMatch(source + html, /SPECIAL_|nonCardGroupWorkGrid/, 'one set of lists for every school');
 assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE CARD for them');
 // The Next button must not touch the best and highest dues boxes.
-assert.match(html, /#todayWorkInsightText \.fact-board\{gap:6px 10px;margin-top:9px\}/);
+// These groups only have NO PERMISSION: no STOP, SEND or one day anywhere.
+{
+  const source = fs.readFileSync('app.js', 'utf8'), fn = name => { const start = source.indexOf(`function ${name}(`); return source.slice(start, source.indexOf('\nfunction ', start + 10)); };
+  assert.match(fn('actionDecision'), /^function actionDecision\(student\)\{if\(noCardWorkflowGroup\(student\.group\)\)return '';/);
+  assert.match(fn('openPermissionActions'), /getElementById\('permissionStopButton'\)\.hidden=dateOnly;document\.getElementById\('permissionSendButton'\)\.hidden=dateOnly/);
+  assert.match(fn('buildWorkActions'), /if\(selected==='TODAY_ACTION_LIST'&&noCardWorkflowGroup\(student\.group\)\)\{add\('issued-btn','Give date'/);
+  assert.match(fn('renderPermissionActions'), /inchargeActionShare:special\?'Ask for a payment date'/);
+  // Fees and accounts of Sri Gayatri open inside this page.
+  assert.match(html, /id="schoolTabs"[^>]*hidden>/); assert.match(source, /ACCOUNTS_PAGE='\.\.\/kts\/\?embed=1'/);
+  assert.match(source, /event\.origin!==window\.location\.origin\|\|event\.source!==frame\.contentWindow/);
+  assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /removeItem\('kts_session_edunidhi'\)/);
+}
 console.log('Schools without cards passed.');

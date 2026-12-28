@@ -803,6 +803,8 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </div>
   </div></header>
   <main>
+  <nav id="schoolTabs" class="school-tabs" aria-label="Sri Gayatri School" hidden><button id="schoolTabFollowUp" type="button" onclick="closeSchoolAccounts()">Follow up</button><button id="schoolTabAccounts" type="button" onclick="openSchoolAccounts()">Fees and accounts</button></nav>
+  <section id="schoolAccounts" class="school-accounts" aria-label="Sri Gayatri fees and accounts" hidden></section>
   <section id="inchargeWork" class="incharge-work" hidden aria-label="Today's Work">
     <h2 id="inchargeWorkHeading">Today's Work</h2>
     <div id="standardWorkGrid" class="incharge-work-grid">
@@ -1045,12 +1047,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .fact-popup-facts{min-height:112px}.fact-popup-facts:empty{min-height:0}
     .fact-card{animation:fact-in .45s ease-out}.fact-card>strong{display:block;font-size:17px;font-weight:700;line-height:1.45;color:#14243c}.fact-card>small{display:block;margin-top:8px;font-size:12px;color:#607894}
     html body #inchargeUpdateButton{display:block;width:100%;height:40px;min-height:40px;margin-top:14px;border:1px solid #cfdae6;border-radius:10px;background:#f3f6fa;color:#14243c;font-size:14px;font-weight:700}
-    .fact-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1 1 100%;margin-top:6px}.fact-board>span{display:grid;align-content:start;gap:4px;padding:8px 10px;border-radius:10px;background:#eef8f3}.fact-board>.fact-board-due{background:#fdf1f0}
-    .fact-board em{font-size:12px;font-style:normal;font-weight:800;color:#087b59}.fact-board-due em{color:#a51d33}
-    .fact-board>span>span{display:grid;grid-template-columns:14px minmax(0,1fr);gap:0 5px;font-size:13px;line-height:1.3;color:#14243c}.fact-board i{font-style:normal;font-weight:700;color:#607894}.fact-board b{font-weight:700;overflow-wrap:anywhere}.fact-board small{grid-column:2;margin:0;font-size:12px;font-weight:600;color:#4d6480}
-    .fact-board-title{font-size:13px;font-weight:600;color:#4d6480}
-    #todayWorkInsightText .fact-board{gap:6px 10px;margin-top:9px}#todayWorkInsightText .fact-board>span{gap:1px;padding:5px 10px}#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr) auto;line-height:1.35}#todayWorkInsightText .fact-board small{grid-column:3;white-space:nowrap}#todayWorkInsightText .fact-board-title{display:none}
-    @media(max-width:760px){#todayWorkInsightText .fact-board>span>span{grid-template-columns:14px minmax(0,1fr)}#todayWorkInsightText .fact-board small{grid-column:2}#todayWorkInsightText .fact-board{margin-top:9px}#todayWorkInsightText .fact-board>span{padding:6px 8px}}
     @media(prefers-reduced-motion:reduce){.fact-card,.fact-bar i,#todayWorkInsightText.fact-in{animation:none}.fact-popup-spinner{animation-duration:2s}}
     html body #todayWorkInsight>.fact-buttons{position:absolute;top:5px;right:6px;display:flex;gap:5px}html body .fact-buttons button{width:auto;min-height:26px;height:26px;padding:0 10px;border:0;border-radius:6px;background:#eef3f8;color:#33506f;font-size:12px;font-weight:700;white-space:nowrap}
     .fact-buttons .incharge-analytics{display:none}body.incharge-mode .fact-buttons .incharge-analytics{display:block}html body .fact-buttons .incharge-analytics{background:#e3f4ec;color:#087b59}
@@ -1117,7 +1113,24 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-pairs{display:grid;gap:9px;margin-top:12px}.an-pair{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:2px 10px;font-size:13px;color:#33506f}.an-pair>span{grid-row:1/3;align-self:center}.an-pair>div{grid-column:2;display:flex;align-items:center;gap:7px}.an-pair i{display:block;height:9px;min-width:2px;border-radius:0 4px 4px 0;background:#009b68}.an-pair .is-other i{background:#aab8c7}.an-pair b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#14243c}.an-pair .is-other b{font-weight:600;color:#4d6480}
     .an-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 -4px;font-size:13px;font-weight:700;color:#14243c}.an-key span{display:flex;align-items:center;gap:7px}.an-key i{width:12px;height:12px;border-radius:3px;background:#009b68}.an-key .is-other i{background:#aab8c7}
     @media(max-width:700px){html body .an-table table th:nth-child(n),html body .an-table table td:nth-child(n){display:table-cell}html body .an-table table.an-months{border-spacing:2px}html body .an-table table.an-months td.an-heat{min-width:32px;padding:7px 1px;font-size:11.5px}html body .an-table table.an-months th[scope=row]{position:sticky;left:0;z-index:1;max-width:84px;padding-right:4px;background:#fff;white-space:normal;font-size:11.5px;line-height:1.25}html body .an-table table.an-compare th{white-space:normal}html body .an-table table.an-compare td:nth-child(2){width:30%!important}}
+    /* Sri Gayatri fees and accounts, opened inside this page. */
+    .school-tabs{display:flex;gap:6px;margin:0 0 9px}.school-tabs[hidden],.school-accounts[hidden]{display:none}
+    html body .school-tabs button{width:auto;height:38px;min-height:38px;padding:0 18px;border:1px solid #d5dfe9;border-radius:9px;background:#fff;color:#33506f;font-size:14px;font-weight:800}html body .school-tabs button[aria-current=page]{border-color:#087b59;background:#087b59;color:#fff}
+    body.accounts-open main>:not(.school-tabs):not(.school-accounts){display:none!important}
+    .school-accounts iframe{display:block;width:100%;height:calc(100dvh - var(--accounts-top,130px) - 8px);min-height:420px;border:1px solid #dde6ef;border-radius:12px;background:#f1f5f9}
+    @media(max-width:700px){.school-tabs button{flex:1}}
+    html body #studentRows .actions button.collect-btn{border-color:#087b59!important;background:#087b59!important;color:#fff!important}
+
+    /* Analytics: ten students, this week, one bar for each group. */
+    .an-tiles{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.an-tile b{font-size:24px}.an-tile .an-open{margin-top:9px}.an-tile.is-people{border-left-color:#14243c}
+    .an-people{display:flex;gap:3px;margin:9px 0 8px}.an-people i{flex:1 1 0;max-width:24px}.an-people i::before{content:"";display:block;width:50%;aspect-ratio:1;margin:0 auto 2px;border-radius:50%;background:currentColor}.an-people i::after{content:"";display:block;width:100%;height:17px;border-radius:9px 9px 2px 2px;background:currentColor}.an-people .is-green{color:#009b68}.an-people .is-amber{color:#eda100}.an-people .is-red{color:#c8323f}
+    .an-people-key{display:grid;gap:2px}.an-people-key span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#009b68}.an-people-key .is-amber::before{background:#eda100}.an-people-key .is-red::before{background:#c8323f}html body .an-people-key b{display:inline;margin:0;font-size:13.5px}
+    .an-speed{display:grid;gap:5px;margin:8px 0 3px}.an-speed span{display:grid;grid-template-columns:64px minmax(0,1fr) 36px;align-items:center;gap:8px}.an-speed small{font-size:12px;color:#4d6480}.an-speed i{display:block;width:var(--share);height:9px;border-radius:0 4px 4px 0;background:#aab8c7}.an-speed .is-now i{background:#2f6fc0}.an-speed em{font-size:12.5px;font-style:normal;font-weight:800;text-align:right}
+    .an-stacks{display:grid;gap:9px;margin-top:10px}.an-stacks .an-key{margin:0 0 3px;font-size:12.5px}.an-key .is-amber i{background:#eda100}.an-key .is-red i{background:#c8323f}
+    .an-stack{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;align-items:center;gap:12px}.an-stack>b{font-size:13.5px}.an-stack.is-on>b{color:#087b59}.an-stack.is-total{padding-top:9px;border-top:2px solid #cfdae6}.an-stack>small{font-size:12.5px;font-weight:800;color:#4d6480;white-space:nowrap}.an-stack>small.is-green{color:#087b59}.an-stack>small.is-orange{color:#9a5a00}
+    .an-stack-bar{display:flex;gap:2px;height:26px}.an-stack-bar i{display:grid;place-items:center;flex:1 1 0;min-width:3px;overflow:hidden;font-size:12.5px;font-style:normal;font-weight:800;color:#fff;background:#087b59}.an-stack-bar i.is-amber{background:#eda100;color:#14243c}.an-stack-bar i.is-red{background:#c8323f}.an-stack-bar i:first-child{border-radius:5px 0 0 5px}.an-stack-bar i:last-child{border-radius:0 5px 5px 0}.an-stack-bar i:only-child{border-radius:5px}
+    @media(max-width:700px){.an-tiles{grid-template-columns:minmax(0,1fr)}.an-tile{padding:12px 14px}.an-tile h3{min-height:0;font-size:13px}.an-tile p{font-size:12.5px}.an-stack{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.an-stack-bar{grid-column:1/-1;grid-row:2}}
   </style>
-  <script src="app.js?v=2026-12-28-no-due"></script>
+  <script src="app.js?v=2026-12-28-sri-gayatri"></script>
 </body>
 </html>
