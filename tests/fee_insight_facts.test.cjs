@@ -38,7 +38,7 @@ assert.deepEqual([given(0,'2026-12-15'),given(5000,'2026-12-15'),given(5000,'202
 assert.deepEqual(plain(api.promiseFacts([...Array(6).fill(given(0,'2026-12-15')),...Array(4).fill(given(5000,''))])),['Ask for a date: 60% of parents who gave one paid.']);
 assert.equal(api.promiseFacts([given(0,'2026-12-15')]).length,0,'a handful of parents is not a pattern');
 const owes=(...months)=>({due:5000,months:Object.fromEntries(months.map(name=>[name,2000]))});
-assert.deepEqual(plain(api.pendingMonthFacts([owes('DECEMBER'),owes('DECEMBER'),owes('NOVEMBER','DECEMBER'),owes('OCTOBER'),owes('OCTOBER','DECEMBER'),{due:0,months:{OCTOBER:5}}])),['2 students owe only December. Collect before January is added!','3 of 5 owe only the last 2 months. Finish these first!','Dues: 2 only December, 1 from November, 2 older.','1 student owes from November. Do not let it become 3 months!'],'each student is counted once');
+assert.deepEqual(plain(api.pendingMonthFacts([owes('DECEMBER'),owes('DECEMBER'),owes('NOVEMBER','DECEMBER'),owes('OCTOBER'),owes('OCTOBER','DECEMBER'),{due:0,months:{OCTOBER:5}}])),['2 students have only December pending. Collect it before January!','3 of 5 have only the last 2 months pending. Focus on them equally!','Dues: 2 only December, 1 from November, 2 older.','1 student has fees pending from November. Do not let it become 3 months!'],'each student is counted once');
 const shown=plain(api.motivationFacts(school,weeks)),all=[...new Set(shown)];
 // The target comes back after every other line.
 assert.ok(shown.length>=8&&shown.every((text,index)=>/^Target today/.test(text)===(index%2===0)),shown.join('|'));assert.equal(all.length,shown.length/2+1);
