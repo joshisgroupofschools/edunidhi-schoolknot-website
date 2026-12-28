@@ -1160,7 +1160,21 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .an-stack{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;align-items:center;gap:12px}.an-stack>b{font-size:13.5px}.an-stack.is-on>b{color:#087b59}.an-stack.is-total{padding-top:9px;border-top:2px solid #cfdae6}.an-stack>small{font-size:12.5px;font-weight:800;color:#4d6480;white-space:nowrap}.an-stack>small.is-green{color:#087b59}.an-stack>small.is-orange{color:#9a5a00}
     .an-stack-bar{display:flex;gap:2px;height:26px}.an-stack-bar i{display:grid;place-items:center;flex:1 1 0;min-width:3px;overflow:hidden;font-size:12.5px;font-style:normal;font-weight:800;color:#fff;background:#087b59}.an-stack-bar i.is-amber{background:#eda100;color:#14243c}.an-stack-bar i.is-red{background:#c8323f}.an-stack-bar i:first-child{border-radius:5px 0 0 5px}.an-stack-bar i:last-child{border-radius:0 5px 5px 0}.an-stack-bar i:only-child{border-radius:5px}
     @media(max-width:700px){.an-tiles{grid-template-columns:minmax(0,1fr)}.an-tile{padding:12px 14px}.an-tile h3{min-height:0;font-size:13px}.an-tile p{font-size:12.5px}.an-stack{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.an-stack-bar{grid-column:1/-1;grid-row:2}}
+    /* Month dues in large, unbroken pieces, and shorter student rows. */
+    html body #studentRows>tr>td[data-key="student"] .dues-line{display:flex;flex-wrap:wrap;gap:1px 9px;margin-top:3px;font-size:12px;font-weight:800;line-height:1.35;color:#b3122f}
+    .due-part{white-space:nowrap}.due-part small{font-size:.92em;font-weight:600;color:#5a6b80}html body #studentRows .dues-line.no-dues{color:#087b59}
+    html body #studentRows>tr>td[data-key="student"] .student-name{display:inline}html body #studentRows>tr>td[data-key="student"] .student-meta{display:inline;margin-left:8px;font-size:11.5px;white-space:nowrap}
+    @media(min-width:761px) and (max-width:1024px){html body #studentRows>tr>td[data-key="student"] .dues-line{gap:2px 14px;font-size:14.5px}}
+    @media(max-width:1024px){
+      html body #studentRows>tr>td[data-key="student"]{padding:8px 10px 7px!important}
+      @media(max-width:760px){html body #studentRows>tr>td[data-key="student"] .dues-line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 4px;margin-top:5px;font-size:14.5px;line-height:1.2}.due-part small{display:block;font-size:11.5px;line-height:1.15}html body #studentRows .dues-line.no-dues{display:block!important}}
+      html body #studentRows>tr>td[data-key="lastPaid"],html body #studentRows>tr>td[data-key="dueTillDate"],html body #studentRows>tr>td[data-key="permissionDate"]{min-height:46px!important;padding:5px 4px!important}
+      html body #studentRows>tr>td[data-key="permissionDate"]{justify-content:flex-start!important;gap:0!important}html body #studentRows>tr>td[data-key="permissionDate"]::before{margin:0 0 5px!important}html body #studentRows>tr>td[data-key="permissionDate"] .permission-date-text{margin:0!important;font-size:15px!important;line-height:1.2!important}
+      html body #studentRows>tr>td[data-key="actions"]{padding:7px 8px!important}
+      html body #studentRows>tr>td[data-key="actions"] .actions button,html body #studentRows>tr>td[data-key="actions"] .actions button.wa-btn{height:42px!important;min-height:42px!important}
+      html body #studentRows .work-reason{margin:0;font-size:12.5px;line-height:1.2}
+    }
   </style>
-  <script src="app.js?v=2026-12-28-one-row-1"></script>
+  <script src="app.js?v=2026-12-28-live-1"></script>
 </body>
 </html>

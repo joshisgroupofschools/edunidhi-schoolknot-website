@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+// Synthetic data. What another device saves must show here without a reload.
+const source=fs.readFileSync('app.js','utf8'),start=source.indexOf('let liveTimer=null'),end=source.indexOf("document.addEventListener('visibilitychange'",start);
+assert.ok(start>0&&end>start);
+const calls=[],seen=[];let reply;
+const c=vm.createContext({document:{hidden:false},window:{scrollY:0},setInterval(){},setTimeout(){return 1;},clearTimeout(){},Date,Math,Number,String,Error,
+  sessionToken:'t',data:{workflowRevision:5,dashboardRevision:'r1'},pollTimer:null,loginSubmitting:false,studentWriteQueue:new Map(),lastTouchAt:0,
+  callApi:(api,args)=>{calls.push([api,args.since]);return reply();},applyWorkflowChangesToDashboard:(d,changes)=>{seen.push(...changes);return {unresolved:changes.filter(x=>x.lost).length};},
+  loadData:()=>seen.push('LOAD'),renderRows:()=>seen.push('DRAW'),queueStudentCacheWrite(){},queueWorkSummaryRefresh(){}});
+vm.runInContext(source.slice(start,end)+';globalThis.go=()=>{liveNextAt=0;checkLiveChanges();};',c);
+const ok=data=>()=>Promise.resolve({ok:true,data}),run=async next=>{reply=next;c.go();await new Promise(r=>setImmediate(r));return seen.splice(0);};
+(async()=>{
+  assert.deepEqual(await run(ok({to:5,changes:[],revision:'r1'})),[],'nothing new draws nothing');
+  assert.equal((await run(ok({to:6,changes:[{id:1}],revision:'r1'}))).at(-1),'DRAW');assert.equal(c.data.workflowRevision,6);
+  assert.deepEqual(calls.at(-1),['liveChanges','5']);
+  assert.deepEqual(await run(ok({to:6,changes:[],revision:'r2'})),['LOAD'],'new payments reload the list');c.data.dashboardRevision='r2';
+  assert.deepEqual(await run(ok({reset:true,to:6,changes:[]})),['LOAD']);
+  await run(ok({to:7,changes:[{lost:true}],revision:'r2'}));assert.equal(c.data.workflowRevision,6,'a student who was not found is not skipped');
+  assert.deepEqual(await run(ok({to:7,changes:[{lost:true}],revision:'r2'})),[],'the same missing student does not redraw every time');
+  const before=calls.length;c.studentWriteQueue.set('x',1);await run(ok({to:8,changes:[{id:2}]}));assert.equal(calls.length,before,'the own save goes first');c.studentWriteQueue.clear();
+  c.document.hidden=true;await run(ok({to:8,changes:[]}));assert.equal(calls.length,before,'a hidden page does not ask');c.document.hidden=false;
+  await run(()=>Promise.reject(new Error('offline')));assert.deepEqual(seen,[]);
+  assert.ok(!/\\nUndo|\\u00b7 Undo|tap Undo/.test(source),'finished buttons only say what was done');
+  console.log('live changes ok');
+})().catch(error=>{console.error(error);process.exit(1);});
