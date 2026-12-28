@@ -5,15 +5,11 @@ const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html',
 const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.indexOf('\nfunction ',start+10);assert.ok(start>=0&&end>start,`${name} exists`);return source.slice(start,end);};
 const context=vm.createContext({Map,Set,Math,Number,Date,Array,String,safe:value=>String(value??''),data:{lastPaymentCheck:'2026-12-23T15:10:00Z'},factBars:new Map(),parseDate:value=>value?new Date(value):null,currentAcademicYearPayments:student=>student.pays.map(date=>({date}))});
 vm.runInContext(`${fn('paymentWeekFacts')}\nthis.facts=paymentWeekFacts`,context);
-const cohort=(weeks,busiestDay=null)=>({payingStudents:{until:'2026-12-23',weeks,busiestDay}});
-const facts=context.facts(cohort([1,4,1,1],{date:'2026-12-16',students:3}));
-assert.equal(facts[0],'Usually 2 students pay in a week. In the week till 23 Dec, 1 paid.');
-assert.deepEqual(JSON.parse(JSON.stringify(context.factBars.get(facts[0]))),[['Usual week',2],['Week till 23 Dec',1]]);
-assert.ok(facts.some(fact=>/^Best week this year: 10 Dec to 16 Dec\. 4 students/.test(fact)),facts.join('|'));
-assert.ok(facts.some(fact=>/^Busiest day this year: 16 Dec\. 3 students/.test(fact)),facts.join('|'));
-assert.equal(context.facts(cohort([3,2])).length,0,'no weekly habit is claimed from too few weeks');
-for(const bad of [null,{},{payingStudents:null},{payingStudents:{until:'x',weeks:[1,2,3,4,5]}}])assert.equal(context.facts(bad).length,0);
-assert.ok(!context.facts(cohort([0,5,5,5])).some(fact=>/Usually/.test(fact)),'a week without saved payments is not compared');
+const cohort=weeks=>({payingStudents:{until:'2026-12-23',weeks,busiestDay:{date:'2026-12-16',students:3}}}),plain=value=>JSON.parse(JSON.stringify(value));
+assert.deepEqual(plain(context.facts(cohort([5,4,9]))),['5 students paid in the last 7 days, 1 more than the week before. Your follow-up is working!'],'only the two latest weeks matter');
+assert.deepEqual(plain([...context.factBars.values()][0]),[['Week before',4],['Last 7 days',5]]);
+assert.match(context.facts(cohort([4,4]))[0],/the same as the week before/);assert.match(context.facts(cohort([1,4]))[0],/The week before it was 4\. A few more calls/);
+for(const bad of [null,{},{payingStudents:null},{payingStudents:{until:'x',weeks:[1,2,3,4,5]}},cohort([3]),cohort([0,5]),cohort([5,0])])assert.equal(context.facts(bad).length,0);
 // Years stay as written; only counts run up.
 assert.match(fn('paintFact'),/January\|February/);
 assert.match(fn('restartTodayInsightTimer'),/},5000\)/,'the main page fact changes every five seconds');

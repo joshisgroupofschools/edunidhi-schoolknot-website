@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('app.js', 'utf8');
-const names = ['currentAccessGroup', 'currentAccessGroups', 'accessGroupHas', 'isInChargeLogin', 'dashboardMatchesAccessGroup', 'liveRosterStudent', 'allStudents'];
+const names = ['groupMembers', 'currentAccessGroup', 'currentAccessGroups', 'accessGroupHas', 'isInChargeLogin', 'dashboardMatchesAccessGroup', 'liveRosterStudent', 'allStudents'];
 const functions = names.map(name => {
   const start = source.indexOf(`function ${name}(`);
   const end = source.indexOf('\nfunction ', start + 10);
