@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-kakatiya-1';
+const APP_BUILD='2026-12-28-header-1';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -613,16 +613,14 @@ function showLoginStatsPreview(){
 function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');if(loginStatsFactsSkipped){if(title)title.hidden=true;if(grid)grid.replaceChildren();return;}renderFeeInsightPanel(grid,title);}
 
 function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];loginFactItemsCache=null;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
-// The collection, receipts, reports and accounts of Sri Gayatri and Kakatiya are
-// the schools' own fee software, shown inside this page. Both work on the same
+// The collection, receipts, reports and accounts of Sri Gayatri are
+// the school's own fee software, shown inside this page. Both work on the same
 // records, so no receipt is copied or moved, and that software still opens alone. The Edunidhi login opens it: the
 // server checks the login and returns a sign-in for the accounts.
 const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
-// Students is this page's own list. Kakatiya opens for the management login only;
-// its staff keep using their own software.
+// Students is this page's own list. Kakatiya still uses its own software.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SRI_GAYATRI_FINANCE','Finance'],['SCHOOL_ACCOUNTS','School expenses']]},
-  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',management:true,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['CASH_EXPENSES','Cash expenses'],['CASH_CLOSING','Accounts closing']]}
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SRI_GAYATRI_FINANCE','Finance'],['SCHOOL_ACCOUNTS','School expenses']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
 function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&(!school.management||currentAccessGroup()==='All Groups')?school:null;}
