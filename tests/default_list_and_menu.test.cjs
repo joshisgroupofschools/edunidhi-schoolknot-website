@@ -17,3 +17,11 @@ for(const name of ['selectTodayWork','selectManagementGroup','clearFilters','sho
 const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'School expenses'/);
 const menu=source.slice(source.indexOf('function toggleSchoolMore('),source.indexOf('menu.replaceChildren(',source.indexOf('function toggleSchoolMore(')));
 assert.deepEqual([...menu.matchAll(/\['([^']+)',\(\)=>/g)].map(match=>match[1]).filter(name=>name!=='Class fees'),['Add student','Payment analytics','School settings']);
+
+// One header row, Settings only under Actions, and tapping a student collects the fees.
+const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('id="schoolTabs"')<html.indexOf('</header>')&&/id="schoolTabs"[^\n]*<\/nav>\s*<\/div>\s*<\/header>/.test(html),'the pages are inside the header row');
+const block=name=>{const start=source.indexOf(`function ${name}(`);return source.slice(start,source.indexOf('\nfunction ',start+10));};
+assert.doesNotMatch(block('schoolTaskLine'),/'Settings'|'Collect fees'/);assert.match(source,/addSettingsAction\(student,buildActions\(student\)\)/);
+{const opened=[],tap=vm.createContext({String,data:{},window:{getSelection:()=>''},accountsStudentId:s=>s.kts,outstandingTotal:s=>s.due,openStudentForm:(form,s)=>opened.push([form,s.id]),openLedger:s=>opened.push(['LEDGER',s.id])});vm.runInContext(block('openOnTap').split('\n// ')[0]+'\nthis.tap=openOnTap',tap);
+const cell=student=>{const td={classList:{add(){}}},name={setAttribute(){}};tap.tap(td,name,student);return td;},press=(td,inside=null)=>td.onclick?.({target:{closest:()=>inside}});
+press(cell({id:1,kts:'a',due:5}));press(cell({id:2,kts:'b',due:0}));press(cell({id:3,kts:'',due:5}));press(cell({id:4,kts:'d',due:5}),{});assert.deepEqual(opened,[['PAYMENT',1],['LEDGER',2]],'other schools and the buttons in the cell are left alone');}
