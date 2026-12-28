@@ -9,13 +9,13 @@ for(const state of [null,{financialDataUnavailable:true},{workflowWritable:true,
   for(const label of labels){const shown=context.plain(label);assert.doesNotMatch(`${shown.label} ${shown.detail}`,/runner|queue|sync|cloud|github|reconcil|roster|verified|server|cache/i,'staff never see technical words');}
 }
 context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z'};
-assert.match(context.plain('Update failed').label,/^Updated till 23 Dec, 8:40\spm$/);assert.equal(context.plain('Update failed').detail,'');assert.equal(context.plain('Update failed').tone,'warning','fees more than a day old show an amber dot');
+assert.match(context.plain('Update failed').label,/^Updated till 23 Dec, 20:40$/);assert.equal(context.plain('Update failed').detail,'');assert.equal(context.plain('Update failed').tone,'warning','fees more than a day old show an amber dot');
 context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z',lastPaymentCheck:'2026-12-22T15:10:00Z'};assert.match(context.plain('Update failed').label,/23 Dec/,'an older partial check never hides a later full update');
-context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z',lastPaymentCheck:'2026-12-23T15:06:00Z'};assert.match(context.plain('Update failed').label,/8:36/,'the minute shown is when payments were read');
+context.data={workflowWritable:true,lastSuccess:'2026-12-23T15:10:00Z',lastPaymentCheck:'2026-12-23T15:06:00Z'};assert.match(context.plain('Update failed').label,/20:36/,'the minute shown is when payments were read');
 context.data={workflowWritable:true,lastSuccess:new Date().toISOString()};assert.equal(context.plain('Checking latest payments').tone,'');
 // Kakatiya and Sri Gayatri never show the SchoolKnot time as their own.
 {const now=new Date().toISOString(),state={workflowWritable:true,lastSuccess:now,groups:{'SSC 1-5':[{}],'Kakatiya School':[{}],'Sri Gayatri School':[{}]},ktsFeesTill:{'Kakatiya School':'2026-12-18T10:00:00Z'}};context.data=state;
-assert.match(context.plain('Checking latest payments').detail,/^Kakatiya School: till 18 Dec, 3:30\spm · Sri Gayatri School: date not known$/);
+assert.match(context.plain('Checking latest payments').detail,/^Kakatiya School: till 18 Dec, 15:30 · Sri Gayatri School: date not known$/);
 context.login='Kakatiya School';context.data={...state,groups:{'Kakatiya School':[{}]}};assert.match(context.plain('Checking latest payments').label,/^Updated till 18 Dec/);assert.equal(context.plain('Checking latest payments').tone,'warning');
 context.data.ktsFeesTill={'Kakatiya School':now};assert.equal(context.plain('Checking latest payments').detail,'');
 context.login='SSC 1-5';context.data={...state,groups:{'SSC 1-5':[{}]},ktsFeesTill:{}};assert.equal(context.plain('Checking latest payments').detail,'');context.login='All Groups';}
