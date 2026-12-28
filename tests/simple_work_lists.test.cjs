@@ -13,18 +13,22 @@ for(const card of html.match(/data-work-card="[A-Z_]+"/g).map(text=>text.slice(1
 assert.match(counts,/\.\.\.standardOptions,\.\.\.messageOptions/,'the KG, Eurokids and Sri Gayatri lists can stay selected too');
 
 // STOP or SEND counts only when staff chose it after the permission ended.
-let today='2026-12-21';
+let today='2027-01-21';
 const context=vm.createContext({noCardWorkflowGroup:()=>false,indiaToday:()=>today,oneDayPermissionActive:s=>Boolean(s.oneDay),indiaDateKey:v=>String(v||'').slice(0,10),effectivePermissionDate:s=>s.expiry||'',toIsoDate:v=>String(v||'').slice(0,10),parseDate:v=>v?new Date(v):null,bulkPermissionSlipKey:s=>s.bulk||'',noPaymentSincePermission:s=>s.unpaid!==false,currentYearPaymentWorkKey:s=>s.pay||'',invalidateStudentMetrics(){},inchargeActionNeeded:s=>!s.covered});
-vm.runInContext(`${line('actionDecision')}\n${line('permissionSlipKey')}\n${block('applyWorkflowChangesToDashboard')}\nthis.api={actionDecision,permissionSlipKey,apply:applyWorkflowChangesToDashboard}`,context);
+vm.runInContext(`${source.match(/^const SEND_STAYS_FROM=.*$/m)[0]}
+${line('sendStands')}
+${line('actionDecision')}\n${line('permissionSlipKey')}\n${block('applyWorkflowChangesToDashboard')}\nthis.api={actionDecision,permissionSlipKey,apply:applyWorkflowChangesToDashboard}`,context);
 const decide=context.api.actionDecision;
 assert.equal(decide({manualActionState:'STOP',expiry:'2026-12-20'}),'STOP','no permission means STOP');
-assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-10',expiry:'2026-12-20'}),'STOP','a SEND given before a newer permission ended is over');
-assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-21',expiry:'2026-12-20'}),'SEND');
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2027-01-10',expiry:'2027-01-20'}),'STOP','a SEND given before a newer permission ended is over');
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2027-01-21',expiry:'2027-01-20'}),'SEND');
 assert.equal(decide({manualActionState:'STOP',manualActionUpdatedAt:'2026-12-21'}),'STOP','a student with no date can be decided');
 assert.equal(decide({oneDay:true,manualActionState:'STOP',manualActionUpdatedAt:'2026-12-21'}),'ONE_DAY');
 
-assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-20',expiry:'2026-12-10'}),'STOP','yesterday\'s SEND goes back to STOP at midnight');
-today='2026-12-27';
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2027-01-02',expiry:'2026-12-10'}),'SEND','SEND stays every day until staff change it');
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2027-01-02'}),'SEND','also with no date');
+assert.equal(decide({manualActionState:'SEND',manualActionUpdatedAt:'2026-12-27',expiry:'2026-12-10'}),'STOP','a one day SEND from before the rule does not come back');
+today='2026-12-29';
 
 // Collecting a card on another phone must not look like a STOP choice here.
 const student={admission:'1',group:'SSC 1-5',manualActionState:'STOP',expiry:'2026-12-20'};
@@ -32,7 +36,7 @@ const dashboard={groups:{'SSC 1-5':[student]}};
 context.api.apply(dashboard,[{type:'actionState',admission:'1',group:'SSC 1-5',state:'STOP',cardStatus:'COLLECTED',updatedAt:'2026-12-27'}]);
 assert.equal(student.cardStatus,'COLLECTED');assert.equal(decide(student),'STOP');
 assert.equal(decide({manualActionState:'STOP',covered:true}),'','a student with permission is not stopped');
-context.api.apply(dashboard,[{type:'actionState',admission:'1',group:'SSC 1-5',state:'SEND',updatedAt:'2026-12-27'}]);
+context.api.apply(dashboard,[{type:'actionState',admission:'1',group:'SSC 1-5',state:'SEND',updatedAt:'2026-12-29'}]);
 assert.equal(decide(student),'SEND');
 student.permissionWorkIssuedPaymentKey='SLIP|2026-12-30';
 context.api.apply(dashboard,[{type:'workIssued',admission:'1',group:'SSC 1-5',workType:'CARD',paymentKey:'CARD_ELIGIBLE',cardStatus:'ISSUED'}]);

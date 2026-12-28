@@ -28,7 +28,7 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
 {
   const source = fs.readFileSync('app.js', 'utf8'), fn = name => { const start = source.indexOf(`function ${name}(`); return source.slice(start, source.indexOf('\nfunction ', start + 10)); };
   assert.match(fn('actionDecision'), /^function actionDecision\(student\)\{if\(noCardWorkflowGroup\(student\.group\)\)return '';/);
-  assert.match(fn('openPermissionActions'), /getElementById\('permissionStopButton'\)\.hidden=dateOnly;document\.getElementById\('permissionSendButton'\)\.hidden=dateOnly/);
+  assert.doesNotMatch(source + html, /permissionStopButton|permissionSendButton/, 'STOP and SEND are only under Actions');
   assert.match(fn('buildWorkActions'), /if\(selected==='TODAY_ACTION_LIST'&&noCardWorkflowGroup\(student\.group\)\)\{add\('issued-btn','Give date'/);
   assert.match(fn('renderPermissionActions'), /inchargeActionShare:special\?'Ask for a payment date'/);
   // Fees and accounts of Sri Gayatri open inside this page.
