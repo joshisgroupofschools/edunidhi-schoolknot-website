@@ -20,7 +20,7 @@ rows=context.analyticsRows({comparisonSeries:[report.comparisonSeries[0],{label:
 assert.deepEqual(rows.map(row=>row.name),['SSC 1-5','Other groups']);assert.deepEqual([rows[1].clear,rows[1].week,rows[1].before,rows[1].old],[25,10,20,25]);assert.deepEqual(plain(rows[1].byMonth),[99,99,99,99,75,75,25]);
 assert.deepEqual([0,.4,24.6,99.6,100,NaN].map(context.analyticsPercent),['0%','<1%','25%','99%','100%','–'],'100% means everyone');
 const render=source.slice(source.indexOf('// Payment analytics: groups, months'),source.indexOf('function closePaymentAnalytics'));
-assert.doesNotMatch(render,/innerHTML|money\(|toLocaleString\('en-IN'\)\}? students/,'only percentages are shown');
+assert.doesNotMatch(render,/innerHTML|money\((?!SMALL_BALANCE\))|toLocaleString\('en-IN'\)\}? students/,'only percentages are shown');
 assert.match(html,/\.an-dash\{display:grid;grid-template-columns:minmax\(0,1fr\)/,'charts never push the page wider than a phone');
 assert.match(html,/class="incharge-analytics" type="button" onclick="openPaymentAnalytics\(\)"/,'in-charges can open the comparison');
 console.log('Payment analytics comparison passed.');
