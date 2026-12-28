@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-28-fee-dates';
+const APP_BUILD='2026-12-28-four-digits';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -82,6 +82,7 @@ document.addEventListener('click',event=>{if(!event.target.closest('.top'))close
 document.addEventListener('keydown',event=>{
   const modal=Array.from(document.querySelectorAll('.modal:not([hidden])')).pop()||null;
   const pin=document.getElementById('pinOverlay'),dialog=modal||(pin&&!pin.hidden?pin:null);
+  if(pin&&!pin.hidden&&!modal&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.repeat){if(/^[0-9]$/.test(event.key)){event.preventDefault();pressPinKey(event.key);return;}if(event.key==='Backspace'){event.preventDefault();pressPinKey('Delete');return;}}
   if(event.key==='Escape'){
     if(modal){event.preventDefault();const close=modal.querySelector('.close');if(close)close.click();else modal.hidden=true;return;}
     closeHeaderMenu();return;
@@ -313,25 +314,33 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
 
 function renderPin(){
   const root=document.getElementById('pinDots');root.replaceChildren();
-  for(let i=0;i<Math.max(4,pinDigits.length);i++){const dot=document.createElement('span');dot.className='pin-dot'+(i<pinDigits.length?' filled':'')+(i===pinDigits.length?' active':'');root.append(dot);}
+  for(let i=0;i<PIN_LENGTH;i++){const dot=document.createElement('span');dot.className='pin-dot'+(i<pinDigits.length?' filled':'')+(i===pinDigits.length?' active':'');root.append(dot);}
 }
 
+// The fourth digit signs in by itself, from the screen keys or the keyboard.
+const PIN_LENGTH=4;
+function pressPinKey(value){
+  if(loginSubmitting)return;
+  if(value==='Clear')pinDigits='';else if(value==='Delete')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<PIN_LENGTH)pinDigits+=String(value);
+  document.getElementById('pinError').textContent='';renderPin();
+  if(pinDigits.length===PIN_LENGTH)unlockWebsite();
+}
 function buildPinKeypad(){
   const root=document.getElementById('pinKeypad');
-  [1,2,3,4,5,6,7,8,9,'Clear',0,'Delete','Enter'].forEach(value=>{
+  [1,2,3,4,5,6,7,8,9,'Clear',0,'Delete'].forEach(value=>{
     const button=document.createElement('button');button.type='button';button.textContent=String(value);
-    if(value==='Clear'||value==='Delete')button.className='subtle';if(value==='Enter')button.className='primary-button';
-    button.onclick=()=>{if(loginSubmitting)return;if(value==='Enter'){unlockWebsite();return;}if(value==='Clear')pinDigits='';else if(value==='Delete')pinDigits=pinDigits.slice(0,-1);else if(pinDigits.length<12)pinDigits+=String(value);renderPin();};
+    if(value==='Clear'||value==='Delete')button.className='subtle';
+    button.onclick=()=>pressPinKey(value);
     root.append(button);
   });renderPin();
 }
 
 function unlockWebsite(){
-  if(!/^(?:\d{4}|\d{6,12})$/.test(pinDigits)||loginSubmitting)return;loginSubmitting=true;
+  if(pinDigits.length!==PIN_LENGTH||loginSubmitting)return;loginSubmitting=true;
   document.getElementById('pinError').textContent='Checking passcode securely...';
   authChallenge=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   document.getElementById('loginPin').value=pinDigits;document.getElementById('loginChallenge').value=authChallenge;document.getElementById('pinForm').submit();
-  clearTimeout(authTimer);authTimer=setTimeout(()=>{if(authChallenge){authChallenge='';loginSubmitting=false;document.getElementById('pinError').textContent='Sign-in took too long. Enter the passcode again.';}},60000);
+  clearTimeout(authTimer);authTimer=setTimeout(()=>{if(authChallenge){authChallenge='';loginSubmitting=false;pinDigits='';renderPin();document.getElementById('pinError').textContent='Sign-in took too long. Enter the passcode again.';}},60000);
 }
 
 function receiveAuthResult(event){
@@ -621,9 +630,11 @@ function startUpdate({automatic=false}={}){
     return;
   }
   const selectedGroup=document.getElementById('groupFilter')?.value||'All',ktsFollowup=['Kakatiya School','Sri Gayatri School'].includes(selectedGroup);
+  if(ktsFollowup&&!automatic){openUpdatePopup('Checking new payments','Your list stays open. New payments will show by themselves.');updateButton.disabled=true;updateButton.textContent='◌';refreshKtsFees({manual:true,popup:true});return;}
+  refreshKtsFees({manual:true});
   if(automatic)loginRefreshInProgress=true;else beginLoginRefreshPopup();
   updateButton.disabled=true;updateButton.textContent='◌';status('Update started','Checking the latest payments. Saved figures stay available.');
-  callApi(ktsFollowup?'paymentDelta':'update',ktsFollowup?{group:selectedGroup}:{}).then(result=>{
+  callApi('update').then(result=>{
     if(!result.ok)throw new Error(result.error||'Could not start the update.');
     const state=result.data||{};
     if(state.accepted||state.busy){
@@ -1204,6 +1215,7 @@ function startBackgroundRefreshMonitor(){
   if(backgroundRefreshTimer||!sessionToken)return;
   backgroundRefreshTimer=setInterval(()=>{
     if(!sessionToken||pollTimer||backgroundRefreshInFlight)return;
+    if(data&&document.visibilityState==='visible'&&Date.now()-ktsSyncStartedAt>600000)refreshKtsFees();
     backgroundRefreshInFlight=true;
     // Stale data already has a bounded retry path. Do not launch another full
     // roster request every timer tick while Sheets or Apps Script is slow.
@@ -1603,6 +1615,32 @@ function reconcileTimedOutPaymentDeltaStart(error){return callApi('status').then
 // refresh button still works at once. This prevents a failed check, a reload and
 // another check from repeating forever.
 let paymentCheckFailedAt=0;
-function startLoginPaymentDelta({manual=false}={}){if(!manual&&Date.now()-paymentCheckFailedAt<10*60*1000)return;if(dashboardVersionVerificationAfterPayment||!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;if(manual)if(isInChargeLogin())refreshInchargeFreshnessNotice();else status('Checking recent payments','Checking payments since the last update.');callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){loginPaymentDeltaBusyRetries=0;beginPolling();return;}if(state.busy){loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;if(loginPaymentDeltaBusyRetries<6){loginPaymentDeltaBusyRetries++;clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=setTimeout(()=>{loginPaymentDeltaTimer=null;startLoginPaymentDelta({manual});},Math.min(30000,4000*loginPaymentDeltaBusyRetries));return;}restorePaymentRefreshButton();loginPaymentDeltaWarning='Payments are still being updated. Tap refresh again shortly.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{if(String(error?.message||'').toLowerCase().includes('taking longer')){reconcileTimedOutPaymentDeltaStart();return;}loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;restorePaymentRefreshButton();loginPaymentDeltaWarning='Could not check for new payments yet. Tap refresh to try again. Your saved figures are still available.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();});}
+// Kakatiya and Sri Gayatri payments come straight from the KTS software. The
+// server reads it at most once a minute, however many people sign in.
+let ktsSyncInFlight=false,ktsSyncStartedAt=0;
+function refreshKtsFees({manual=false,popup=false}={}){
+  const group=currentAccessGroup(),own=KTS_SCHOOLS.includes(group);
+  if(!sessionToken||(!own&&group!=='All Groups'))return false;
+  if(ktsSyncInFlight||(!manual&&Date.now()-ktsSyncStartedAt<60000))return own;
+  const token=sessionToken;ktsSyncInFlight=true;ktsSyncStartedAt=Date.now();if(own)loginPaymentDeltaInFlight=true;
+  callApi('ktsSync').then(result=>{
+    if(!result?.ok)throw new Error(result?.error||'The school fees could not be checked.');
+    if(token!==sessionToken)return;
+    const state=result.data||{},failed=Array.isArray(state.failed)&&state.failed.length>0;
+    if(data){data.ktsFeesTill={...data.ktsFeesTill,...state.ktsFeesTill};cacheCurrentData();document.getElementById('lastUpdated').textContent=lastVerifiedDataLabel(data);}
+    if(own)loginPaymentDeltaInFlight=false;
+    if(failed)throw new Error('The school fees could not be checked.');
+    loginPaymentDeltaWarning='';refreshInchargeFreshnessNotice();
+    if(own||popup){restorePaymentRefreshButton();finishUpdatePopup('Payments are up to date',state.changed?'The new figures are opening.':'No new payments since the last check.');}
+    if(state.changed){if(own)loginStatsAwaitingDashboard=true;dashboardVersionVerificationAfterPayment=true;if(loginDashboardLoadsInFlight>0)paymentDashboardRefreshPending=true;else loadData();}
+    else if(own){loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();}
+  }).catch(error=>{
+    console.warn(`[Edunidhi ${APP_BUILD}] school fee check failed`,error);if(token!==sessionToken)return;
+    if(own){loginPaymentDeltaInFlight=false;restorePaymentRefreshButton();loginPaymentDeltaWarning='Could not check for new payments yet. Tap refresh to try again. Your saved figures are still available.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();}
+    else if(popup){restorePaymentRefreshButton();finishUpdatePopup('Could not check now','Your saved list is safe. Please try again in a few minutes.');}
+  }).finally(()=>{ktsSyncInFlight=false;});
+  return own;
+}
+function startLoginPaymentDelta({manual=false}={}){if(!manual&&Date.now()-paymentCheckFailedAt<10*60*1000)return;if(refreshKtsFees({manual}))return;if(dashboardVersionVerificationAfterPayment||!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;if(manual)if(isInChargeLogin())refreshInchargeFreshnessNotice();else status('Checking recent payments','Checking payments since the last update.');callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){loginPaymentDeltaBusyRetries=0;beginPolling();return;}if(state.busy){loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;if(loginPaymentDeltaBusyRetries<6){loginPaymentDeltaBusyRetries++;clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=setTimeout(()=>{loginPaymentDeltaTimer=null;startLoginPaymentDelta({manual});},Math.min(30000,4000*loginPaymentDeltaBusyRetries));return;}restorePaymentRefreshButton();loginPaymentDeltaWarning='Payments are still being updated. Tap refresh again shortly.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{if(String(error?.message||'').toLowerCase().includes('taking longer')){reconcileTimedOutPaymentDeltaStart();return;}loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;restorePaymentRefreshButton();loginPaymentDeltaWarning='Could not check for new payments yet. Tap refresh to try again. Your saved figures are still available.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();});}
 
 buildPinKeypad();acceptLogin();startApiWarmup();
