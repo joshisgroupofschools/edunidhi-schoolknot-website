@@ -8,7 +8,7 @@ async function main(){
  let calls=0,restored=0,warnings=0,previewFinished=0;
  const context=vm.createContext({sessionToken:'session',dashboardVersionVerificationAfterPayment:false,loginPaymentDeltaStarted:false,loginPaymentDeltaInFlight:false,pollTimer:null,loginRefreshInProgress:false,loginPaymentDeltaWarning:'',loginPaymentDeltaBusyRetries:0,loginStatsPaymentCheckDone:false,loginStatsPreviewActive:true,loginStatsDashboardReady:true,data:{groups:{'SSC 1-5':[{admission:'A-1'}]},dashboardStale:false},
   callApi:()=>{calls++;return Promise.reject(new Error('backend internal detail should not reach staff'));},
-  isInChargeLogin:()=>true,refreshInchargeFreshnessNotice(){},restorePaymentRefreshButton(){restored++;},showLoginPaymentDeltaWarning(){warnings++;},finishLoginStatsPreviewIfReady(){previewFinished++;},status(){},clearTimeout(){},setTimeout(){return 1;},beginPolling(){throw Error('failed start must not poll');},
+  refreshKtsFees:()=>false,isInChargeLogin:()=>true,refreshInchargeFreshnessNotice(){},restorePaymentRefreshButton(){restored++;},showLoginPaymentDeltaWarning(){warnings++;},finishLoginStatsPreviewIfReady(){previewFinished++;},status(){},clearTimeout(){},setTimeout(){return 1;},beginPolling(){throw Error('failed start must not poll');},
  });
  const start=source.indexOf('function startLoginPaymentDelta('),end=source.indexOf('\n',start);assert.ok(start>=0&&end>start);
  vm.runInContext(`${fn('retryInchargePaymentUpdate')}\n${fn('reconcileTimedOutPaymentDeltaStart')}\n${source.slice(start,end)}\nthis.start=startLoginPaymentDelta;this.retry=retryInchargePaymentUpdate`,context);
