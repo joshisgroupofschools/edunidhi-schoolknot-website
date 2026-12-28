@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Pay fees | Kakatiya Techno School</title>
+<style>
+:root{--ink:#14243c;--muted:#5e7694;--line:#dbe4ee;--ground:#f1f5f9;--green:#008a5e;--dark:#006e4b;--tint:#eef9f4;--amber:#7a4a00;--amberbg:#fff6df;--red:#b3163a;--redbg:#fff0f3}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.45 'Plus Jakarta Sans',Arial,sans-serif}
+header{background:#fff;border-top:4px solid #d9003b;border-bottom:1px solid var(--line)}header div{max-width:480px;margin:auto;padding:12px 16px}header b{display:block;font-size:17px;font-weight:800;line-height:1.25}header span{color:var(--muted);font-size:13px;font-weight:600}
+main{max-width:480px;margin:14px auto 32px;padding:0 12px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
+h1{font-size:18px;font-weight:800;margin:0 0 2px;line-height:1.3;text-wrap:balance}p{margin:0 0 10px}.soft{color:var(--muted);font-size:13.5px}
+label{display:block;font-weight:700;margin:12px 0 5px;font-size:13.5px}input[type=text]{width:100%;height:48px;font:700 18px/1 'Plus Jakarta Sans',Arial,sans-serif;color:var(--ink);padding:0 12px;border:1px solid #c3d0de;border-radius:9px;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #8fd3ba;outline-offset:1px}
+button{font-family:inherit}.go{display:block;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:9px;background:var(--green);color:#fff;font:800 16px/1.2 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer;text-align:center;text-decoration:none;padding:14px 12px}.go:hover{background:var(--dark)}.go:disabled{background:#8fb8a8;cursor:default}
+.link{background:none;border:0;color:#0b57a4;font:700 14px 'Plus Jakarta Sans',Arial,sans-serif;padding:10px 0 0;min-height:44px;cursor:pointer}
+.small{min-height:44px;padding:0 14px;border:1px solid #c3d0de;border-radius:8px;background:#fff;color:var(--ink);font:700 14px 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer}
+.err{color:var(--red);font-weight:700;margin:10px 0 0}.err:empty{display:none}
+.kid{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;font:inherit;color:inherit;cursor:pointer;min-height:56px}.kid:hover{border-color:var(--green)}.kid b,.kid span span{display:block}.kid strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;cursor:pointer;min-height:58px;font-weight:400}.opt:has(input:checked){border-color:var(--green);background:var(--tint);box-shadow:inset 0 0 0 1px var(--green)}.opt input{width:20px;height:20px;margin:0;accent-color:var(--green);flex:none}.opt span{flex:1}.opt b{display:block;font-size:15px}.opt strong{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;margin:6px 0 10px}
+.note{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:11px 12px;margin:10px 0;font-size:14px}.note b{display:block;font-size:15px}.te{display:block;margin-top:6px}.clock{display:flex;align-items:baseline;gap:8px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:8px;line-height:1.1}.clock small{font-size:12.5px;font-weight:700}.ok{background:var(--tint);color:#06583d}.bad{background:var(--redbg);color:#8c1230}.note .small{margin-top:10px}.note label{margin-top:10px}
+.paid{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;margin-top:8px}.paid b{display:block;color:var(--green)}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;margin:4px 0 12px;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
+.receipt table{width:100%;border-collapse:collapse;margin:10px 0}.receipt td,.receipt th{padding:7px 0;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:top}.receipt th{font-weight:600;color:var(--muted);padding-right:12px;white-space:nowrap}.receipt td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.receipt .sum td{font-weight:800;font-size:15px;border-bottom:0}
+@media print{header{border-top:0}body{background:#fff}.card{border:0}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header><div><b>Kakatiya Techno School</b><span>Online fee payment</span></div></header>
+<main id="app" aria-live="polite"></main>
+<script>
+(function () {
+  var SERVER = 'https://script.google.com/macros/s/AKfycbyfTRHWZeRICKBlwHt__49kbsdz6pw8nG16eBdboMClcT5U3NwoS8Gsb6Bgt2j2KAD5fw/exec';
+  var CHECK = 'https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
+  var app = document.getElementById('app'), data = null, phone = '', kid = null, skew = 0;
+  var store = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  function rs(n) { return '\u20b9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { k in n ? n[k] = props[k] : n.setAttribute(k, props[k]); }); [].concat(kids || []).forEach(function (c) { if (c !== null && c !== undefined && c !== false) n.append(c); }); return n; }
+  // English and Telugu together, with the time left for the office to answer.
+  var clockTimer = 0;
+  function waitNote(amount, since, received) {
+    var end = (Date.parse(since) || Date.now()) + 172800000 + skew, time = el('span', { className: 'clock' }), small = el('small', {}, 'Time left / \u0c2e\u0c3f\u0c17\u0c3f\u0c32\u0c3f\u0c28 \u0c38\u0c2e\u0c2f\u0c02'), digits = el('span', { role: 'timer', 'aria-live': 'off' }), two = function (n) { return ('0' + n).slice(-2); };
+    time.append(digits, small);
+    var tick = function () { var s = Math.max(0, Math.floor((end - Date.now()) / 1000)); if (!s) { clearInterval(clockTimer); time.className = 'te'; time.textContent = 'Please call the school office. / \u0c26\u0c2f\u0c1a\u0c47\u0c38\u0c3f \u0c2a\u0c3e\u0c20\u0c36\u0c3e\u0c32 \u0c15\u0c3e\u0c30\u0c4d\u0c2f\u0c3e\u0c32\u0c2f\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c2b\u0c4b\u0c28\u0c4d \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f.'; return; } digits.textContent = two(Math.floor(s / 3600)) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+    clearInterval(clockTimer); clockTimer = setInterval(tick, 1000); tick();
+    return el('div', { className: received ? 'note ok' : 'note' }, [el('b', {}, 'Please do not pay again.'),
+      received ? 'We received your ' + rs(amount) + ' payment. The school office will send the receipt on WhatsApp within 48 hours.' : 'The school office is checking your ' + rs(amount) + ' payment. We will update you on WhatsApp within 48 hours.',
+      el('span', { className: 'te', lang: 'te' }, received ? 'దయచేసి మళ్లీ చెల్లించవద్దు. మీ ' + rs(amount) + ' చెల్లింపు అందింది. పాఠశాల కార్యాలయం 48 గంటల్లో WhatsApp లో రసీదు పంపుతుంది.' : 'దయచేసి మళ్లీ చెల్లించవద్దు. పాఠశాల కార్యాలయం మీ ' + rs(amount) + ' చెల్లింపును పరిశీలిస్తోంది. 48 గంటల్లో WhatsApp లో మీకు తెలియజేస్తాము.'), time]);
+  }
+  function show(nodes) { app.replaceChildren.apply(app, [].concat(nodes)); window.scrollTo(0, 0); var h = app.querySelector('h1'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } }
+  function call(body) {
+    return fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ schoolId: 'KAKATIYA' }, body)) })
+      .then(function (r) { return r.json(); }, function () { throw { error: 'No internet, or the school page is not answering. Please try again.' }; })
+      .then(function (r) { if (!r.success) throw r; return r.data; });
+  }
+  function busy(button, text, work) {
+    var old = button.textContent, err = app.querySelector('.err'); button.disabled = true; button.textContent = text; if (err) err.textContent = '';
+    return work().catch(function (e) { button.disabled = false; button.textContent = old; if (e.closed) return closed(e.error); if (e.again) return askPhone(e.error); if (e.refresh) return reload(e.error); if (err) err.textContent = e.error || 'Please try again.'; return Promise.reject(e); }).catch(function () {});
+  }
+  function find() {
+    return call({ action: 'findChildren', phone: phone }).then(function (d) {
+      data = d; skew = Date.parse(d.now) ? Date.now() - Date.parse(d.now) : 0; store.set('kfees_phone', phone);
+      if (kid) kid = d.children.filter(function (c) { return c.id === kid.id; })[0] || null;
+      if (kid || d.children.length === 1) askAmount(kid || d.children[0]); else askChild();
+    });
+  }
+  function reload(message) { return find().then(function () { if (message) app.prepend(el('div', { className: 'note', role: 'alert' }, message)); }, function (e) { e.closed ? closed(e.error) : askPhone(e.error); }); }
+  function closed(text) { show(el('section', { className: 'card' }, [el('h1', {}, 'Online payment is closed'), el('p', { className: 'soft' }, text), el('button', { className: 'link', type: 'button', onclick: function () { askPhone(); } }, 'Try again')])); }
+
+  function askPhone(message) {
+    kid = null;
+    var input = el('input', { id: 'phone', type: 'text', inputMode: 'numeric', autocomplete: 'tel-national', maxLength: 10, value: phone || store.get('kfees_phone') }), go = el('button', { className: 'go', type: 'submit' }, 'Continue');
+    input.setAttribute('inputmode', 'numeric'); input.oninput = function () { input.value = input.value.replace(/\D/g, ''); };
+    var form = el('form', { className: 'card', noValidate: true }, [el('h1', {}, 'Your mobile number'), el('p', { className: 'soft' }, 'The number you gave to the school.'), el('label', { htmlFor: 'phone' }, '10 digit mobile number'), input, el('p', { className: 'err', role: 'alert' }, message || ''), go]);
+    form.onsubmit = function (e) { e.preventDefault(); phone = input.value; busy(go, 'Please wait', function () { return find(); }); };
+    show(form); if (!input.value) input.focus();
+  }
+  function askChild() {
+    kid = null;
+    show(el('section', { className: 'card' }, [el('h1', {}, 'Choose your child')].concat(data.children.map(function (c) {
+      return el('button', { className: 'kid', type: 'button', onclick: function () { askAmount(c); } }, [el('span', {}, [el('b', {}, c.name), el('span', { className: 'soft' }, c.cls)]), el('strong', {}, c.fees.due > 0 ? rs(c.fees.due) + ' due' : 'Nothing due')]);
+    }), el('button', { className: 'link', type: 'button', onclick: function () { phone = ''; store.set('kfees_phone', ''); askPhone(); } }, 'Not your children? Change number'))));
+  }
+  function askAmount(c) {
+    kid = c; var f = c.fees, card = el('form', { className: 'card' }), choice = f.due > 0 ? 'DUE' : 'YEAR', go = el('button', { className: 'go', type: 'submit' });
+    var top = [el('h1', {}, c.name), el('p', { className: 'soft' }, c.cls)];
+    if (f.waiting > 0) top.push(waitNote(f.waiting, c.waitingSince, true));
+    if (c.open) return checking(c, c.open);
+    var blocked = Boolean(c.dispute);
+    if (blocked) top.push(waitNote(c.dispute.amount, c.dispute.since, false));
+    (c.payments || []).forEach(function (p) {
+      if (p.state === 'RECEIPT') top.push(el('div', { className: 'paid' }, [el('span', {}, [el('b', {}, rs(p.amount) + ' received'), el('span', { className: 'soft' }, day(p.at))]), el('button', { className: 'small', type: 'button', onclick: function (e) { receipt(c, p, e.target); } }, 'View receipt')]));
+      else if (p.state === 'FAILED' && !blocked) top.push(failedNote(c, p));
+      else if (p.state === 'NOT_FOUND') top.push(el('div', { className: 'note bad' }, [el('b', {}, rs(p.amount) + ' not received'), 'The school office checked with Easebuzz. This money was not received.']));
+    });
+    if (!blocked) {
+      var opt = function (kind, title, amount) { var r = el('input', { type: 'radio', name: 'kind', value: kind, checked: choice === kind }); r.onchange = function () { choice = kind; label(); }; return el('label', { className: 'opt' }, [r, el('span', {}, [el('b', {}, title)]), el('strong', {}, rs(amount))]); };
+      var label = function () { go.textContent = 'Pay ' + rs(choice === 'DUE' ? f.due : f.year); };
+      if (f.year <= 0) top.push(el('div', { className: 'note ok' }, [el('b', {}, 'All fees are paid'), 'Nothing is left for this year.']));
+      else {
+        if (f.waiting > 0) top.push(el('p', { className: 'soft' }, 'The amount below is without this payment.'));
+        if (f.due > 0) top.push(opt('DUE', 'Due till today', f.due)); else top.push(el('div', { className: 'note ok' }, [el('b', {}, 'Nothing is due today'), 'You can still pay the rest of the year.']));
+        if (f.year !== f.due) top.push(opt('YEAR', 'Full balance for the year', f.year));
+        label(); top.push(el('p', { className: 'err', role: 'alert' }), go);
+      }
+    }
+    card.onsubmit = function (e) { e.preventDefault(); busy(go, 'Please wait', function () { return call({ action: 'startPayment', session: data.session, studentId: c.id, kind: choice, amount: choice === 'DUE' ? f.due : f.year }).then(function (p) { return Promise.race([ask({ ref: p.ref, start: true }).catch(function () {}), new Promise(function (ok) { setTimeout(ok, 1500); })]).then(function () { openPay(c, p); }); }); }); };
+    card.append.apply(card, top.concat(other())); show(card);
+  }
+  function other() { return data.children.length > 1 ? [el('button', { className: 'link', type: 'button', onclick: function () { kid = null; reload(); } }, 'Choose another child')] : [el('button', { className: 'link', type: 'button', onclick: function () { store.set('kfees_phone', ''); phone = ''; askPhone(); } }, 'Change mobile number')]; }
+
+  // The locked form: the amount and name are signed by the school's server, so
+  // nobody can change them on the payment page.
+  function openPay(c, p) {
+    if (p.form) {
+      var f = el('form', { method: 'post', action: p.form.action, hidden: true }, Object.keys(p.form.fields).map(function (k) { return el('input', { type: 'hidden', name: k, value: p.form.fields[k] }); }));
+      f.querySelectorAll('input').forEach(function (i) { i.removeAttribute('inputmode'); }); document.body.append(f); f.submit(); return;
+    }
+    location.href = p.url;
+  }
+  function day(at) { var d = new Date(at); return isNaN(d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }); }
+  function ask(body) { return fetch(CHECK, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ action: 'checkLinkPayment' }, body)) }).then(function (r) { return r.json(); }); }
+  // Nobody is asked whether they paid. Easebuzz is asked, and its answer is shown.
+  function checking(c, o) {
+    show(el('section', { className: 'card' }, [el('h1', {}, 'Checking your payment'), el('p', { className: 'soft' }, rs(o.amount) + ' for ' + c.name), el('div', { className: 'spin' }), el('p', {}, 'Please wait. This takes a few seconds.'), el('p', { lang: 'te' }, 'దయచేసి వేచి ఉండండి. కొన్ని సెకన్లు పడుతుంది.')]));
+    var tries = 0, mine = checking.now = {}, again = function () { if (checking.now === mine) setTimeout(look, 7000); };
+    function look() {
+      if (checking.now !== mine) return; tries++;
+      ask({ ref: o.ref }).then(function (r) {
+        if (checking.now !== mine) return;
+        if (r.ok && r.state && r.state !== 'OPEN') return find();
+        if (tries < 4) return again();
+        unsure(c, o);
+      }).catch(function () { if (checking.now !== mine) return; tries < 3 ? again() : unsure(c, o); });
+    }
+    look();
+  }
+  function unsure(c, o) {
+    show(el('section', { className: 'card' }, [el('h1', {}, 'Not confirmed yet'), el('p', { className: 'soft' }, rs(o.amount) + ' for ' + c.name), el('p', {}, 'Your bank has not confirmed this payment. If money left your account, do not pay again.'), el('p', { lang: 'te' }, 'మీ బ్యాంకు ఈ చెల్లింపును ఇంకా నిర్ధారించలేదు. మీ ఖాతా నుండి డబ్బు వెళ్లి ఉంటే మళ్లీ చెల్లించవద్దు.'), el('button', { className: 'go', type: 'button', onclick: function () { checking(c, o); } }, 'Check again'), disputeBox(c, o)]));
+  }
+  function failedNote(c, p) {
+    return el('div', { className: 'note bad' }, [el('b', {}, rs(p.amount) + ' payment failed'), 'If money left your account, do not pay again. Raise a dispute and the school office will check.',
+      el('span', { className: 'te', lang: 'te' }, 'చెల్లింపు విఫలమైంది. మీ ఖాతా నుండి డబ్బు వెళ్లి ఉంటే మళ్లీ చెల్లించవద్దు. Raise dispute నొక్కండి.'), disputeBox(c, p)]);
+  }
+  function disputeBox(c, p) {
+    var box = el('div'), open = el('button', { className: 'small', type: 'button' }, 'Raise dispute');
+    open.onclick = function () {
+      var note = el('input', { type: 'text', id: 'utr', maxLength: 40, autocomplete: 'off' }), send = el('button', { className: 'small', type: 'button' }, 'Send to school office'), err = el('p', { className: 'err', role: 'alert' });
+      send.onclick = function () { send.disabled = true; send.textContent = 'Please wait'; call({ action: 'raiseDispute', session: data.session, ref: p.ref, note: note.value }).then(function () { return find(); }).catch(function (e) { if (e.again) return askPhone(e.error); if (e.refresh) return reload(e.error); send.disabled = false; send.textContent = 'Send to school office'; err.textContent = e.error || 'Please try again.'; }); };
+      box.replaceChildren(el('label', { htmlFor: 'utr' }, 'Bank or UPI reference number, if you have it'), note, err, send); note.focus();
+    };
+    box.append(open); return box;
+  }
+  function receipt(c, p, button) {
+    var old = button.textContent; button.disabled = true; button.textContent = 'Opening';
+    call({ action: 'viewReceipt', session: data.session, studentId: c.id, ref: p.ref }).then(function (t) {
+      var row = function (a, b) { return el('tr', {}, [el('th', { scope: 'row' }, a), el('td', {}, b)]); };
+      show(el('section', { className: 'card receipt' }, [el('h1', {}, 'Fee receipt'), el('p', { className: 'soft' }, 'Kakatiya Techno School'),
+        el('table', {}, el('tbody', {}, [row('Receipt number', t.receiptNo), row('Date', day(t.date.replace(' ', 'T') + ':00+05:30') + (t.date.slice(11, 16) ? ', ' + t.date.slice(11, 16) : '')), row('Student', t.name), row('Class', t.cls), row('Admission number', t.admission), row('Easebuzz ID', t.easebuzzId)])),
+        el('table', {}, el('tbody', {}, t.lines.map(function (l) { return el('tr', {}, [el('td', {}, l.fee + (l.due ? ', due ' + day(l.due + 'T12:00:00+05:30') : '')), el('td', {}, rs(l.amount))]); }).concat(el('tr', { className: 'sum' }, [el('td', {}, 'Total paid'), el('td', {}, rs(t.amount))])))),
+        el('button', { className: 'go noprint', type: 'button', onclick: function () { window.print(); } }, 'Print or save'), el('button', { className: 'link noprint', type: 'button', onclick: function () { reload(); } }, 'Back')]));
+    }).catch(function (e) { if (e.again) return askPhone(e.error); if (e.refresh) return reload(e.error); button.disabled = false; button.textContent = old; app.prepend(el('div', { className: 'note', role: 'alert' }, e.error || 'Please try again.')); });
+  }
+  // Coming back with the back button: look again.
+  window.addEventListener('pageshow', function (e) { if (e.persisted && phone) reload(); });
+  phone = store.get('kfees_phone');
+  if (phone) { show(el('section', { className: 'card' }, el('p', { className: 'soft' }, 'Getting your fees'))); find().catch(function (e) { e.closed ? closed(e.error) : askPhone(e.error); }); } else askPhone();
+})();
+</script>
+</body>
+</html>

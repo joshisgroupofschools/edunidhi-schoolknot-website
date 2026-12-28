@@ -75,7 +75,7 @@ assert.equal(splitCohort.filter(student=>student.due<=student.tolerance).length,
 assert.equal(splitCohort.filter(actionPredicateContext.actionNeeded).length,71,'action-list population is 71 in the screenshot-sized example');
 assert.equal(splitCohort.filter(actionPredicateContext.slipPopulation).length,228,'the slip population is every above-tolerance student outside the action list');
 assert.equal(splitCohort.filter(actionPredicateContext.slipPopulation).length+splitCohort.filter(actionPredicateContext.actionNeeded).length,splitCohort.filter(context.cardToCollectBackEligible).length,'action list and slip populations exactly partition the card-return population');
-assert.match(source, /if\(biometricCardWorkEligible\(student\)\)cardTotal\+\+;if\(permissionSlipPopulationEligible\(student\)\)slipTotal\+\+;if\(cardToCollectBackEligible\(student\)\)collectCardTotal\+\+/, 'slip and action denominators partition the card-return population');
+assert.match(source, /if\(biometricCardWorkEligible\(student\)\)cardTotal\+\+;if\(slipWorkEligible\(student\)\)slipTotal\+\+;if\(cardToCollectBackEligible\(student\)\)collectCardTotal\+\+/, 'slip and action denominators partition the card-return population');
 assert.match(source, /if\(cardToCollectBack\(student\)\)collectCardPending\+\+/, 'card collection numerator uses the exact clickable pending-card predicate');
 assert.match(source, /inchargeCardsCount:count\(cardTotal\)/, 'the card shows one number: everyone in the list');
 assert.match(source, /inchargeSlipsCount:count\(slipTotal\)/, 'the slip card shows one number');
@@ -93,7 +93,7 @@ const workContext = vm.createContext({smallDue:()=>false,
   currentAccessGroup: () => 'Test Group',
   studentMatchesAccessGroup: () => true,
   biometricCardWorkEligible: student => Number(student.due || 0) <= Number(student.tolerance || 0),
-  permissionSlipPopulationEligible: () => false,
+  permissionSlipPopulationEligible: () => false, slipWorkEligible: () => false, noSlipGroup: () => false,
   inchargeActionNeeded: student => Boolean(student.action),
   cardToCollectBackEligible: student => Number(student.due || 0) > Number(student.tolerance || 0),
   slipExpiredToCollect: () => false,

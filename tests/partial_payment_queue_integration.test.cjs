@@ -24,7 +24,7 @@ const context=vm.createContext({
   permissionIsActive:()=>false,
   paymentReceivedInWorkWindow:()=>false,
 });
-vm.runInContext(`${helpers.join('\n')};this.queue={paidPermissionWorkEligible,permissionSlipEligible,permissionSlipPopulationEligible,permissionToIssueToday,inchargeActionNeeded,cardToCollectBackEligible,biometricCardWorkEligible}`,context);
+vm.runInContext(`${source.match(/function noSlipGroup[^\n]+/)[0]}\n${helpers.join('\n')};this.queue={paidPermissionWorkEligible,permissionSlipEligible,permissionSlipPopulationEligible,permissionToIssueToday,inchargeActionNeeded,cardToCollectBackEligible,biometricCardWorkEligible}`,context);
 const has=(student,key)=>context.queue[key](student);
 const student={due:10000,tolerance:100,totalPaid:600,partialPaymentEventKey:'R-19|receipt-hash',permissionWorkIssuedPaymentKey:'OLD-SLIP'};
 assert.equal(has(student,'paidPermissionWorkEligible'),true,'positive partial payment qualifies regardless of its age');

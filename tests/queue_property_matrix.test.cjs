@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('app.js', 'utf8');
 const names = [
   'cardWasPreviouslyIssued','cardAlreadyIssued','biometricCardWorkEligible','biometricCardToIssue','permissionSlipEligible',
-  'permissionToIssueToday','permissionSlipKey','permissionSlipPopulationEligible','inchargeActionNeeded',
+  'noSlipGroup','slipWorkEligible','permissionToIssueToday','permissionSlipKey','permissionSlipPopulationEligible','inchargeActionNeeded',
   'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork','todayActionType',
 ];
 const definitions = names.map(name => {

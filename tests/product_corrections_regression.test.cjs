@@ -23,7 +23,7 @@ const paidSlip=source.match(/function paidPermissionWorkEligible\(student\)\{[^\
 const slipKey=source.match(/function permissionSlipKey\(student\)\{[^\n]+/)[0];
 const slipPending=source.match(/function permissionToIssueToday\(student\)\{[^\n]+/)[0];
 const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',cardToCollectBackEligible:s=>s.due>s.tolerance,permissionSlipPopulationEligible:s=>s.due>s.tolerance,effectivePermissionDate:()=>'2026-12-30',toIsoDate:v=>String(v||''),permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
-vm.runInContext(`${currentPaymentKey};${paidSlip};${slipKey};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
+vm.runInContext(`${source.match(/function noSlipGroup\([^\n]+/)[0]}; ${source.match(/function slipWorkEligible\([^\n]+/)[0]}; ${currentPaymentKey};${paidSlip};${slipKey};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
 const pendingPartial={due:900,tolerance:100,totalPaid:25,partialPaymentEventKey:'R-NEW|HASH',permissionWorkIssuedPaymentKey:'OLD-KEY'};
 assert.equal(partialContext.paidSlip(pendingPartial),true,'a genuine positive partial receipt qualifies even outside the old seven-day window');
 assert.equal(partialContext.pending(pendingPartial),true,'a partial payment resets an old issued slip key into the pending queue');
