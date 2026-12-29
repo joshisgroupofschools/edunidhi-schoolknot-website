@@ -8,7 +8,7 @@ const context=vm.createContext({Map,Set,Math,Number,String,Array,Object,data:{},
   safe:v=>String(v??''),displayGroup:v=>v,allStudents:()=>students,normalizedIndianMobile:v=>/^\d{10}$/.test(v||'')?v:'',studentComponents:s=>s.components||[],pastDueMonthAmounts:s=>s.owed||{},
   toIsoDate:v=>v instanceof Date?v.toISOString().slice(0,10):String(v||'').slice(0,10),parseDate:v=>v?new Date(`${v}T12:00:00Z`):null,indiaToday:()=>new Date('2026-12-29T12:00:00Z'),monthFromDate:v=>v?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][Number(v.slice(5,7))-1]:'',
   permissionEvents:s=>s.events||[],currentAcademicYearPayments:s=>s.pays||[],isExcludedLateFee:i=>/late/i.test(i.feeHead||'')});
-vm.runInContext(`let familyIndex=null;${['familyOf','usesTransport','lastYearDue','studentMarks','studentSearchMatches','permissionExtendedDays','feeRowName','ledgerFeeRows','sendBoldRule','boldInSendList'].map(fn).join('\n')}\nthis.studentSearchText=()=>'busy goldsmith';this.api={studentSearchMatches,familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,boldInSendList}`,context);
+vm.runInContext(`let familyIndex=null;${source.match(/const COMMON_NAMES=[^\n]+/)[0]}\n${['nameDistance','fatherWords','sameFather','familyOf','usesTransport','lastYearDue','studentMarks','studentSearchMatches','permissionExtendedDays','feeRowName','ledgerFeeRows','sendBoldRule','boldInSendList'].map(fn).join('\n')}\nthis.studentSearchText=()=>'busy goldsmith';this.api={sameFather,studentSearchMatches,familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,boldInSendList}`,context);
 const {api}=context,plain=v=>JSON.parse(JSON.stringify(v)),marks=s=>plain(api.studentMarks(s)).map(m=>m[0]).join(' ');
 
 const kid=(name,group,fatherMobile,motherMobile,more={})=>({name,group,fatherMobile,motherMobile,...more});
@@ -16,6 +16,11 @@ const a=kid('A','SSC 1-5','9000000001','9000000002'),b=kid('B','SSC 6-10','','90
 students=[a,b,c,d,e,k1,k2,...office];
 assert.deepEqual(plain(api.familyOf(b).map(s=>s.name)).sort(),['A','B','C'],'linked by the father or the mother');
 assert.equal(marks(a),'🧒🧒🧒');assert.equal(marks(d),'','two children are not marked');assert.equal(api.familyOf(d).length,2,'but both open in one window');
+// Relatives also share numbers; the father's name decides.
+{const same=(x,y,more={})=>api.sameFather({fatherName:x,fatherMobile:'1',...more},{fatherName:y,fatherMobile:'2',...more});
+  for(const [x,y] of [['M. TEST RAJU','MODEL TESTRAJU'],['T. SAMPLA TEKHAR','T.SAMPLATHEKAR'],['','B. ANY'],['null','B. ANY'],['T. DEMTAIAH','T. DEMTHAYYA'],['DEMOPRAKASH','SAMPLE DEMO PRAKASH']])assert.equal(same(x,y),true,`${x} = ${y}`);
+  for(const [x,y] of [['T. RAMESH','DEMO SAMPLE'],['MOHAMMED RAFI','MOHAMMED IQBAL'],['T.SRAVAN','T.SANTHOSH'],['SAMPLE DEMORSHI GOUD','MODEL TESTENDHAR'],['T. DEMO KIRAN','SAMPLE KIRAN']])assert.equal(same(x,y),false,`${x} is not ${y}`);
+  assert.equal(same('T. DEMOTH','T. DEMRU',{fatherMobile:'9000000001'}),true,'one father number and the same initial');assert.equal(same('DEMOLAL','TESTRAM',{fatherMobile:'9000000001'}),false);}
 assert.equal(marks(k1),'🚌');assert.equal(marks(k2),'⌛');assert.equal(marks(office[0]),'','a school number is not a parent');
 assert.equal(marks({...d,components:[{feeHead:'SCHOLARSHIP',amount:5}]}),'','no old fee inside another word');
 
@@ -39,3 +44,8 @@ assert.match(fn('openPermissionActions'),/if\(pickPermissionDate\(student\)\)ret
 assert.match(html,/id="sendBoldButton"/);assert.match(fn('applyAccessVisibility'),/'sendBoldButton'/,'only the management login sees it');
 assert.match(html,/<option value="ACTION_LIST" hidden disabled>Everyone in the Action list</);
 console.log('Ledger and lists passed.');
+// The class number, never the word Class, in a shared list.
+{const cut=source.match(/shortGrade=(student=>[^\n]*?'No class')/)[1],grade=vm.runInNewContext(cut,{safe:v=>String(v??'')});
+  for(const [name,out] of [['Class 8','8'],['LKG','LKG'],['UKG SHOURYA [SSC]','UKG'],['10 SAHAS [SSC]','10'],['EUROKIDS NURSERY','NURSERY'],['','No class']])assert.equal(grade({className:name}),out);}
+// Words only on the buttons, and the search says how many it found.
+assert.doesNotMatch(fn('actionButton'),/svg|innerHTML/);assert.match(html,/<output id="searchCount"/);assert.match(fn('renderRows'),/showSearchCount\(query\)/);

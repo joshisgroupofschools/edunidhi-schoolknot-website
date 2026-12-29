@@ -17,7 +17,7 @@ assert.match(source, /if\(inchargeView\)\{if\(error\)setInchargeFreshnessNotice\
 assert.match(source, /No payment receipt was found for this student\./,'receipt empty states use plain staff-facing wording');
 assert.match(source, /No valid parent mobile number is on file/,'message controls explain missing contact details in plain language');
 assert.match(source, /Newer records could not be opened\./,'in-charge ledger errors avoid backend response details');
-assert.match(source, /allDue=outstandingTotal\(student\)[\s\S]*?\['Full year balance',money\(allDue\)/, 'the full year balance is the verified remaining balance');
+assert.match(source, /allDue=outstandingTotal\(student\)[\s\S]*?\['Total due',money\(allDue\)/, 'the full year balance is the verified remaining balance');
 assert.match(source, /\['Due till today',money\(pastDueTotal\(student\)\)/, 'the ledger shows the amount due till today');
 assert.match(source, /function yearlyReceiptAmount\(entry\)\{[\s\S]*?if\(!reconciled\)return \{amount:0,exact:false\}/, 'unallocated receipts do not count as verified regular-fee payments');
 const yearlyReceiptSource = source.match(/function yearlyReceiptAmount\(entry\)\{[^\n]+\}/)?.[0];

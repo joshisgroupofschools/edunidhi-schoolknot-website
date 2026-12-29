@@ -7,10 +7,10 @@ const fn = name => { const start = source.indexOf(`function ${name}(`), end = so
 const titles = source.match(/const WORK_TITLES=[^\n]+/)[0];
 let group = 'SSC KG', inCharge = false;
 const context = vm.createContext({String, isInChargeLogin: () => inCharge, currentAccessGroup: () => group, document: {getElementById: () => ({value: group})}, cardAlreadyIssued: () => true});
-vm.runInContext([fn('noCardWorkflowGroup'), fn('noCardView'), titles, fn('workTitle'), fn('workItemDone')].join('\n').replace(`${titles}\n${titles}`, titles).replace(/const WORK_TITLES=/g, 'var WORK_TITLES='), context);
+vm.runInContext([fn('noSlipGroup'), 'function noSlipView(){return noSlipGroup(currentAccessGroup());}', fn('noCardWorkflowGroup'), fn('noCardView'), titles, fn('workTitle'), fn('workItemDone')].join('\n').replace(`${titles}\n${titles}`, titles).replace(/const WORK_TITLES=/g, 'var WORK_TITLES='), context);
 for (inCharge of [false, true]) {
   for (group of ['SSC KG', 'EUROKIDS', 'Sri Gayatri School']) {
-    assert.equal(context.workTitle('BIOMETRIC_TO_ISSUE'), 'NO DUE'); assert.equal(context.workTitle('PERMISSION_TO_ISSUE_PAID'), 'SLIPS TO ISSUE'); assert.equal(context.workTitle('TODAY_ACTION_LIST'), 'NO PERMISSION');
+    assert.equal(context.workTitle('BIOMETRIC_TO_ISSUE'), 'NO DUE'); assert.equal(context.workTitle('PERMISSION_TO_ISSUE_PAID'), group === 'SSC KG' ? 'SLIPS TO ISSUE' : 'PERMISSION GIVEN'); assert.equal(context.workTitle('TODAY_ACTION_LIST'), 'NO PERMISSION');
     assert.equal(context.workItemDone({}, 'BIOMETRIC_TO_ISSUE'), false, 'there is no card to mark');
   }
   for (group of ['All', 'SSC 1-5', 'Kakatiya School']) {
