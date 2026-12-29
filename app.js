@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-short-messages';
+const APP_BUILD='2026-12-30-share-left';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1300,14 +1300,11 @@ function renderSummary(){
 }
 function showQueueReconciliationIssue(message){if(isInChargeLogin())setInchargeFreshnessNotice(message,{state:'failed',retry:true});else status('Queue needs a refresh',message,true);}
 function selectTodayWork(category){openedList='';const current=document.getElementById('permissionFilter').value,next=category===current?'ALL':category,issue=workQueueReconciliationIssue(next);if(issue){showQueueReconciliationIssue(issue);return;}reportList=null;resetInchargeMonth();document.getElementById('permissionFilter').value=next;document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';document.getElementById('search').value='';document.getElementById('activeFilterSummary').textContent=next==='ALL'?`${currentAccessGroup()} · All students`:document.querySelector(`[data-work-card="${next}"] strong`)?.textContent||'Today’s work';if(next==='ALL'){sortState={key:'dueTillDate',descending:true};renderRows({refreshCounts:false});}else{filteredStudents=inchargeWorkStudents(next);renderRows({refreshCounts:false,reuseFiltered:true,sortFiltered:true});}document.querySelectorAll('[data-work-card]').forEach(card=>card.classList.toggle('active',card.dataset.workCard===next));}
-// Ask which list to share when some students are already done.
+// Only students still left are shared: a list with the finished ones too is too long for WhatsApp.
 function shareTodayWork(category){
   if(!sessionStorage.getItem('edunidhi_session'))return;const issue=workQueueReconciliationIssue(category);if(issue){showQueueReconciliationIssue(issue);return;}
-  const students=inchargeWorkStudents(category),left=students.filter(student=>!workItemDone(student,category));
-  if(category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView())){sendWorkList(category,students);return;}
-  const modal=document.getElementById('shareListModal'),number=value=>value.toLocaleString('en-IN');document.getElementById('shareListTitle').textContent=`Share: ${workTitle(category)}`;
-  for(const [id,label,rows] of [['shareLeftButton','Only those left',left],['shareFullButton','Full list',students]]){const button=document.getElementById(id);button.querySelector('strong').textContent=label;button.querySelector('span').textContent=`${number(rows.length)} students`;button.disabled=!rows.length;button.onclick=()=>{modal.hidden=true;sendWorkList(category,rows,left.length);};}
-  modal.hidden=false;
+  const students=inchargeWorkStudents(category),whole=category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView());
+  sendWorkList(category,whole?students:students.filter(student=>!workItemDone(student,category)));
 }
 // Management chooses a month and a percentage. In SEND, a student is bold when
 // more than that part of the month's fee is still unpaid.
@@ -1328,19 +1325,19 @@ function saveSendBold(event){
   event.preventDefault();const button=document.getElementById('saveSendBoldButton'),month=document.getElementById('sendBoldMonth').value,percent=document.getElementById('sendBoldPercent').value;if(button.disabled)return;button.disabled=true;setSendBoldNote('');
   callApi('saveSendBold',{month,percent}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save.');data.sendBold=result.data;cacheCurrentData();setSendBoldNote('\u2713 Saved');previewSendBold();}).catch(error=>setSendBoldNote(`Not saved. ${publicActionError(error)}`,true)).finally(()=>{button.disabled=false;});
 }
-function workListText(category,students,leftCount=students.length){
-  const title=workTitle(category),lines=[`*${title}*`],full=leftCount<students.length,grouped=(items,keyFn)=>{const map=new Map();items.forEach(student=>{const key=keyFn(student)||'Class not listed';if(!map.has(key))map.set(key,[]);map.get(key).push(student);});return map;},shortDate=value=>{const date=parseDate(value);return date?`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}`:'--/--';},shortGrade=student=>safe(student.className).trim().replace(/^(?:class|eurokids)[\s-]+(?=\S)/i,'').match(/^([A-Z0-9-]+)/i)?.[1]||'No class',named=student=>`${safe(student.name)}${full&&workItemDone(student,category)?' ✅':''}`;
-  if(category!=='TODAY_ACTION_LIST'||noCardView())lines.push(full?`${students.length} students · ${leftCount} left (✅ = done)`:`${students.length} ${students.length===1?'student':'students'}${noCardView()?'':' left'}`);
+function workListText(category,students){
+  const title=workTitle(category),lines=[`*${title}*`],grouped=(items,keyFn)=>{const map=new Map();items.forEach(student=>{const key=keyFn(student)||'Class not listed';if(!map.has(key))map.set(key,[]);map.get(key).push(student);});return map;},shortDate=value=>{const date=parseDate(value);return date?`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}`:'--/--';},shortGrade=student=>safe(student.className).trim().replace(/^(?:class|eurokids)[\s-]+(?=\S)/i,'').match(/^([A-Z0-9-]+)/i)?.[1]||'No class';
+  if(category!=='TODAY_ACTION_LIST'||noCardView())lines.push(`${students.length} ${students.length===1?'student':'students'}${noCardView()?'':' left'}`);
   if(category==='TODAY_ACTION_LIST')students=[...students].sort((a,b)=>pastDueTotal(b)-pastDueTotal(a)||safe(a.name).localeCompare(safe(b.name),'en'));
   if(category==='TODAY_ACTION_LIST'&&!noCardView()){for(const [state,label] of [['SEND','SEND'],['STOP','STOP'],['ONE_DAY','ONE DAY PERMISSION']]){let group=students.filter(student=>(actionDecision(student)||'STOP')===state);if(!group.length)continue;if(state==='SEND')group=[...group.filter(student=>boldInSendList(student)),...group.filter(student=>!boldInSendList(student))];lines.push('',`*${label}:*`);group.filter(student=>safe(student.name).trim()).forEach(student=>{const month=MONTH_ORDER.find(item=>Number(pastDueMonthAmounts(student)[item]||0)>0),line=`${safe(student.name).trim()} [${shortGrade(student)}]${month?` [${month.slice(0,3)}]`:''}`;lines.push(state==='SEND'&&boldInSendList(student)?`*${line}*`:line);});}}
-  else if(category==='PERMISSION_TO_ISSUE_PAID'){for(const expiry of [...new Set(students.map(student=>effectivePermissionDate(student)))].sort()){lines.push('',`*TILL ${shortDate(expiry)}:*`);for(const [className,list] of grouped(students.filter(student=>effectivePermissionDate(student)===expiry),student=>student.className))lines.push(`*${className}:* ${list.map(named).join(', ')}`);}}
-  else for(const [className,list] of grouped(students,student=>student.className))lines.push('',`*${className}:*`,list.map(student=>`${named(student)}${category==='COLLECT_BACK_SLIP'?` (${shortDate(effectivePermissionDate(student))})`:''}`).join(', '));
+  else if(category==='PERMISSION_TO_ISSUE_PAID'){for(const expiry of [...new Set(students.map(student=>effectivePermissionDate(student)))].sort()){lines.push('',`*TILL ${shortDate(expiry)}:*`);for(const [className,list] of grouped(students.filter(student=>effectivePermissionDate(student)===expiry),student=>student.className))lines.push(`*${className}:* ${list.map(student=>safe(student.name)).join(', ')}`);}}
+  else for(const [className,list] of grouped(students,student=>student.className))lines.push('',`*${className}:*`,list.map(student=>`${safe(student.name)}${category==='COLLECT_BACK_SLIP'?` (${shortDate(effectivePermissionDate(student))})`:''}`).join(', '));
   return lines.join('\n');
 }
 // WhatsApp cannot open a very long list from a link, so that one is shared by
 // the phone itself or copied for pasting.
-function sendWorkList(category,students,leftCount=students.length){
-  const message=workListText(category,students,leftCount),encoded=encodeURIComponent(message);
+function sendWorkList(category,students){
+  const message=workListText(category,students),encoded=encodeURIComponent(message);
   if(encoded.length<=6000){window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener');return;}
   if(navigator.share&&window.matchMedia('(pointer:coarse)').matches){navigator.share({text:message}).catch(()=>{});return;}
   const copied=navigator.clipboard?.writeText(message);if(!copied){window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener');return;}

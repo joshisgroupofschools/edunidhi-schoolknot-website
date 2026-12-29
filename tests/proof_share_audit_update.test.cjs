@@ -16,13 +16,15 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   assert.match(source,/\['Given on','Valid till','Type','What happened'\]/,'the record shows only what staff read');
   assert.match(html,/@media print\{[\s\S]*?body\.print-ledger>\*:not\(#ledgerModal\)\{display:none!important\}/,'only the student record is printed');
 }
-{ // Sharing: those left, or everyone with the finished ones ticked.
+{ // Sharing sends only the students left; the finished ones made the list too long for WhatsApp.
   const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||'',noCardWorkflowGroup:()=>false});
   vm.runInContext(`function noCardView(){return false;}\n${source.match(/const WORK_TITLES=[^\n]+/)[0]}\n${source.match(/function workTitle[^\n]+/)[0]}\n${fn('workListText')}`,context);
   const list=[{name:'A',className:'1 X',done:true},{name:'B',className:'1 X'}];
-  assert.equal(context.workListText('COLLECT_BACK_CARD',list,1),'*CARDS TO COLLECT BACK*\n2 students · 1 left (✅ = done)\n\n*1 X:*\nA ✅, B');
-  assert.equal(context.workListText('BIOMETRIC_TO_ISSUE',[list[1]],1),'*CARDS TO ISSUE*\n1 students left\n\n*1 X:*\nB'.replace('1 students','1 student'));
-  assert.match(html,/id="shareLeftButton"[\s\S]*?Only those left[\s\S]*?id="shareFullButton"[\s\S]*?Full list/);
+  assert.equal(context.workListText('COLLECT_BACK_CARD',list),'*CARDS TO COLLECT BACK*\n2 students left\n\n*1 X:*\nA, B');
+  assert.equal(context.workListText('BIOMETRIC_TO_ISSUE',[list[1]]),'*CARDS TO ISSUE*\n1 students left\n\n*1 X:*\nB'.replace('1 students','1 student'));
+  let sent;Object.assign(context,{sessionStorage:{getItem:()=>'x'},workQueueReconciliationIssue:()=>'',inchargeWorkStudents:()=>list,noSlipView:()=>false,sendWorkList:(category,students)=>{sent=students.map(student=>student.name).join();}});vm.runInContext(fn('shareTodayWork'),context);
+  for(const [category,names] of [['PERMISSION_TO_ISSUE_PAID','B'],['BIOMETRIC_TO_ISSUE','B'],['COLLECT_BACK_CARD','B'],['TODAY_ACTION_LIST','A,B']]){context.shareTodayWork(category);assert.equal(sent,names,category);}
+  assert.doesNotMatch(html,/shareListModal|Full list/);
 }
 { // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
   const context=vm.createContext({Number,String,sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
