@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-rows-stay';
+const APP_BUILD='2026-12-30-quick-open';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -265,7 +265,7 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      dashboard.workflowWritable=result.workflowWritable===true;dashboard.ktsFeesTill=result.ktsFeesTill||null;const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
+      dashboard.workflowWritable=result.workflowWritable===true;if(Date.parse(result.lastPaymentCheck||'')>(Date.parse(dashboard.lastPaymentCheck||'')||0))dashboard.lastPaymentCheck=result.lastPaymentCheck;dashboard.ktsFeesTill=result.ktsFeesTill||null;const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(String(error?.message||'').includes('does not match this passcode')||String(error?.message||'').toLowerCase().includes('session expired'))throw error;return await loadPlainDashboard();}
   }
