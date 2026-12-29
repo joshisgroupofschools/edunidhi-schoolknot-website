@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-share-left';
+const APP_BUILD='2026-12-30-share-parts';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1334,14 +1334,26 @@ function workListText(category,students){
   else for(const [className,list] of grouped(students,student=>student.className))lines.push('',`*${className}:*`,list.map(student=>`${safe(student.name)}${category==='COLLECT_BACK_SLIP'?` (${shortDate(effectivePermissionDate(student))})`:''}`).join(', '));
   return lines.join('\n');
 }
-// WhatsApp cannot open a very long list from a link, so that one is shared by
-// the phone itself or copied for pasting.
+// WhatsApp refuses a very long message, so a long list is divided into parts.
+// A part ends between two classes and the next one repeats the heading.
+const WHATSAPP_PART_SIZE=6000;
+function workListParts(text,limit=WHATSAPP_PART_SIZE){
+  const size=lines=>encodeURIComponent(lines.join('\n')).length,isHeading=line=>/^\*.*:\*$/.test(line),[title,...lines]=text.split('\n');
+  if(size([title,...lines])<=limit)return [text];
+  const parts=[];let part=[],heading='';
+  for(const line of lines){
+    if(part.length&&size([title,...part,line])>limit-60){while(part.length&&(!part[part.length-1]||isHeading(part[part.length-1])))part.pop();if(part.length)parts.push(part);part=heading&&!isHeading(line)?['',heading]:[];}
+    if(isHeading(line))heading=line;part.push(line);
+  }
+  if(part.some(line=>line&&!isHeading(line)))parts.push(part);
+  return parts.map((items,index)=>[title.replace(/\*$/,` (${index+1} of ${parts.length})*`),...items].join('\n'));
+}
 function sendWorkList(category,students){
-  const message=workListText(category,students),encoded=encodeURIComponent(message);
-  if(encoded.length<=6000){window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener');return;}
-  if(navigator.share&&window.matchMedia('(pointer:coarse)').matches){navigator.share({text:message}).catch(()=>{});return;}
-  const copied=navigator.clipboard?.writeText(message);if(!copied){window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener');return;}
-  const modal=document.getElementById('shareCopiedModal');copied.then(()=>{modal.hidden=false;}).catch(()=>window.open(`https://wa.me/?text=${encoded}`,'_blank','noopener'));
+  const parts=workListParts(workListText(category,students)),open=text=>window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
+  if(parts.length===1){open(parts[0]);return;}
+  document.getElementById('sharePartsTitle').textContent=`Share: ${workTitle(category)}`;document.getElementById('sharePartsNote').textContent=`Long list, so it is in ${parts.length} messages. Send them one by one.`;
+  document.getElementById('shareParts').replaceChildren(...parts.map((text,index)=>{const button=document.createElement('button'),label=document.createElement('strong'),note=document.createElement('span');button.type='button';label.textContent=`Message ${index+1}`;note.textContent='Open WhatsApp';button.append(label,note);button.onclick=()=>{open(text);button.classList.add('is-opened');note.textContent='Opened';};return button;}));
+  document.getElementById('sharePartsModal').hidden=false;
 }
 function showMyGroupData(){if(!isInChargeLogin())return;reportList=null;resetInchargeMonth();document.getElementById('permissionFilter').value='ALL';document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';filtersApplied=true;rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};document.getElementById('activeFilterSummary').textContent=`${currentAccessGroup()} · My group data`;document.querySelectorAll('[data-work-card]').forEach(button=>button.classList.remove('active'));renderRows({refreshCounts:false});}
 // Opens the student list behind a line of the report. The list stays until the

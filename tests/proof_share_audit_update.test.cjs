@@ -25,6 +25,14 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   let sent;Object.assign(context,{sessionStorage:{getItem:()=>'x'},workQueueReconciliationIssue:()=>'',inchargeWorkStudents:()=>list,noSlipView:()=>false,sendWorkList:(category,students)=>{sent=students.map(student=>student.name).join();}});vm.runInContext(fn('shareTodayWork'),context);
   for(const [category,names] of [['PERMISSION_TO_ISSUE_PAID','B'],['BIOMETRIC_TO_ISSUE','B'],['COLLECT_BACK_CARD','B'],['TODAY_ACTION_LIST','A,B']]){context.shareTodayWork(category);assert.equal(sent,names,category);}
   assert.doesNotMatch(html,/shareListModal|Full list/);
+  // A long list is divided: every name once, each part small enough, headings repeated.
+  vm.runInContext(fn("workListParts"),context);const short='*T*\n1 student left\n\n*1 X:*\nB';assert.deepEqual(plain(context.workListParts(short)),[short]);
+  for(const category of ['PERMISSION_TO_ISSUE_PAID','COLLECT_BACK_CARD','TODAY_ACTION_LIST']){
+    Object.assign(context,{MONTH_ORDER:[],pastDueMonthAmounts:()=>({}),pastDueTotal:()=>0,boldInSendList:()=>false});
+    const many=Array.from({length:840},(_,i)=>({name:`N${1000+i} LONG STUDENT NAME`,className:`${i%60} X`,choice:i%2?'SEND':'STOP'})),parts=plain(context.workListParts(context.workListText(category,many)));
+    assert.ok(parts.length>2,category);const names=parts.join('\n').match(/N1\d{3}/g);assert.equal(names.length,840);assert.equal(new Set(names).size,840,'no name lost or repeated');
+    parts.forEach((part,i)=>{assert.ok(encodeURIComponent(part).length<=6000,'fits');assert.ok(part.split('\n')[0].endsWith(` (${i+1} of ${parts.length})*`));assert.doesNotMatch(part,/:\*\s*$/,'no heading left alone at the end');if(i)assert.match(part.split('\n')[2],/^\*.*:\*/,'a part starts under a heading');});
+  }
 }
 { // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
   const context=vm.createContext({Number,String,sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
