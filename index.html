@@ -911,7 +911,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </div>
   </section>
   <div id="inchargeSimpleNotice" aria-live="polite"></div>
-  <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Name, roll no, phone, bus, old, third" title="Type bus for transport children, old for last year's dues, third for three or more children" oninput="filterChanged()" aria-label="Search students"></div><div id="inchargeSelectedBalance"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
+  <section id="toolbar" class="toolbar"><div id="activeFilterSummary">Choose filters to view student records.</div><div class="search"><input id="search" type="search" placeholder="Name, roll no, phone, bus, old, third" title="Type bus for transport children, old for last year's dues, third for three or more children" oninput="filterChanged()" aria-label="Search students"><output id="searchCount" for="search"></output></div><div id="inchargeSelectedBalance"></div><button type="button" onclick="openFilters()">FILTERS</button></section>
   <div id="filterState" hidden><select id="feeStatus"><option value="ALL">All Statuses</option></select><select id="groupFilter"><option value="All">All Groups</option></select><select id="dueFilter"><option value="ALL">All Dues</option></select><select id="monthFilter"><option value="All">All Months</option></select><select id="paidFilter"><option value="ALL">All Paid Activity</option></select><select id="permissionFilter"><option value="ALL">All Students</option></select></div>
   <section class="month-banner" id="monthBanner">
     <div class="month-copy"><span class="month-badge" id="monthBadge">MONTHLY DUES</span><strong id="summaryText">Waiting for SchoolKnot data</strong></div>
@@ -1069,7 +1069,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     /* Schools without cards: three lists and the messages. */
     html body #standardWorkGrid>.incharge-work-card[hidden]{display:none!important}
     html body #standardWorkGrid.no-card-group>[data-work-card="TODAY_ACTION_LIST"]{--edge:#c8323f!important}
-    @media(min-width:1000px){html body #standardWorkGrid.no-slip-group.no-card-group:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr)) minmax(322px,1.4fr)!important}}@media(max-width:760px){html body #standardWorkGrid.no-slip-group.no-card-group>[data-work-card="BIOMETRIC_TO_ISSUE"]{grid-column:auto!important}}
     @media(min-width:1000px){html body #standardWorkGrid.no-card-group:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(322px,1.4fr)!important}}
     @media(min-width:761px) and (max-width:999px){html body #standardWorkGrid.no-card-group:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
     @media(max-width:760px){html body #standardWorkGrid.no-card-group>[data-work-card="BIOMETRIC_TO_ISSUE"]{grid-column:1/-1!important}}
@@ -1273,23 +1272,25 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
       html body #studentRows>tr>td[data-key="actions"] .actions button,html body #studentRows>tr>td[data-key="actions"] .actions button.wa-btn{height:42px!important;min-height:42px!important}
       html body #studentRows .work-reason{margin:0;font-size:12.5px;line-height:1.2}
     }
-    /* Work buttons: one slim line, icon beside the words. */
+    /* Row buttons: words only, one slim line. */
     html body #studentRows>tr>td[data-key="actions"] .actions.work-actions{align-items:center;gap:6px!important}
-    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn){flex:0 1 auto!important;flex-direction:row!important;gap:6px!important;height:32px!important;min-height:32px!important;padding:0 10px!important;border-radius:8px!important}
+    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn){flex:0 1 auto!important;flex-direction:row!important;gap:0!important;width:auto!important;height:32px!important;min-height:32px!important;padding:0 12px!important;border-radius:8px!important}
     html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn) span{font-size:12.5px!important;font-weight:700!important;line-height:1.1!important;letter-spacing:0!important;white-space:nowrap!important}
-    html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn) svg{width:16px!important;height:16px!important}
-    @media(min-width:761px){html body #studentRows>tr>td[data-key="actions"] .actions.work-actions.message-actions{flex-wrap:nowrap}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions.message-actions .sms-btn{margin-right:8px!important}}
-    @media(min-width:1100px){html body table:has(>#studentRows .work-actions) th[data-key="actions"]{width:470px!important}}
-    @media(min-width:1100px){html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(5)){flex-wrap:nowrap;gap:5px!important}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(5)) button.work-btn{padding:0 8px!important}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(5)) button.work-btn:not(.issued-btn) svg{display:none!important}}
+    @media(min-width:761px){html body #studentRows>tr>td[data-key="actions"] .actions.work-actions.message-actions{flex-wrap:nowrap}html body #studentRows>tr>td[data-key="actions"] .actions:not(.work-actions)>button{height:32px!important;min-height:32px!important}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(5)) button.work-btn{padding:0 8px!important}}
+    @media(min-width:1100px){html body table:has(>#studentRows .work-actions:not(.school-actions)) th[data-key="actions"]{width:440px!important}}
     @media(max-width:760px){
       html body #studentRows>tr>td[data-key="actions"] .actions.work-actions{gap:5px!important}
-      html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn){flex:1 1 auto!important;height:40px!important;min-height:40px!important;padding:0 6px!important;gap:5px!important}
-      html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn) span{font-size:12px!important}
-      html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:not(.message-actions) button.ledger-btn svg,html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.one-day-btn:not(.is-issued) svg{display:none!important}
+      html body #studentRows>tr>td[data-key="actions"] .actions.work-actions button.work-btn:not(.contact-btn){flex:1 1 auto!important;height:40px!important;min-height:40px!important;padding:0 6px!important}
       html body #studentRows>tr>td[data-key="actions"] .actions.work-actions.message-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
       html body #studentRows>tr>td[data-key="actions"] .actions.work-actions.message-actions button.work-btn{grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:none!important}
     }
+    .search{position:relative}#searchCount{position:absolute;right:14px;top:50%;transform:translateY(-50%);padding:2px 9px;border-radius:9px;background:#e4f4ed;color:#066b4c;font-size:12.5px;font-weight:800;pointer-events:none}#searchCount:empty{display:none}.search:has(#searchCount:not(:empty)) input{padding-right:130px!important}
+    /* Payment analytics: three calm cards. */
+    .an-over>.an-wide{grid-column:1/-1}.an-over>.an-wide .an-ten-key{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .an-facts{display:grid;margin-top:6px}html body .an-facts>*{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;height:auto;min-height:46px;padding:7px 2px;border:0;border-top:1px solid #e6edf4;border-radius:0;background:none;box-shadow:none;text-align:left;color:#14243c}html body .an-facts>:first-child{border-top:0}.an-facts span{font-size:12.5px;font-weight:700;color:#607894}.an-facts strong{font-size:15px;font-weight:800}.an-facts small{font-size:12.5px;color:#607894;text-align:right}.an-facts small.is-link{font-weight:800;color:#0b5cab}
+    .an-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:7px;margin-top:10px}html body .an-classes>button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;height:auto;min-height:38px;padding:6px 11px;border:1px solid #dde6ef;border-left:4px solid #009b68;border-radius:8px;background:#fff;box-shadow:none;color:#14243c;font-size:13px;font-weight:700;text-align:left}html body .an-classes>button.is-amber{border-left-color:#eda100}html body .an-classes>button.is-red{border-left-color:#c8323f}
+    @media(max-width:760px){.an-over>.an-wide .an-ten-key{grid-template-columns:minmax(0,1fr)}html body .an-facts>*{grid-template-columns:minmax(0,1fr) auto;gap:1px 8px}.an-facts span{grid-column:1/-1}.an-classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
-  <script src="app.js?v=2026-12-30-slim"></script>
+  <script src="app.js?v=2026-12-30-seven"></script>
 </body>
 </html>
