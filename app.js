@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-seven';
+const APP_BUILD='2026-12-30-both-schools';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -624,7 +624,7 @@ const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
 // Students is this page's own list. Kakatiya opens for the management login only;
 // its staff keep using their own software.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
   'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',management:true,pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
     // Used only a few times a month, so it waits under More.
     less:[['CASH_CLOSING','Accounts closing']]}
@@ -1742,8 +1742,11 @@ function normalizedIndianMobile(value){
   if(digits.length===12&&digits.startsWith('91')&&/^[6-9]/.test(digits.slice(2)))return digits;
   return '';
 }
-// Words only: the owner does not want signs on the buttons.
-function actionButton(className,label,title){const button=document.createElement('button');button.type='button';button.className=className;button.setAttribute('aria-label',title);button.title=title;const text=document.createElement('span');text.textContent=label;button.append(text);return button;}
+// Every row button has a small sign beside its word. The sign follows the button's kind.
+const WORK_ICONS={box:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>',stop:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',tick:'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>',ledger:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',whatsapp:'<svg viewBox="0 0 24 24"><path d="M20.1 11.6a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4A8.1 8.1 0 1 1 20.1 11.6Z"/><path d="M9 8.5c.3 3.500 3 6.200 6.500 6.500l.5-1.500-2-1-1 1a6 6 0 0 1-2.500-2.500l1-1-1-2z"/></svg>',sms:'<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>',diary:'<svg viewBox="0 0 24 24"><path d="M18 9V5a2 2 0 0 0-2-2H6v18h5M6 3v18M3.500 8H6M3.500 12H6M3.500 16H6M10 7.500h4"/><path d="m13.500 20.500.7-3.100 5.200-5.200a1.500 1.500 0 0 1 2.200 2.200l-5.200 5.200z"/></svg>'};
+Object.assign(WORK_ICONS,{call:'<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92Z"/></svg>',rupee:'<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>',settings:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'});
+function buttonIcon(className,label){if(label==='Give date')return WORK_ICONS.clock;const has=name=>className.split(' ').includes(name),kind=[['collect-btn','rupee'],['ledger-btn','ledger'],['settings-btn','settings'],['wa-btn','whatsapp'],['sms-btn','sms'],['call-btn','call'],['stop-btn','stop'],['send-btn','send']].find(([name])=>has(name));if(kind)return WORK_ICONS[kind[1]];if(has('is-issued'))return WORK_ICONS.tick;return has('diary-btn')?WORK_ICONS.diary:has('one-day-btn')?WORK_ICONS.clock:WORK_ICONS.box;}
+function actionButton(className,label,title){const button=document.createElement('button');button.type='button';button.className=className;button.setAttribute('aria-label',title);button.title=title;button.innerHTML=buttonIcon(className,label);const text=document.createElement('span');text.textContent=label;button.append(text);return button;}
 function selectedStudentWorkType(student){const selected=document.getElementById('permissionFilter').value;if(selected==='BIOMETRIC_TO_ISSUE')return noCardView()?'':'CARD';if(selected==='PERMISSION_TO_ISSUE_PAID')return 'PERMISSION';if(selected==='PARENT_MESSAGES_TODAY')return parentMessageTask(student)?.workType||'';if(selected==='PERMISSION_GIVEN_TODAY')return 'GIVEN_MESSAGE';if(selected==='EXPIRING_TOMORROW')return 'MESSAGE';if(selected==='COLLECT_BACK_SLIP')return 'SLIP_COLLECTED';return '';}
 // Someone who paid a part and has no date running gets no message until staff
 // save the new date, because the message has to say that date.
@@ -1990,6 +1993,21 @@ function analyticsRows(report,months){
     return {cohort,label:cohort.label,name:cohort.label==='Overall'?'All groups':cohort.label,students:mine,total,clear:mine.length?mine.filter(feeClearanceEligible).length*100/mine.length:Number(cohort.feesClear?.percentage??NaN),week:total&&weeks.length?weeks[0]*100/total:NaN,before:total&&weeks.length>1?weeks[1]*100/total:NaN,old:months.length>1?100-byMonth[months.length-2]:0,byMonth};
   }).filter(row=>row.total>0);
 }
+function analyticsMeter(value){const meter=analyticsNode('div','an-meter'),track=analyticsNode('div','an-track'),fill=analyticsNode('i');fill.style.width=`${Number.isFinite(value)?value:0}%`;track.append(fill);meter.append(track,analyticsNode('b','',analyticsPercent(value)));return meter;}
+function analyticsTable(labels,rows,className=''){
+  const wrap=analyticsNode('div','an-table'),table=analyticsNode('table',className),head=analyticsNode('thead'),headRow=analyticsNode('tr'),body=analyticsNode('tbody');labels.forEach(label=>{const cell=analyticsNode('th','',label);cell.scope='col';headRow.append(cell);});head.append(headRow);
+  rows.forEach(({name,cells,on,total,open})=>{const row=analyticsNode('tr',`${on?'is-on':''}${total?' is-total':''}`.trim()),first=analyticsNode('th','',open?undefined:name);first.scope='row';if(open){const button=analyticsNode('button','',name);button.type='button';button.onclick=()=>openAnalyticsList(...open);first.append(button);}if(/\d-\d/.test(name)&&name.length<14)first.style.whiteSpace='nowrap';row.append(first);cells.forEach(value=>{if(value instanceof Node&&value.tagName==='TD'){row.append(value);return;}const cell=analyticsNode('td');cell.append(value);row.append(cell);});body.append(row);});
+  table.append(head,body);wrap.append(table);return wrap;
+}
+function analyticsHeat(value){const cell=analyticsNode('td','an-heat',analyticsPercent(value));cell.style.background=Number.isFinite(value)?`rgba(0,155,104,${(0.05+Math.min(100,Math.max(0,value))*0.0055).toFixed(3)})`:'';return cell;}
+// Two bars for each line: this group in green, everyone else in grey.
+function analyticsPairs(items,mine,others){
+  const share=(source,item)=>{const total=source.reduce((sum,entry)=>sum+entry,0);return total?source[item]*100/total:NaN;},values=items.map((label,index)=>({label,mine:share(mine,index),others:others?share(others,index):NaN})),most=Math.max(1,...values.flatMap(item=>[item.mine||0,item.others||0])),list=analyticsNode('div','an-pairs');
+  if(!mine.some(Boolean))return analyticsNode('p','an-empty','Nothing to show here yet.');
+  values.forEach(item=>{const row=analyticsNode('div','an-pair');row.append(analyticsNode('span','',item.label));for(const [value,className] of [[item.mine,'is-mine'],...(others?[[item.others,'is-other']]:[])]){const line=analyticsNode('div',className),bar=analyticsNode('i');bar.style.width=`${(value||0)*82/most}%`;line.append(bar,analyticsNode('b','',analyticsPercent(value)));row.append(line);}list.append(row);});
+  return list;
+}
+function analyticsLegend(mine,others){const legend=analyticsNode('p','an-key');for(const [name,className] of [[mine,'is-mine'],[others,'is-other']]){const item=analyticsNode('span',className);item.append(analyticsNode('i'),document.createTextNode(name));legend.append(item);}return legend;}
 // The oldest month a student still owes, as a place in the list of months.
 const SMALL_BALANCE=3000;
 function firstOwedMonth(student,months){if(feeClearanceEligible(student))return -1;const amounts=pastDueMonthAmounts(student),first=months.findIndex(month=>Number(amounts[month.name]||0)>0);return first<0?months.length-1:first;}
@@ -2000,38 +2018,46 @@ function analyticsPeople(shares,kinds){
   for(const [tone,count,text,list] of named){for(let index=0;index<count;index++)row.append(analyticsNode('i',tone));const part=analyticsNode(list?'button':'span',tone);part.append(analyticsNode('b','',String(count)),analyticsNode('em','',text));if(list){part.type='button';part.append(analyticsNode('small','','See names'));part.onclick=()=>openAnalyticsList(...list);}key.append(part);}
   box.append(row,key);return box;
 }
-// Everything about one school or group in three cards: where students stand,
-// which group is ahead, and four short facts.
+// Everything about one school or group on one screen: where students stand,
+// this week, which group is ahead, and what a permission brings.
 function analyticsOverview(row,groups,months,group,choose){
   const grid=analyticsNode('div','an-over'),add=(title,say,className='')=>{const card=analyticsCard(title,'',className);if(say)analyticsSay(card,say);grid.append(card);return card;},month=months[months.length-1].name,monthName=month[0]+month.slice(1).toLowerCase(),last=months.length-1,shares=analyticsShares(row),live=row.students.length>0;
   if(shares){
-    const full=live?Math.min(shares[0],row.students.filter(student=>outstandingTotal(student)<=0).length*100/row.students.length):0,parts=[full,shares[0]-full,shares[1],shares[2]],tens=analyticsTens(parts);
-    add('Out of every 10 students',`${tens[0]+tens[1]} out of 10 have paid till ${monthName}.`,'an-wide').append(analyticsPeople(parts,[['is-full','paid the full year'],['is-green',`paid till ${monthName}`],['is-amber',`only ${monthName} pending`,live&&[`Only ${monthName} due`,group,student=>firstOwedMonth(student,months)===last]],['is-red','older months pending',live&&['Older months due',group,student=>{const first=firstOwedMonth(student,months);return first>=0&&first<last;}]]]));
+    const full=live?Math.min(shares[0],row.students.filter(student=>outstandingTotal(student)<=0).length*100/row.students.length):0,tens=analyticsTens([full,shares[0]-full,shares[1],shares[2]]);
+    add('Out of every 10 students',`${tens[0]+tens[1]} out of 10 have paid till ${monthName}.`).append(analyticsPeople([full,shares[0]-full,shares[1],shares[2]],[['is-full','paid the full year'],['is-green',`paid till ${monthName}`],['is-amber',`only ${monthName} pending`,live&&[`Only ${monthName} due`,group,student=>firstOwedMonth(student,months)===last]],['is-red','older months pending',live&&['Older months due',group,student=>{const first=firstOwedMonth(student,months);return first>=0&&first<last;}]]]));
+  }
+  const weeks=(Array.isArray(row.cohort.payingStudents?.weeks)?row.cohort.payingStudents.weeks:[]).slice(0,6).map(count=>row.total?Number(count)*100/row.total:0).reverse();
+  if(weeks.length>1&&weeks.some(Boolean)){
+    const speed=analyticsSpeed(row),card=add(`Last ${weeks.length} weeks`,`${speed.tone==='is-green'?'Faster':speed.tone==='is-orange'?'Slower':'Same'} this week: ${analyticsPercent(row.week)}. Last week: ${analyticsPercent(row.before)}.`),chart=analyticsNode('div','an-weeks'),most=Math.max(...weeks);
+    weeks.forEach((value,index)=>{const back=weeks.length-1-index,column=analyticsNode('div',back===0?'is-now':'');const bar=analyticsNode('i');bar.style.height=`${Math.max(2,value*100/most)}%`;const holder=analyticsNode('span');holder.append(analyticsNode('b','',analyticsPercent(value)),bar);column.append(holder,analyticsNode('small','',back===0?'This week':back===1?'Last week':`${back} weeks ago`));chart.append(column);});
+    card.append(chart,analyticsNode('p','an-sub','Students who paid in that week.'));
   }
   if(groups.length>1){
     const place=groups.indexOf(row),card=add('Which group is ahead?',place>0?`${row.name} is number ${place+1}. ${groups[0].name} is first.`:`${groups[0].name} is first.`),list=analyticsNode('ol','an-race');
     groups.forEach((item,index)=>{const line=analyticsNode('li',item===row?'is-on':''),inside=analyticsNode(choose?'button':'div'),track=analyticsNode('span','an-track'),bar=analyticsNode('i');bar.style.width=`${item.clear}%`;track.append(bar);inside.append(analyticsNode('em','',String(index+1)),analyticsNode('strong','',item.name),track,analyticsNode('b','',analyticsPercent(item.clear)));if(choose){inside.type='button';inside.onclick=()=>choose(item.label);}line.append(inside);list.append(line);});card.append(list);
   }
-  const facts=analyticsFacts(row,group);
-  if(facts.length){const card=add('In short',''),list=analyticsNode('div','an-facts');facts.forEach(([label,text,note,open])=>{const line=analyticsNode(open?'button':'div');if(open){line.type='button';line.onclick=()=>openAnalyticsList(...open);}line.append(analyticsNode('span','',label),analyticsNode('strong','',text),analyticsNode('small',open?'is-link':'',open?'See names':note));list.append(line);});card.append(list);}
+  const result=permissionResults(row.students),timing=row.cohort.paymentTiming,lines=Number(timing?.matchedAllocations||0),days=lines&&Number(row.cohort.timingReceipts||0)>=10?Math.round(Number(timing?.lateDaysTotal||0)/lines):null;
+  if(result.total>=5){
+    const share=value=>value*100/result.total,tens=analyticsTens([share(result.CLEAR),share(result.PART),share(result.UNPAID)]),card=add('After permission, out of 10',`${tens[0]} paid fully. ${tens[2]} did not pay.`);
+    card.append(analyticsPeople([share(result.CLEAR),share(result.PART),share(result.UNPAID)],[['is-green','paid fully'],['is-amber','paid a part'],['is-red','did not pay',['Permission over, not paid',group,student=>afterPermission(student)==='UNPAID']]]));
+    if(days!==null)card.append(analyticsNode('p','an-late',days>0?`Fees come ${days} ${days===1?'day':'days'} late on average.`:'Fees come on time on average.'));
+  }
   return grid;
-}
-// This week, what a permission brings, and when and how parents pay.
-function analyticsFacts(row,group){
-  const facts=[],list=value=>Array.isArray(value)?value.filter(Boolean):[],most=(items,name)=>{const counts=new Map();list(items).forEach(item=>{const key=name(item);if(key)counts.set(key,(counts.get(key)||0)+Number(item.receipts||0));});return [...counts].sort((a,b)=>b[1]-a[1]).find(([,count])=>count>0)?.[0]||'';};
-  if(Number.isFinite(row.week)&&Number.isFinite(row.before)){const speed=analyticsSpeed(row);facts.push(['This week',`${analyticsPercent(row.week)} of students paid`,`${speed.tone==='is-green'?'Faster':speed.tone==='is-orange'?'Slower':'Same'}: last week was ${analyticsPercent(row.before)}`]);}
-  const result=permissionResults(row.students);
-  if(result.total>=5){const share=value=>value*100/result.total,tens=analyticsTens([share(result.CLEAR),share(result.PART),share(result.UNPAID)]);facts.push(['After permission',`${tens[2]} out of 10 did not pay`,'',['Permission over, not paid',group,student=>afterPermission(student)==='UNPAID']]);}
-  const band=most(row.cohort.days,item=>{const day=Number(item.day);return [[1,5],[6,10],[11,15],[16,20],[21,25],[26,31]].filter(([from,to])=>day>=from&&day<=to).map(([from,to])=>`${from} and ${to}`)[0];}),day=most(row.cohort.weekdays,item=>item.day),mode=most(row.cohort.modes,item=>{const text=String(item.mode||'');return /link payment/i.test(text)?'by payment link':/upi|qr/i.test(text)?'by UPI / QR':/online/i.test(text)?'online':/cash/i.test(text)?'in cash':/challan/i.test(text)?'by challan':'';});
-  if(band)facts.push(['When most pay',`Between ${band} of the month`,day?`Busiest day: ${day}`:'']);
-  if(mode)facts.push(['How most pay',mode[0].toUpperCase()+mode.slice(1),'All payments this year']);
-  return facts;
 }
 // Everyone is in one of three places: clear, owes only this month, owes older months.
 function analyticsShares(row){if(!Number.isFinite(row.clear)||!Number.isFinite(row.old))return null;const clear=Math.max(0,Math.min(100,row.clear)),old=Math.max(0,Math.min(100-clear,row.old));return [clear,100-clear-old,old];}
 // The three shares as ten people, always adding to ten.
 function analyticsTens(shares){const counts=shares.map(value=>Math.floor(value/10)),order=shares.map((value,index)=>[value/10-counts[index],index]).sort((a,b)=>b[0]-a[0]);for(let left=10-counts.reduce((sum,value)=>sum+value,0),index=0;left>0;left--,index++)counts[order[index][1]]++;return counts;}
 function analyticsSpeed(row){const change=row.week-row.before;return !Number.isFinite(change)?{text:'–',tone:''}:Math.abs(change)<.5?{text:'Same as last week',tone:'is-blue'}:change>0?{text:'▲ Faster',tone:'is-green'}:{text:'▼ Slower',tone:'is-orange'};}
+// One bar for each group, always 100% wide.
+function analyticsStacks(rows,mine,monthName){
+  const wrap=analyticsNode('div','an-stacks'),names=[`Paid till ${monthName}`,`Owe only ${monthName}`,'Owe older months'],tones=['is-green','is-amber','is-red'],key=analyticsNode('p','an-key');
+  names.forEach((name,index)=>{const part=analyticsNode('span',tones[index]);part.append(analyticsNode('i'),name);key.append(part);});wrap.append(key);
+  rows.forEach(row=>{const shares=analyticsShares(row);if(!shares)return;const line=analyticsNode('div',`an-stack${row===mine?' is-on':''}${row.label==='Overall'?' is-total':''}`),bar=analyticsNode('div','an-stack-bar'),speed=analyticsSpeed(row);bar.setAttribute('role','img');bar.setAttribute('aria-label',names.map((name,index)=>`${name} ${analyticsPercent(shares[index])}`).join(', '));
+    shares.forEach((share,index)=>{if(share<=0)return;const part=analyticsNode('i',tones[index],share>=9?analyticsPercent(share):'');part.style.flexGrow=share;part.title=`${names[index]}: ${analyticsPercent(share)}`;bar.append(part);});
+    line.append(analyticsNode('b','',row.name),bar,analyticsNode('small',speed.tone,speed.text==='Same as last week'?'Same speed':speed.text));wrap.append(line);});
+  return wrap;
+}
 function analyticsActions(chosen,months){
   const actions=[],today=dayFromToday(0),students=chosen.students,name=index=>months[index].name[0]+months[index].name.slice(1).toLowerCase(),group=chosen.label,last=months.length-1,owes=student=>!feeClearanceEligible(student),till=student=>latestRecordedPermissionDate(student),paidOn=student=>toIsoDate(latestPayment(student)?.date),since=student=>firstOwedMonth(student,months);
   const pick=(match,text,todo,title,tone='')=>{const count=students.filter(match).length;if(count)actions.push({count,text,todo,tone,list:[title,group,match]});};
@@ -2065,18 +2091,31 @@ function renderPaymentAnalytics(report){
   try{
     const months=analyticsMonths(),rows=analyticsRows(report,months),overall=rows.find(row=>row.label==='Overall'),groups=rows.filter(row=>row!==overall).sort((a,b)=>b.clear-a.clear),inCharge=isInChargeLogin(),own=currentAccessGroup();
     if(!groups.length){body.replaceChildren(analyticsNode('p','an-empty','The figures are getting ready. Please open this again in a minute.'));return;}
-    const chosen=inCharge?groups.find(row=>row.label===own)||groups[0]:rows.find(row=>row.label===analyticsCohort)||overall||groups[0],dash=analyticsNode('div','an-dash');
+    const chosen=inCharge?groups.find(row=>row.label===own)||groups[0]:rows.find(row=>row.label===analyticsCohort)||overall||groups[0],ordered=[...groups,...(overall&&groups.length>1?[overall]:[])],dash=analyticsNode('div','an-dash');
     const monthTitle=month=>month?month.name[0]+month.name.slice(1).toLowerCase():'',classes=new Map();for(const student of chosen.students){const name=classLabel(student.className)||'No class',key=`${student.group}|${name}`;if(!classes.has(key))classes.set(key,{name,group:displayGroup(student.group),students:[]});classes.get(key).students.push(student);}
     const classRows=[...classes.values()].map(raw=>{const school=/Kakatiya|Gayatri/i.exec(raw.group)?.[0],item=chosen===overall&&school?{...raw,name:`${raw.name} ${school}`}:raw;const values=clearByMonth(item.students,months);const members=new Set(item.students.map(student=>`${student.group}|${student.admission}`));return {...item,values,clear:values[values.length-1],list:[`${item.name} · fees not clear`,inCharge?own:item.group,student=>members.has(`${student.group}|${student.admission}`)&&!feeClearanceEligible(student)]};}).sort((a,b)=>b.clear-a.clear||a.name.localeCompare(b.name,'en',{numeric:true}));
-    const monthName=monthTitle(months[months.length-1]),again=()=>{renderPaymentAnalytics(report);body.scrollTop=0;},choose=label=>{analyticsCohort=label;again();},actions=analyticsActions(chosen,months),tabs=[['OVER','Overview'],...(actions.length?[['TODO','What to do']]:[]),...(classRows.length?[['CLASSES','Classes']]:[])],tab=tabs.some(([key])=>key===analyticsTab)?analyticsTab:'OVER';
+    const monthName=monthTitle(months[months.length-1]),again=()=>{renderPaymentAnalytics(report);body.scrollTop=0;},choose=label=>{analyticsCohort=label;again();},actions=analyticsActions(chosen,months),tabs=[['OVER','Overview'],...(actions.length?[['TODO','What to do']]:[]),['GROUPS',inCharge?'My group and others':'Groups'],...(classRows.length?[['CLASSES','Classes']]:[]),['PAY','Days and payment mode']],tab=tabs.some(([key])=>key===analyticsTab)?analyticsTab:'OVER';
     const bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs');menu.setAttribute('role','tablist');tabs.forEach(([key,label])=>{const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===tab));button.onclick=()=>{analyticsTab=key;again();};menu.append(button);});bar.append(menu);
     if(!inCharge&&overall){const pick=analyticsNode('select','an-pick');pick.setAttribute('aria-label','Choose school group');[overall,...rows.filter(row=>row!==overall)].forEach(row=>{const option=analyticsNode('option','',row.name);option.value=row.label;pick.append(option);});pick.value=chosen.label;pick.onchange=()=>choose(pick.value);bar.append(pick);}
     dash.append(bar);const finish=()=>{body.replaceChildren(dash);const on=menu.querySelector('[aria-selected=true]');if(on)menu.scrollLeft=Math.max(0,on.offsetLeft-60);};
     if(tab==='OVER'){dash.append(analyticsOverview(chosen,groups,months,inCharge?own:chosen.label,inCharge?null:choose));return finish();}
     if(tab==='TODO'){dash.append(analyticsTodo(actions));return finish();}
-    // Classes: the best, the ones that need help, then every class by its percentage.
-    const big=classRows.filter(row=>row.students.length>=8);if(big.length>5){const two=analyticsNode('div','an-two');two.append(analyticsClassBars('Doing best',`${big[0].name} is first.`,big.slice(0,5),''),analyticsClassBars('Need help first',`${big[big.length-1].name} is last. Tap to see who owes.`,big.slice(-5).reverse(),'is-red'));dash.append(two);}
-    const card=analyticsCard('All classes',`Students who paid till ${monthName}. Tap a class to see who owes.`),all=analyticsNode('div','an-classes');[...classRows].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})).forEach(row=>{const button=analyticsNode('button',row.clear<33?'is-red':row.clear<66?'is-amber':'is-green');button.type='button';button.append(analyticsNode('span','',row.name),analyticsNode('b','',analyticsPercent(row.clear)));button.onclick=()=>openAnalyticsList(...row.list);all.append(button);});card.append(all);dash.append(card);finish();
+    if(tab==='GROUPS'){
+      const compare=analyticsCard(inCharge?'My group and others':'All groups','More green is better.');compare.append(analyticsStacks(ordered,inCharge?chosen:null,monthName));if(groups.length>1)analyticsSay(compare,`${groups[0].name} is first. ${groups[groups.length-1].name} is last.`);dash.append(compare);
+      const byMonth=analyticsCard('Month by month','Students who paid up to each month.'),done=months.filter((month,index)=>chosen.byMonth[index]>=90).pop();if(done)analyticsSay(byMonth,`Up to ${monthTitle(done)}, almost all have paid.`);
+      byMonth.append(analyticsTable([inCharge?'':'Group',...months.map(month=>month.label)],ordered.map(row=>({name:row.name,on:inCharge&&row===chosen,total:row===overall,cells:row.byMonth.map(analyticsHeat)})),'an-months'));dash.append(byMonth);return finish();
+    }
+    if(tab==='CLASSES'){
+      const big=classRows.filter(row=>row.students.length>=8);if(big.length>5){const two=analyticsNode('div','an-two');two.append(analyticsClassBars('Doing best',`${big[0].name} is first.`,big.slice(0,5),''),analyticsClassBars('Need help first',`${big[big.length-1].name} is last. Tap to see who owes.`,big.slice(-5).reverse(),'is-red'));dash.append(two);}
+      const card=analyticsCard(`All classes${inCharge?'':` · ${chosen.name}`}`,'Students who paid up to each month. Tap a class to see who owes.');card.append(analyticsTable(['Class',...months.map(month=>month.label)],classRows.map(row=>({name:row.name,open:row.list,cells:row.values.map(analyticsHeat)})),'an-months'));dash.append(card);return finish();
+    }
+    // When and how parents pay: the chosen group against everyone else.
+    const rest=inCharge?groups.filter(row=>row!==chosen):chosen===overall?[]:groups.filter(row=>row!==chosen),list=value=>Array.isArray(value)?value.filter(Boolean):[],counts=(source,labels,match)=>labels.map((label,index)=>source.reduce((sum,row)=>sum+match(row.cohort,label,index),0));
+    const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],bands=[[1,5],[6,10],[11,15],[16,20],[21,25],[26,31]],plainMode=mode=>{const text=String(mode||'');return /link payment/i.test(text)?'Link':/upi|qr/i.test(text)?'UPI / QR':/online/i.test(text)?'Online':/cash/i.test(text)?'Cash':/challan/i.test(text)?'Challan':'Others';},modes=['Online','Cash','UPI / QR','Link','Challan','Others'];
+    const byDay=(cohort,day)=>list(cohort.weekdays).filter(item=>item.day===day).reduce((sum,item)=>sum+Number(item.receipts||0),0),byBand=(cohort,[from,to])=>list(cohort.days).filter(item=>item.day>=from&&item.day<=to).reduce((sum,item)=>sum+Number(item.receipts||0),0),byMode=(cohort,mode)=>list(cohort.modes).filter(item=>plainMode(item.mode)===mode).reduce((sum,item)=>sum+Number(item.receipts||0),0);
+    const grid=analyticsNode('div','an-grid');for(const [title,labels,names,match] of [['Which day do they pay?',days,days.map(day=>day.slice(0,3)),byDay],['Which dates?',bands,bands.map(([from,to])=>`${from}–${to}`),byBand],['Payment mode',modes,modes,byMode]]){const mine=counts([chosen],labels,match),top=mine.indexOf(Math.max(...mine)),card=analyticsSay(analyticsCard(title,'All payments this year'),mine[top]?title.startsWith('Which day')?`Most pay on ${days[top]}.`:title.startsWith('Which dates')?`Most pay between ${names[top].replace('–',' and ')}.`:`Most pay ${{Online:'online',Cash:'in cash','UPI / QR':'by UPI / QR',Link:'by payment link',Challan:'by challan'}[modes[top]]||'in other ways'}.`:'');card.append(analyticsPairs(names,mine,rest.length?counts(rest,labels,match):null));grid.append(card);}
+    if(rest.length)dash.append(analyticsLegend(chosen.name,'Other groups'));dash.append(grid,analyticsNode('p','an-foot','Cancelled payments are not counted.'));
+    finish();
   }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment analytics rendering failed`,error);body.replaceChildren(analyticsNode('p','analytics-error','The charts could not open. Close this and open Payment analytics again.'));}
 }
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}

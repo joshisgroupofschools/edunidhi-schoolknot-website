@@ -47,5 +47,10 @@ console.log('Ledger and lists passed.');
 // The class number, never the word Class, in a shared list.
 {const cut=source.match(/shortGrade=(student=>[^\n]*?'No class')/)[1],grade=vm.runInNewContext(cut,{safe:v=>String(v??'')});
   for(const [name,out] of [['Class 8','8'],['LKG','LKG'],['UKG SHOURYA [SSC]','UKG'],['10 SAHAS [SSC]','10'],['EUROKIDS NURSERY','NURSERY'],['','No class']])assert.equal(grade({className:name}),out);}
-// Words only on the buttons, and the search says how many it found.
-assert.doesNotMatch(fn('actionButton'),/svg|innerHTML/);assert.match(html,/<output id="searchCount"/);assert.match(fn('renderRows'),/showSearchCount\(query\)/);
+// Every button has a sign and a word, and the search says how many it found.
+assert.match(fn('actionButton'),/buttonIcon\(className,label\)/);assert.match(html,/<output id="searchCount"/);assert.match(fn('renderRows'),/showSearchCount\(query\)/);
+// Nothing of the payment analytics is cut: weeks, permission, groups, months, classes, days, dates and mode.
+for(const part of ['Last ${weeks.length} weeks','After permission, out of 10','Which group is ahead?','Month by month','All classes','Which day do they pay?','Which dates?','Payment mode'])assert.ok(source.includes(part),part);
+// Both schools have online payments, and the parent page knows the school from its link.
+assert.equal((source.match(/\['LINK_PAYMENTS','Online payments'\]/g)||[]).length,2);
+{const page=fs.readFileSync('pay/index.html','utf8');assert.match(page,/school=gayatri/);assert.match(page,/GAYATRI \? 'SRI_GAYATRI' : 'KAKATIYA'/);}
