@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-mark-buttons';
+const APP_BUILD='2026-12-30-steady-rows';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1784,7 +1784,7 @@ function parentContactRows(student){
 function buildWorkActions(student,selected){
   const wrap=document.createElement('div');wrap.className='actions work-actions';
   const add=(className,label,title,onclick,disabled=false)=>{const button=actionButton(`work-btn ${className}`,label,title);button.disabled=disabled;if(!disabled)button.onclick=()=>onclick(button);wrap.append(button);return button;};
-  const addTick=(done,label,doneLabel,onclick,extra='')=>{const button=add(`issued-btn${extra?` ${extra}`:''}${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label,onclick);if(done)button.dataset.saved='yes';};
+  const addTick=(done,label,doneLabel,onclick,extra='')=>{const button=add(`issued-btn${extra?` ${extra}`:''}${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label,onclick);if(done)button.dataset.saved='yes';button.style?.setProperty?.('--steady',`${Math.ceil(Math.max(label.length,doneLabel.length)*6.7+40)}px`);};
   const addLedger=()=>{return add('ledger-btn','Ledger','Open the fee ledger',()=>openLedger(student));};
   const done=workItemDone(student,selected);
   if(selected==='BIOMETRIC_TO_ISSUE'){if(!noCardView())addTick(done,'Mark card issued','Card issued',button=>savePermissionWorkIssued(student,button,'CARD'));if(smallDue(student)){const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'';add('wa-btn','WhatsApp','Remind about the small due on WhatsApp',()=>openWhatsApp(phone,reminderText(student)),!phone);add('sms-btn','SMS','Remind about the small due by SMS',()=>openSms(phone,reminderText(student)),!phone);}const till=cardExceptionTill(student);if(till&&!noCardView())add('one-day-btn',`Exception till ${formatPermissionDisplayDate(till)}`,'Change or remove this exception',()=>openCardHoldDialog(student));addLedger();return wrap;}
