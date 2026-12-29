@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <title>Edunidhi ERP — School Fees</title>
   <style>
 :root{--ink:#14243c;--muted:#5e7694;--line:#dbe4ee;--green:#009b68;--green-dark:#007d56;--blue:#075ca8;--red:#d9003b;--white:#fff;--gold:#fff9e9}
@@ -1003,7 +1003,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     #toleranceList{list-style:none;margin:6px 0 0;padding:0}#toleranceList li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 8px;border-bottom:1px solid #e3eaf2;font-size:13px}#toleranceList small{grid-column:1/-1;color:#4d6480}#toleranceList li.just-saved{background:#e3f7ee}
     @keyframes fact-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes fact-bar{from{width:0}}@keyframes fact-time{from{transform:scaleX(0)}}
     .fact-number{font-weight:900;font-size:1.35em;color:#009b68;font-variant-numeric:tabular-nums}
-    .fact-bars{display:grid;gap:6px;margin-top:8px}.fact-bar{display:grid;grid-template-columns:minmax(74px,auto) 1fr auto;align-items:center;gap:8px}.fact-bar small{margin:0!important;font-size:11px!important;font-weight:700;color:#4d6480}.fact-bar i{display:block;height:10px;width:var(--share);border-radius:6px;background:#9fb4c9;animation:fact-bar .9s ease-out}.fact-bar:last-child i{background:#009b68}.fact-bars.is-list i{background:#5b86b5}@media(min-width:761px){#todayWorkInsightText .fact-bars.is-list{padding-right:64px}html body.incharge-mode #todayWorkInsightText .fact-bars.is-list{padding-right:0;margin-top:20px}}
+    .fact-bars{display:grid;gap:6px;margin-top:8px}.fact-bar{display:grid;grid-template-columns:minmax(74px,auto) 1fr auto;align-items:center;gap:8px}.fact-bar small{margin:0!important;font-size:11px!important;font-weight:700;color:#4d6480}.fact-bar i{display:block;height:10px;width:var(--share);border-radius:6px;background:#9fb4c9;animation:fact-bar .9s ease-out}.fact-bar:last-child i{background:#009b68}.fact-bars.is-list .fact-bar{grid-template-columns:112px 1fr 36px}.fact-bars.is-list .fact-bar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fact-bars.is-list i{background:#5b86b5}@media(min-width:761px){#todayWorkInsightText .fact-bars.is-list{padding-right:64px}html body.incharge-mode #todayWorkInsightText .fact-bars.is-list{padding-right:0;margin-top:20px}}
     #todayWorkInsight{position:relative}#todayWorkInsight>button{position:absolute;right:0;top:-6px;min-height:30px;padding:3px 12px}#todayWorkInsightText{min-height:86px;font-size:14px;font-weight:650}#todayWorkInsightText.fact-in{animation:fact-in .45s ease-out}#todayWorkInsightText .fact-bars{max-width:520px}@media(max-width:760px){#todayWorkInsightText{min-height:108px}}.fee-insight-card{min-height:138px!important}
     .message-breakup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:6px}
     html body .incharge-work-grid .incharge-work-card .message-breakup>span{font-size:12px;font-weight:600;line-height:1.3;color:#33506f}.message-breakup b{color:#142c4c;font-size:14px;font-weight:800}
@@ -1296,6 +1296,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(min-width:1100px){html body table:has(>#studentRows .work-actions:not(.school-actions)) th[data-key="actions"]{width:474px!important}}
     @media(max-width:760px){html body #studentRows .parent-contacts{flex:1 0 100%;justify-content:space-between;gap:6px}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions .parent-contacts button.contact-btn{width:38px!important;flex-basis:38px;height:38px!important;min-height:38px!important}}
   </style>
-  <script src="app.js?v=2026-12-30-both-schools"></script>
+  <script src="app.js?v=2026-12-30-fast"></script>
 </body>
 </html>
