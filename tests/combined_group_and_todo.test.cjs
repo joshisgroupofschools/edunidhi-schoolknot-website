@@ -39,6 +39,6 @@ assert.deepEqual([[5,9],[9,5],[5,5.2]].map(([week,before])=>context.analyticsSpe
 assert.match(fn('updateInchargeSelectedBalance'),/Number\(monthAmounts\(student\)/);assert.doesNotMatch(fn('updateInchargeSelectedBalance'),/pastDueMonthAmounts/);
 for(const name of ['filterChanged','monthChanged','changeInchargeMonth','clearFilters','showMyGroupData','selectTodayWork','selectManagementGroup'])assert.match(fn(name),/reportList=null|closeReportList\(\)/,`${name} leaves the report list`);
 // Whole people only, and no thanking.
-assert.match(fn('analyticsOverview'),/'paid the full year'/);assert.match(fn('analyticsOverview'),/analyticsFacts\(row,group\)/);
+assert.match(fn('analyticsOverview'),/'paid the full year'/);assert.match(fn('analyticsOverview'),/After permission, out of 10/);
 assert.doesNotMatch(source,/Rough idea|Thank them/);
 console.log('Combined group and what-to-do checks passed.');
