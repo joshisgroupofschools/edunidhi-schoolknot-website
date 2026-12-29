@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync('app.js','utf8'),line=name=>{const found=source.match(new RegExp(`^function ${name}\\([^\\n]*`,'m'));assert.ok(found,name);return found[0].endsWith('{')?source.slice(found.index,source.indexOf('\n}',found.index)+2):found[0];};
+const source=fs.readFileSync('app.js','utf8').replace(/\r/g,''),line=name=>{const found=source.match(new RegExp(`^function ${name}\\([^\\n]*`,'m'));assert.ok(found,name);return found[0].endsWith('{')?source.slice(found.index,source.indexOf('\n}',found.index)+2):found[0];};
 
 // Everyone is listed until a card is tapped or the month slider is moved.
 const nodes={inchargeMonthSlider:{},inchargeMonthCurrent:{},inchargeMonthLabels:{replaceChildren(){}},monthScope:{replaceChildren(...list){this.list=list;}}};
