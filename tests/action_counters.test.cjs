@@ -125,7 +125,7 @@ const actionsEnd = source.indexOf('\nfunction workTaskKey(', actionsStart);
 assert.ok(actionsStart >= 0 && actionsEnd > actionsStart, 'queue action renderer is present');
 const actionRenderer = source.slice(actionsStart, actionsEnd);
 assert.match(actionRenderer, /selected==='BIOMETRIC_TO_ISSUE'[\s\S]*?Mark card issued[\s\S]*?return wrap;/, 'Cards to Issue exposes only the internal card-issued action');
-assert.match(actionRenderer, /selected==='PERMISSION_TO_ISSUE_PAID'[\s\S]*?'Issued'[\s\S]*?return wrap;/, 'Slips to Issue exposes only the internal slip-issued action');
+assert.match(actionRenderer, /selected==='PERMISSION_TO_ISSUE_PAID'[\s\S]*?'Mark issued'[\s\S]*?return wrap;/, 'Slips to Issue exposes only the internal slip-issued action');
 assert.match(actionRenderer, /selected==='COLLECT_BACK_CARD'[\s\S]*?'Collected back'[\s\S]*?return wrap;/, 'Cards to Collect Back exposes only the internal collection action');
 assert.doesNotMatch(html, /data-work-card="COLLECT_BACK_SLIP"/, 'expired slips to collect are a table filter, not mislabeled as View Action List');
 const targetStart = source.indexOf('function todayMessageTarget(');

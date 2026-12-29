@@ -52,7 +52,7 @@ assert.equal(slip({expiry:'2026-12-30'}),'SLIP|2026-12-30','an automatic date ca
 // Only the agreed buttons, and no Must Hold Card button in the lists.
 const buttons=block('buildWorkActions');
 assert.doesNotMatch(buttons,/Must hold/i);
-for(const label of ['Mark card issued','Collected back','Issued','One day','WhatsApp','SMS','Message sent','Ledger'])assert.ok(buttons.includes(`'${label}'`),label);
+for(const label of ['Mark card issued','Mark collected','Mark issued','Mark sent','Mark diary','One day','WhatsApp','SMS','Message sent','Ledger'])assert.ok(buttons.includes(`'${label}'`),label);
 assert.doesNotMatch(buttons,/Action taken/);
 assert.match(counts,/messageParts\[messageTask\.category\]\+\+/,'the message break-up counts the same messages as the total');
 assert.match(html,/id="messageBreakup"/);
