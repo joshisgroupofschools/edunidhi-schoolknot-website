@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-fast';
+const APP_BUILD='2026-12-30-shared-marks';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -143,7 +143,7 @@ function callApiPost(action,extraParams={},attempt=0){
   // The saved roster can require a cold Apps Script/Sheets read. A 12–15s
   // client timeout made a still-running dashboard request look like missing
   // saved data and immediately launched a duplicate plain-data request.
-  const timeoutMs=action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
+  const timeoutMs=action==='liveChanges'?12000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
   return new Promise((resolve,reject)=>{let settled=false;const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);apiPostPending.delete(requestId);form.remove();frame.remove();error?reject(error):resolve(value);};apiPostPending.set(requestId,{finish,frame});const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.code='API_RESPONSE_TIMEOUT';error.outcomeUnknown=true;error.retryable=true;finish(error);},timeoutMs);document.body.append(frame,form);try{form.submit();}catch(error){error.code=error.code||'API_POST_SUBMIT_FAILED';error.outcomeUnknown=true;error.retryable=true;finish(error);}}).catch(error=>{if(error.retryable&&(action==='data'||action==='status')&&attempt<(action==='data'?1:2))return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApiPost(action,extraParams,attempt+1));throw error;});
 }
 // The page's own saves, by student. Another device's work on other students
@@ -1202,7 +1202,10 @@ function sortableValue(student,key){const last=latestPayment(student);const avai
 function sortStudentList(students){const direction=sortState.descending?-1:1,work=document.getElementById('permissionFilter')?.value,byChoice=work==='TODAY_ACTION_LIST'&&sortState.key==='permissionDate',prepared=students.map((student,index)=>({student,index,done:!byChoice&&workItemDone(student,work),value:sortableValue(student,sortState.key)}));prepared.sort((a,b)=>{if(a.done!==b.done)return a.done?1:-1;const comparison=typeof a.value==='number'&&typeof b.value==='number'?a.value-b.value:String(a.value).localeCompare(String(b.value),'en',{numeric:true});return comparison?direction*comparison:work==='TODAY_ACTION_LIST'?pastDueTotal(b.student)-pastDueTotal(a.student)||a.index-b.index:a.index-b.index;});return prepared.map(item=>item.student);}
 // After a tap, keep the student in the same place so staff can see the change.
 function renderRowsInPlace(){renderRows({refreshCounts:false,reuseFiltered:['TODAY_ACTION_LIST','COLLECT_BACK_CARD','BIOMETRIC_TO_ISSUE','PERMISSION_TO_ISSUE_PAID'].includes(document.getElementById('permissionFilter').value)});}
-function renderData({deferCounts=false}={}){
+// A saved mark such as 2026-12-16 could come back as a long date text, and then
+// looked not done on every other device.
+function readSavedMarks(dashboard){for(const list of Object.values(dashboard?.groups||{}))if(Array.isArray(list))for(const student of list)for(const key of ['slipCollectedKey','slipCollectedMessageKey','expiringTomorrowMessageKey','diaryWrittenKey']){const value=student?.[key];if(value&&/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} \d{4} /.test(value))student[key]=indiaDateKey(value);}}
+function renderData({deferCounts=false}={}){readSavedMarks(data);
   updateToleranceButton();updateScheduleButton();loadFactReport();
   document.getElementById('filterButton').disabled=false;
   if(currentAccessGroup()!=='All Groups')document.getElementById('groupFilter').value=currentAccessGroup();
@@ -1498,7 +1501,7 @@ function savePermissionWorkIssued(student,button,workType='PERMISSION',explicitK
   const savedLabel=workType==='CARD'?'Card issued':workType==='SLIP_COLLECTED'?'Collected':workType==='PERMISSION'?'Issued':workType==='DIARY_WRITTEN'?'Diary written':'Message sent';
   button.disabled=true;button.dataset.saved='';button.classList.add('is-issued');if(button.querySelector('span'))button.querySelector('span').textContent=savedLabel;button.setAttribute('aria-label',savedLabel);if(!String(document.getElementById('permissionFilter')?.value||'').startsWith('PARENT_MESSAGES')||parentMessageSentToday(student))button.closest('tr')?.classList.add('work-issued');
   const saveRequest=workType==='CARD'?saveWorkActionWithRetry('saveActionState',{admission:safe(student.admission),group:safe(student.group),state:'CARD_ISSUED'}):saveWorkActionWithRetry('saveWorkIssue',{admission:safe(student.admission),group:safe(student.group),workType,paymentKey:keyToSave});
-  saveRequest.then(result=>{if(!isCurrentStudentWriteEpoch(student,writeChannel,writeEpoch)){button.disabled=false;return;}if(!result.ok)throw new Error(result.error||'Could not save this task status.');if(workType==='CARD'){student.cardStatus=result.data.cardStatus||'ISSUED';student.manualActionState=result.data.state||'CARD_ISSUED';student.cardStatusUpdatedAt=result.data.updatedAt||result.data.issuedAt||student.cardStatusUpdatedAt;invalidateStudentMetrics(student);}else student[field]=result.data.paymentKey;if(['MESSAGE','GIVEN_MESSAGE','SLIP_MESSAGE','PARTIAL_PAYMENT_MESSAGE'].includes(workType))student.messageTasks=(student.messageTasks||[]).map(task=>task.eventKey===keyToSave?{...task,status:'SENT',sentAt:result.data.issuedAt||new Date().toISOString()}:task);if(sentAtField)student[sentAtField]=result.data.issuedAt||student[sentAtField];advanceWorkflowRevision(result.data.workflowRevision);if(result.revision!==undefined)data.dashboardRevision=result.revision;queueStudentCacheWrite();button.dataset.saved='yes';button.disabled=false;if(button.querySelector('span'))button.querySelector('span').textContent=savedLabel;button.setAttribute('aria-label',`${savedLabel}. Tap to undo.`);button.classList.add('is-issued');if(isInChargeLogin()&&data&&!loginPaymentDeltaWarning)refreshInchargeFreshnessNotice();queueWorkSummaryRefresh();})
+  saveRequest.then(result=>{if(!isCurrentStudentWriteEpoch(student,writeChannel,writeEpoch)){button.disabled=false;return;}if(!result.ok)throw new Error(result.error||'Could not save this task status.');if(workType==='CARD'){student.cardStatus=result.data.cardStatus||'ISSUED';student.manualActionState=result.data.state||'CARD_ISSUED';student.cardStatusUpdatedAt=result.data.updatedAt||result.data.issuedAt||student.cardStatusUpdatedAt;invalidateStudentMetrics(student);}else student[field]=result.data.paymentKey;if(['MESSAGE','GIVEN_MESSAGE','SLIP_MESSAGE','PARTIAL_PAYMENT_MESSAGE'].includes(workType))student.messageTasks=(student.messageTasks||[]).map(task=>task.eventKey===keyToSave?{...task,status:'SENT',sentAt:result.data.issuedAt||new Date().toISOString()}:task);if(sentAtField)student[sentAtField]=result.data.issuedAt||student[sentAtField];advanceWorkflowRevision(result.data.workflowRevision);queueStudentCacheWrite();button.dataset.saved='yes';button.disabled=false;if(button.querySelector('span'))button.querySelector('span').textContent=savedLabel;button.setAttribute('aria-label',`${savedLabel}. Tap to undo.`);button.classList.add('is-issued');if(isInChargeLogin()&&data&&!loginPaymentDeltaWarning)refreshInchargeFreshnessNotice();queueWorkSummaryRefresh();})
     .catch(error=>{if(!isCurrentStudentWriteEpoch(student,writeChannel,writeEpoch)){button.disabled=false;return;}student[field]=oldKey;if(sentAtField)student[sentAtField]=oldSentAt;if(workType==='CARD'){student.cardStatus=oldCardStatus;student.manualActionState=oldManualActionState;student.cardStatusUpdatedAt=oldCardStatusUpdatedAt;invalidateStudentMetrics(student);}if(workType==='SLIP_COLLECTED')invalidateStudentMetrics(student);button.closest('tr')?.classList.remove('work-issued');button.disabled=false;button.dataset.saved='';button.classList.remove('is-issued');if(button.querySelector('span'))button.querySelector('span').textContent=originalLabel;button.setAttribute('aria-label',button.title);cacheCurrentData();if(!messageStatusOnly){renderRows({refreshCounts:false});renderPermissionActions();}const failure=`${safe(student.name||student.admission)}: Could not save this action. ${safe(error.message||'Please try again.')}`;status('Task status not saved',failure,true);const notice=document.getElementById('inchargeSimpleNotice');if(isInChargeLogin()&&notice){notice.textContent=failure;notice.classList.remove('is-stale');notice.classList.add('is-error');}});
 }
 function setIdCardTolerance(){const selectedGroup=document.getElementById('groupFilter')?.value||'All',groupSelect=document.getElementById('toleranceGroup');if(groupSelect)groupSelect.value=selectedGroup==='All'?'All Groups':groupMembers(selectedGroup)[0];loadToleranceForSelectedGroup();setToleranceResult('');renderToleranceList();document.getElementById('toleranceModal').hidden=false;}
@@ -1585,11 +1588,12 @@ function checkLiveChanges(){
   // The page's own save goes first; its reply already carries the new number.
   if(liveBusy||Date.now()<liveNextAt||document.hidden||!sessionToken||!data||loginSubmitting||data.financialDataUnavailable||studentWriteQueue.size)return;
   const since=Number(data.workflowRevision),from=data,token=sessionToken;if(!Number.isSafeInteger(since))return;
-  liveBusy=true;
+  // A check lost by a weak signal or a sleeping phone must not stop the next one.
+  liveBusy=true;const check=++liveCheck;
   callApi('liveChanges',{since:String(since)}).then(result=>{
     if(!result?.ok||!result.data)throw new Error('No reply');
     liveFailures=0;
-    if(token!==sessionToken||from!==data||Number(data.workflowRevision)!==since||studentWriteQueue.size)return;
+    if(check!==liveCheck||token!==sessionToken||from!==data||Number(data.workflowRevision)!==since||studentWriteQueue.size)return;
     const live=result.data,to=Number(live.to);
     if(live.reset){if(!pollTimer)loadData();return;}
     if(live.changes?.length&&to!==liveUnmatchedTo){
@@ -1599,7 +1603,7 @@ function checkLiveChanges(){
       showLiveChanges();
     }else if(!live.changes?.length&&to>since)data.workflowRevision=to;
     if(!pollTimer&&live.revision&&live.revision!==String(data.dashboardRevision||''))loadData();
-  }).catch(()=>{liveFailures=Math.min(4,liveFailures+1);}).finally(()=>{liveBusy=false;liveNextAt=Date.now()+4000*Math.pow(2,liveFailures);});
+  }).catch(()=>{if(check===liveCheck)liveFailures=Math.min(2,liveFailures+1);}).finally(()=>{if(check!==liveCheck)return;liveBusy=false;liveNextAt=Date.now()+4000*Math.pow(2,liveFailures);});
 }
 // Wait until the finger or mouse is still, so a list never moves under a tap.
 function showLiveChanges(){
@@ -1608,7 +1612,9 @@ function showLiveChanges(){
   if(!data||!sessionToken)return;
   const top=window.scrollY;renderRows({refreshCounts:true});if(window.scrollY!==top)window.scrollTo(0,top);queueStudentCacheWrite();queueWorkSummaryRefresh();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveNextAt=0;checkLiveChanges();}});
+let liveCheck=0;
+function checkLiveNow(){if(document.hidden)return;liveCheck++;liveBusy=false;liveFailures=0;liveNextAt=0;checkLiveChanges();}
+document.addEventListener('visibilitychange',checkLiveNow);window.addEventListener('online',checkLiveNow);window.addEventListener('pageshow',checkLiveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!sessionToken){warmApiConnection();return;}if(!backgroundRefreshInFlight){backgroundRefreshInFlight=true;callApi('dashboardVersion').then(result=>{if(result?.ok)backgroundRefreshFailures=0;const revision=String(result?.data?.revision||'');if(result?.ok&&((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0)))loadData();}).catch(()=>{backgroundRefreshFailures=Math.min(3,backgroundRefreshFailures+1);if(backgroundRefreshFailures===3&&data){if(isInChargeLogin())setInchargeFreshnessNotice('Could not check the latest payments.',{state:'failed',retry:true});else status('Saved balances available','Could not confirm whether newer figures are available. Tap refresh to check.',true);}}).finally(()=>{backgroundRefreshInFlight=false;});}});
 // Staff keep this page open for days. Open the new version by itself, but only
 // when nobody is in the middle of something.

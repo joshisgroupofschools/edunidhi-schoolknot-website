@@ -22,6 +22,13 @@ const ok=data=>()=>Promise.resolve({ok:true,data}),run=async next=>{reply=next;c
   const before=calls.length;c.studentWriteQueue.set('x',1);await run(ok({to:8,changes:[{id:2}]}));assert.equal(calls.length,before,'the own save goes first');c.studentWriteQueue.clear();
   c.document.hidden=true;await run(ok({to:8,changes:[]}));assert.equal(calls.length,before,'a hidden page does not ask');c.document.hidden=false;
   await run(()=>Promise.reject(new Error('offline')));assert.deepEqual(seen,[]);
+  // A check lost by a sleeping phone: coming back to the page asks again at once,
+  // and the late answer of the lost one is ignored.
+  c.data.workflowRevision=8;let late;reply=()=>new Promise(r=>{late=r;});c.go();const asked=calls.length;reply=ok({to:9,changes:[{id:5}],revision:'r3'});c.checkLiveNow();await new Promise(r=>setImmediate(r));
+  assert.equal(calls.length,asked+1);assert.equal(c.data.workflowRevision,9);assert.ok(seen.splice(0).includes('DRAW'));late({ok:true,data:{to:20,changes:[{id:6}],revision:'r3'}});await new Promise(r=>setImmediate(r));assert.equal(c.data.workflowRevision,9);assert.deepEqual(seen,[]);
+  assert.match(source,/action==='liveChanges'\?12000/,'a lost check is given up after 12 seconds, not 90');
+  const marks=vm.createContext({indiaDateKey:v=>new Date(Date.parse(v)+19800000).toISOString().slice(0,10)});vm.runInContext(source.match(/function readSavedMarks[^\n]*/)[0],marks);
+  const old={groups:{A:[{slipCollectedKey:'Wed Dec 16 2026 00:00:00 GMT+0530 (India Standard Time)',diaryWrittenKey:'GIVEN_MESSAGE|2026-12-31|x'}]}};marks.readSavedMarks(old);assert.deepEqual(old.groups.A[0],{slipCollectedKey:'2026-12-16',diaryWrittenKey:'GIVEN_MESSAGE|2026-12-31|x'});
   assert.ok(!/\\nUndo|\\u00b7 Undo|tap Undo/.test(source),'finished buttons only say what was done');
   console.log('live changes ok');
 })().catch(error=>{console.error(error);process.exit(1);});
