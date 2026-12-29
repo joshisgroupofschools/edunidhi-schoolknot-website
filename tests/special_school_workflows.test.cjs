@@ -41,13 +41,16 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.deepEqual([...actions.matchAll(/add\('[a-z-]+','([A-Za-z ]+)'/g)].map(match => match[1]), ['Collect fees', 'Ledger', 'Settings']);
   assert.doesNotMatch(actions, /isInChargeLogin/, 'the principal collects fees and opens settings too');
   // Only the investor accounts and the all-schools tools stay with management.
-  // Kakatiya's accounts open for the management login only; one school's student never opens in the other.
+  // Each school opens for management and for its own login; one school's student never opens in the other.
   let login = 'All Groups'; const schools = vm.createContext({String, currentAccessGroup: () => login, displayGroup: value => value});
-  vm.runInContext(source.slice(source.indexOf('const ACCOUNT_SCHOOLS='), source.indexOf('let accountsGroup=')) + fn('accountSchool') + '\n' + source.match(/function accountsStudentId[^\n]+/)[0] + '\nthis.id=accountsStudentId;this.schools=ACCOUNT_SCHOOLS', schools);
+  vm.runInContext(source.slice(source.indexOf('const ACCOUNT_SCHOOLS='), source.indexOf('let accountsGroup=')) + fn('accountSchool') + '\n' + fn('schoolPages') + '\n' + source.match(/function accountsStudentId[^\n]+/)[0] + '\nthis.id=accountsStudentId;this.schools=ACCOUNT_SCHOOLS;this.pages=group=>schoolPages(group).map(page=>page[1]).join()', schools);
   const kakatiya = {group: 'Kakatiya School', admission: 'KTS::KAKATIYA::a::1'}, gayatri = {group: 'Sri Gayatri School', admission: 'KTS::SRI_GAYATRI::b'};
   assert.deepEqual([schools.id(kakatiya), schools.id(gayatri), schools.id({...gayatri, group: 'Kakatiya School'}), schools.id({group: 'SSC 1-5', admission: '12'})], ['a::1', 'b', '', '']);
-  login = 'Kakatiya School'; assert.equal(schools.id(kakatiya), '', 'Kakatiya staff keep their own software');
-  login = 'Sri Gayatri School'; assert.equal(schools.id(gayatri), 'b');
+  assert.match(schools.pages('Kakatiya School'), /Reports/);
+  login = 'Kakatiya School'; assert.deepEqual([schools.id(kakatiya), schools.id(gayatri)], ['a::1', ''], 'Kakatiya\u2019s own login collects its fees, and only its own');
+  assert.equal(schools.pages('Kakatiya School'), 'Students,Receipts,Online payments,Cash expenses', 'the reports stay with management');
+  login = 'SSC 1-5'; assert.equal(schools.id(kakatiya), '');
+  login = 'Sri Gayatri School'; assert.equal(schools.id(gayatri), 'b'); assert.match(schools.pages('Sri Gayatri School'), /Reports/);
   assert.equal(new Set(Object.values(schools.schools).map(item => item.session)).size, 2, 'each school has its own sign-in');
   // Parent messages: WhatsApp, SMS, Message sent, Diary written.
   const order = (text, words) => words.map(word => text.indexOf(word)).every((at, index, all) => at >= 0 && (!index || at > all[index - 1]));
