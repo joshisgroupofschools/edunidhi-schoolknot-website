@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-quick-open';
+const APP_BUILD='2026-12-30-lined-up';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -621,25 +621,26 @@ function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDe
 // records, so no receipt is copied or moved, and that software still opens alone. The Edunidhi login opens it: the
 // server checks the login and returns a sign-in for the accounts.
 const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
-// Students is this page's own list. Kakatiya opens for the management login only;
-// its staff keep using their own software.
+// Students is this page's own list. Each school opens for management and
+// for its own login. Kakatiya's own login is the accountant, who has no Reports.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',management:false,pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
-  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',management:true,pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
+  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',managementPages:['ANALYTICS'],pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
     // Used only a few times a month, so it waits under More.
     less:[['CASH_CLOSING','Accounts closing']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
-function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&(!school.management||currentAccessGroup()==='All Groups')?school:null;}
+function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&['All Groups',group].includes(currentAccessGroup())?school:null;}
+function schoolPages(group){const {pages,managementPages=[]}=ACCOUNT_SCHOOLS[group];return currentAccessGroup()==='All Groups'?pages:pages.filter(([view])=>!managementPages.includes(view));}
 function shownSchoolGroup(){if(!data||!sessionToken)return '';const group=isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value;return accountSchool(group)?group:'';}
 // accountsMode: '' = only this page's list, 'page' = an accounts page below the
 // header, 'form' = one form over the list.
 let accountsRequest=null,accountsLast=null,accountsMode='',accountsPage='',accountsReady=false,accountsShown=false,accountsSavedTimer=null,accountsSignIn=null,accountsSignedInAt=0,accountsPreloaded='';
 function renderSchoolTabs(){
   const tabs=document.getElementById('schoolTabs');if(!tabs)return;const group=accountsMode==='page'?accountsGroup:shownSchoolGroup(),shown=Boolean(group);tabs.hidden=!shown;document.body.classList.toggle('school-accounts-group',shown);if(!shown){closeSchoolMore();preloadSchoolAccounts(ACCOUNTS_GROUP,4000);return;}
-  const pages=ACCOUNT_SCHOOLS[group].pages;tabs.setAttribute('aria-label',`${group} pages`);
-  if(tabs.dataset.group!==group){
-    tabs.dataset.group=group;tabs.replaceChildren(...pages.map(([view,label])=>{const button=document.createElement('button');button.type='button';button.dataset.view=view;button.textContent=label;button.onclick=()=>view?openSchoolPage(view,group):closeSchoolAccounts();return button;}));
+  const pages=schoolPages(group),shownFor=`${currentAccessGroup()}|${group}`;tabs.setAttribute('aria-label',`${group} pages`);
+  if(tabs.dataset.shownFor!==shownFor){
+    tabs.dataset.group=group;tabs.dataset.shownFor=shownFor;tabs.replaceChildren(...pages.map(([view,label])=>{const button=document.createElement('button');button.type='button';button.dataset.view=view;button.textContent=label;button.onclick=()=>view?openSchoolPage(view,group):closeSchoolAccounts();return button;}));
     {const more=document.createElement('button');more.type='button';more.id='schoolMoreButton';more.textContent='More \u25be';more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');more.onclick=event=>{event.stopPropagation();toggleSchoolMore();};tabs.append(more);}
   }
   const open=accountsMode==='page'?accountsPage:'',known=pages.some(([view])=>view===open),lessOpen=(ACCOUNT_SCHOOLS[group].less||[]).find(([view])=>view===open),moreButton=document.getElementById('schoolMoreButton');if(moreButton)moreButton.textContent=`${lessOpen?lessOpen[1]:'More'} \u25be`;
@@ -756,11 +757,15 @@ function buildSchoolActions(student){
   add('settings-btn','Settings','Change this student\u2019s details and fees',()=>openStudentForm('FEE_STRUCTURE',student));
   return wrap;
 }
-// Kakatiya has its own buttons in each list, and Settings after them.
+// Kakatiya has its own buttons in each list, with Collect fees before them and
+// Settings after them.
 function addSettingsAction(student,wrap){
   if(!wrap||wrap.classList.contains('school-actions')||data?.financialDataUnavailable||!accountsStudentId(student))return wrap;
   const button=actionButton(wrap.classList.contains('work-actions')?'work-btn settings-btn':'settings-btn','Settings','Change this student\u2019s details and fees');
-  button.onclick=()=>openStudentForm('FEE_STRUCTURE',student);const contacts=wrap.querySelector('.parent-contacts');wrap.insertBefore(button,contacts||null);return wrap;
+  button.onclick=()=>openStudentForm('FEE_STRUCTURE',student);const contacts=wrap.querySelector('.parent-contacts');wrap.insertBefore(button,contacts||null);
+  // The message list is for messages; tapping the name still collects there.
+  if(outstandingTotal(student)>0&&!wrap.classList.contains('message-actions')){const collect=actionButton(wrap.classList.contains('work-actions')?'work-btn collect-btn':'collect-btn','Collect fees','Collect fees from this student');collect.onclick=()=>openStudentForm('PAYMENT',student);wrap.prepend(collect);}
+  return wrap;
 }
 // Tapping a student collects the fees. With nothing left to pay it opens the ledger.
 function openOnTap(td,name,student){
