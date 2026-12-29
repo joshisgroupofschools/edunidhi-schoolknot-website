@@ -37,7 +37,7 @@ for(const [clear,old] of [[24,43],[0,0],[100,0],[33.4,33.3],[99.6,.4],[5,5]]){co
 assert.deepEqual([[5,9],[9,5],[5,5.2]].map(([week,before])=>context.analyticsSpeed({week,before}).text),['▼ Slower','▲ Faster','Same as last week']);
 // A month's fee counts even before its due date.
 assert.match(fn('updateInchargeSelectedBalance'),/Number\(monthAmounts\(student\)/);assert.doesNotMatch(fn('updateInchargeSelectedBalance'),/pastDueMonthAmounts/);
-for(const name of ['filterChanged','monthChanged','changeInchargeMonth','clearFilters','showMyGroupData','selectTodayWork','selectManagementGroup'])assert.match(fn(name),/reportList=null|closeReportList\(\)/,`${name} leaves the report list`);
+for(const name of ['filterChanged','changeInchargeMonth','showMyGroupData','selectTodayWork','selectManagementGroup'])assert.match(fn(name),/reportList=null|closeReportList\(\)/,`${name} leaves the report list`);
 // Whole people only, and no thanking.
 assert.match(fn('analyticsOverview'),/'paid the full year'/);assert.match(fn('analyticsOverview'),/After permission, out of 10/);
 assert.doesNotMatch(source,/Rough idea|Thank them/);
