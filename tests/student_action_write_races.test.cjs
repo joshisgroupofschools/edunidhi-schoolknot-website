@@ -19,7 +19,7 @@ const context=vm.createContext({
   queueStudentCacheWrite(){},queueWorkSummaryRefresh(){},isInChargeLogin:()=>false,loginPaymentDeltaWarning:false,
   permissionSlipKey:student=>student.paymentKey||'PAYMENT_KEY',bulkPermissionSlipKey:()=>'',currentYearPaymentWorkKey:student=>student.paymentKey||'PAYMENT_KEY',permissionExpiringTomorrowWorkKey:student=>student.expiryKey||'',permissionGivenTodayMessageKey:student=>student.givenKey||'',effectivePermissionDate:student=>student.expiry||'',
 });
-vm.runInContext(`${fn('advanceWorkflowRevision')}\n${fn('nextStudentWriteEpoch')}\n${fn('isCurrentStudentWriteEpoch')}\n${fn('saveManualActionState')}\n${fn('saveWorkActionWithRetry')}\n${fn('savePermissionDate')}\n${fn('saveCardCollected')}\n${fn('savePermissionWorkIssued')}\nthis.saveManual=saveManualActionState;this.savePermission=savePermissionDate;this.saveCollected=saveCardCollected;this.saveWork=savePermissionWorkIssued`,context);
+vm.runInContext(`${fn('advanceWorkflowRevision')}\n${fn('nextStudentWriteEpoch')}\n${fn('isCurrentStudentWriteEpoch')}\n${fn('saveManualActionState')}\n${fn('saveWorkActionWithRetry')}\nfunction saveStudentWork(action,payload){return saveWorkActionWithRetry(action,payload);}\n${fn('savePermissionDate')}\n${fn('saveCardCollected')}\n${fn('savePermissionWorkIssued')}\nthis.saveManual=saveManualActionState;this.savePermission=savePermissionDate;this.saveCollected=saveCardCollected;this.saveWork=savePermissionWorkIssued`,context);
 const student={admission:'1001',name:'Test Student',manualActionState:'STOP'};
 const b1={disabled:false},b2={disabled:false};
 context.saveManual(student,'SEND',b1);

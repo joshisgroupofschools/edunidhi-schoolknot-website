@@ -803,6 +803,19 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     /* Did you know and the month row: no empty space. */
     html body .work-strip .today-work-insight{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0!important}
     html body .work-strip .today-work-insight h3{margin:0;font-size:12px}
+    /* Schools without cards: room for all five numbers of the messages. */
+    @media(min-width:1000px){html body #standardWorkGrid.incharge-work-grid.no-card-group:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(430px,1.9fr)!important}}
+    /* A fact with bars for every school stays as low as the month row beside it. */
+    @media(min-width:761px){
+      html body .work-strip .today-work-insight{gap:2px;padding-top:6px!important;padding-bottom:6px!important}
+      html body #todayWorkInsightText{flex-wrap:nowrap!important;gap:4px 16px!important;margin:0!important}
+      html body #todayWorkInsightText .fact-line{flex:1 1 180px}
+      html body #todayWorkInsightText:has(.is-list){margin-top:-18px!important}
+      html body #todayWorkInsightText .fact-bars.is-list{flex:0 0 auto;display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:1px 18px;max-width:none;margin:0!important;padding:0!important}
+      html body #todayWorkInsightText .fact-bars.is-list .fact-bar{grid-template-columns:100px 46px 34px;gap:6px}
+      html body #todayWorkInsightText .fact-bars.is-list .fact-bar i{height:6px}
+      html body #todayWorkInsightText .fact-bars.is-list .fact-bar>b{font-size:12px}
+    }
     /* Student list. */
     html body th[data-key],html body #tableHeaders th[data-key]{background:#f6f9fc!important;color:#5b7089!important;font-size:12px!important;font-weight:700!important}
     @media(min-width:761px){
@@ -824,7 +837,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     html body #activeFilterSummary{font-weight:700;color:#14243c}
     /* Header: often used pages in the row, the rest under More. */
     html body #toolsMoreButton{display:none}
-    @media(min-width:761px){html body.management-mode .management-header-actions>button.less-used{display:none!important}html body.management-mode .management-header-actions>button#toolsMoreButton{display:block}html body #statusPill,html body #statusPill *{white-space:nowrap}}
+    @media(min-width:761px){html body.management-mode .management-header-actions>button.less-used{display:none!important}html body.management-mode .management-header-actions>button#toolsMoreButton.is-needed{display:block}html body #statusPill,html body #statusPill *{white-space:nowrap}}
     body.accounts-open.accounts-window header::after{content:"";position:absolute;inset:0;z-index:9999;background:#0f172a80}
     body.accounts-open{overflow:hidden}body.accounts-open main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}body.accounts-open .school-accounts:not(.is-form) iframe{height:calc(100dvh - var(--accounts-top,60px));min-height:0}
     /* Payment analytics: one screen for each question. */
@@ -1328,6 +1341,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(min-width:1100px){html body table:has(>#studentRows .work-actions:not(.school-actions)) th[data-key="actions"]{width:474px!important}}
     @media(max-width:760px){html body #studentRows .parent-contacts{flex:1 0 100%;justify-content:space-between;gap:6px}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions .parent-contacts button.contact-btn{width:38px!important;flex-basis:38px;height:38px!important;min-height:38px!important}}
   </style>
-  <script src="app.js?v=2026-12-30-steady-rows"></script>
+  <script src="app.js?v=2026-12-30-marks-stay"></script>
 </body>
 </html>

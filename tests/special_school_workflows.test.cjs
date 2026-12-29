@@ -1,6 +1,6 @@
 'use strict';
 // SSC KG, EUROKIDS and Sri Gayatri give no cards: they use the same lists as
-// everyone else, named NO DUE, SLIPS TO ISSUE, NO PERMISSION and the messages.
+// everyone else, named NO DUE, PERMISSION GIVEN, NO PERMISSION and the messages.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
 const source = fs.readFileSync('app.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
 const fn = name => { const start = source.indexOf(`function ${name}(`), end = source.indexOf('\nfunction ', start + 10); assert.ok(start >= 0 && end > start, `${name} exists`); return source.slice(start, end); };
@@ -10,7 +10,7 @@ const context = vm.createContext({String, isInChargeLogin: () => inCharge, curre
 vm.runInContext([fn('noSlipGroup'), 'function noSlipView(){return noSlipGroup(currentAccessGroup());}', fn('noCardWorkflowGroup'), fn('noCardView'), titles, fn('workTitle'), fn('workItemDone')].join('\n').replace(`${titles}\n${titles}`, titles).replace(/const WORK_TITLES=/g, 'var WORK_TITLES='), context);
 for (inCharge of [false, true]) {
   for (group of ['SSC KG', 'EUROKIDS', 'Sri Gayatri School']) {
-    assert.equal(context.workTitle('BIOMETRIC_TO_ISSUE'), 'NO DUE'); assert.equal(context.workTitle('PERMISSION_TO_ISSUE_PAID'), group === 'SSC KG' ? 'SLIPS TO ISSUE' : 'PERMISSION GIVEN'); assert.equal(context.workTitle('TODAY_ACTION_LIST'), 'NO PERMISSION');
+    assert.equal(context.workTitle('BIOMETRIC_TO_ISSUE'), 'NO DUE'); assert.equal(context.workTitle('PERMISSION_TO_ISSUE_PAID'), 'PERMISSION GIVEN'); assert.equal(context.workTitle('TODAY_ACTION_LIST'), 'NO PERMISSION');
     assert.equal(context.workItemDone({}, 'BIOMETRIC_TO_ISSUE'), false, 'there is no card to mark');
   }
   for (group of ['All', 'SSC 1-5', 'Kakatiya School']) {
