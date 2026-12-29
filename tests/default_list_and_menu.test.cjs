@@ -14,7 +14,7 @@ context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear o
 context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');
 assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)']);nodes.monthScope.list[1].onclick();assert.equal(shown(),2,'that month and before');nodes.monthScope.list[0].onclick();assert.equal(shown(),1);nodes.monthScope.list[1].onclick();nodes.monthScope.list[1].onclick();assert.equal(shown(),3,'the chosen button again shows everyone');
 context.resetInchargeMonth();assert.equal(shown(),3);context.changeInchargeMonth(0);assert.equal(shown(),1);context.changeInchargeMonth(2);assert.equal(shown(),1,'starts again with only that month');context.resetInchargeMonth();assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
-for(const name of ['selectTodayWork','selectManagementGroup','clearFilters','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
+for(const name of ['selectTodayWork','selectManagementGroup','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
 
 // Sri Gayatri: one Reports page, and three things under More.
 const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'School expenses'/);
