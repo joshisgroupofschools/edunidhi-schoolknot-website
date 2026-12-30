@@ -7,7 +7,7 @@ const cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,sta
 (async()=>{
   let finish,list={groups:{'SSC 1-5':[{admission:'1',group:'SSC 1-5',cardStatus:'',due:500},{admission:'2',group:'SSC 1-5',cardStatus:'',due:10}]}};
   const context=vm.createContext({Map,Set,Object,Array,String,Number,setTimeout,allStudents:()=>Object.values(list.groups).flat(),invalidateStudentMetrics(){},saveWorkActionWithRetry:()=>new Promise((resolve,reject)=>{finish={resolve,reject};})});
-  vm.runInContext(`${cut('function studentRevisionKey(','\nfunction ')}\n${cut('const CARD_FIELDS=','\nfunction saveWorkActionWithRetry')}\nthis.save=saveStudentWork;this.keep=keepStudentsBeingSaved;`,context);
+  vm.runInContext(`${cut('function studentRevisionKey(','\nfunction ')}\n${cut('const EXCEPTION_FIELDS=','\nfunction saveWorkActionWithRetry')}\nthis.save=saveStudentWork;this.keep=keepStudentsBeingSaved;`,context);
   const tapped=list.groups['SSC 1-5'][0];tapped.cardStatus='COLLECTED';
   context.save('saveActionState',{admission:'1',group:'SSC 1-5',state:'CARD_COLLECTED'}).catch(()=>{});
   const fresh=()=>({groups:{'SSC 1-5':[{admission:'1',group:'SSC 1-5',cardStatus:'',due:300,permissionDate:'2026-12-31'},{admission:'2',group:'SSC 1-5',cardStatus:'ISSUED',due:0}]}});

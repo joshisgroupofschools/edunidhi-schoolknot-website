@@ -65,7 +65,7 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.match(source, /event\.data\.type==='closed'\)\{closeSchoolForm/);
   assert.doesNotMatch(html + source, /Fees and accounts<|schoolTabFollowUp/);
   // An exception date becomes the permission date on the page at once.
-  assert.match(fn('storeCardException'), /student\.permissionDate=permission\.permissionDate/);
+  assert.match(fn('setExceptionPermission'), /student\.permissionDate=date/);
   assert.match(source, /event\.origin!==window\.location\.origin\|\|event\.source!==frame\.contentWindow/);
   assert.match(fn('lockWebsite'), /closeSchoolAccounts\(true\)/); assert.match(fn('closeSchoolAccounts'), /accountsSignIn=null;[^\n]*removeItem\(school\.session\)/);
 }

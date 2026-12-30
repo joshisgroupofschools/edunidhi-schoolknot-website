@@ -1,0 +1,24 @@
+// A card exception shows at once, and a date given after a part payment is never asked again.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n'),cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start,from);return source.slice(start,end);},line=name=>source.match(new RegExp(`function ${name}\\([^\\n]+`))[0];
+(async()=>{
+  const said=[],nodes={cardHoldDate:{value:'2027-01-04'},cardHoldModal:{hidden:false}};let finish,sent;
+  const context=vm.createContext({console,Map,WeakMap,safe:value=>String(value??''),studentWriteEpochs:new WeakMap(),document:{getElementById:id=>nodes[id]||={}},localIsoToday:()=>'2026-12-30',toIsoDate:value=>String(value||'').slice(0,10),formatPermissionDisplayDate:value=>value,
+    requireFreshStudentData:()=>true,status:(...words)=>said.push(words),publicActionError:error=>error.message,invalidateStudentMetrics(){},renderRows(){},queueStudentCacheWrite(){},queueWorkSummaryRefresh(){},advanceWorkflowRevision(){},setCardHoldNote(){},saveStudentWork:(action,payload)=>{sent=[action,payload];return new Promise((resolve,reject)=>{finish={resolve,reject};});}});
+  vm.runInContext([cut('const EXCEPTION_FIELDS=','\n'),line('nextStudentWriteEpoch'),line('isCurrentStudentWriteEpoch'),'let cardHoldStudent=null;',line('closeCardHoldDialog'),cut('function setCardException(','function savePermissionActionDate('),'this.open=student=>{cardHoldStudent=student;};this.give=saveCardHoldAuthorization;this.take=revokeCardHoldAuthorization;'].join('\n'),context);
+  const student={name:'TEST',admission:'1',group:'G',permissionDate:'2026-12-20',permissionDateSource:'BULK',permissionDateUpdatedAt:'2026-12-10T05:00:00Z',permissionHistory:[],temporaryAuthorizations:{}},first=JSON.stringify(student);
+  context.open(student);let saving=context.give();
+  assert.equal(nodes.cardHoldModal.hidden,true,'the box closes before the save ends');assert.equal(student.cardHoldAuthorization.expiresOn,'2027-01-04');assert.equal(student.permissionDate,'2027-01-04');assert.deepEqual([sent[0],sent[1].type,sent[1].date],['saveTemporaryAuthorization','MUST_HOLD_CARD','2027-01-04']);
+  finish.reject(new Error('No reply'));await saving;assert.equal(JSON.stringify(Object.fromEntries(Object.keys(JSON.parse(first)).map(key=>[key,student[key]]))),first,'a failed save puts everything back');assert.equal(said.at(-1)[0],'Exception not saved');assert.equal(student.cardHoldAuthorization,undefined);
+  context.open(student);saving=context.give();finish.resolve({ok:true,data:{type:'MUST_HOLD_CARD',expiresOn:'2027-01-04',eventKey:'REAL',permission:{permissionDate:'2027-01-04',permissionDateSource:'INDIVIDUAL',updatedAt:'2026-12-30T06:00:00Z'}}});await saving;
+  assert.equal(student.cardHoldAuthorization.eventKey,'REAL');assert.equal(student.permissionHistory.length,1);assert.equal(student.permissionHistory[0].changedAt,'2026-12-30T06:00:00Z');assert.equal(said.at(-1)[0],'Exception saved');
+  context.open(student);saving=context.take();assert.ok(student.cardHoldAuthorization.revokedAt);assert.equal(student.permissionDate,'2027-01-04','the date stays');finish.resolve({ok:true,data:{revokedAt:'X'}});await saving;assert.equal(student.cardHoldAuthorization.revokedAt,'X');
+
+  const paid=Date.parse('2026-12-21T10:00:00Z'),dates=vm.createContext({toIsoDate:value=>String(value||'').slice(0,10),paymentTimestamp:()=>paid,effectivePermissionDate:student=>student.permissionDate,bulkPermissionSlipKey:student=>student.permissionDateSource==='BULK'?'BULK':'',noPaymentSincePermission:()=>false,currentYearPaymentWorkKey:()=>''});
+  vm.runInContext(['dateGivenAfterPart','partDateNeeded','permissionSlipKey'].map(line).join('\n')+'\nthis.ask=partDateNeeded;this.key=permissionSlipKey;',dates);
+  const part=change=>({partialPaymentEventKey:'R|H',partialPaymentReviewPending:true,permissionDate:'2027-01-04',permissionDateSource:'BULK',permissionDateUpdatedAt:'2026-12-28T20:00:00Z',...change});
+  assert.equal(dates.ask(part()),false,'a date given to many after the payment is the new date');assert.equal(dates.key(part()),'BULK');
+  const before=part({permissionDateUpdatedAt:'2026-12-15T20:00:00Z',permissionDateSource:'INDIVIDUAL'});assert.equal(dates.ask(before),true,'a date from before the payment is not');assert.notEqual(dates.key(before),dates.key({...before,partialPaymentReviewPending:false,partialPaymentReviewDate:'2027-01-04'}),'a new date needs a new slip');
+  assert.match(source,/button\.dataset\.saved!=='yes'&&!permissionIsActive\(student\)\)/,'Mark issued asks a date only when none is running');
+  console.log('Exceptions and part payment dates passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

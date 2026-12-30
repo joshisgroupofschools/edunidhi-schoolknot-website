@@ -23,15 +23,15 @@ const paidSlip=source.match(/function paidPermissionWorkEligible\(student\)\{[^\
 const slipKey=source.match(/function permissionSlipKey\(student\)\{[^\n]+/)[0];
 const slipPending=source.match(/function permissionToIssueToday\(student\)\{[^\n]+/)[0];
 const partialContext=vm.createContext({String,Boolean,pastDueTotal:s=>s.due,studentToleranceFor:s=>s.tolerance,totalPaid:s=>s.totalPaid,currentYearPaymentWorkKey:s=>s.partialPaymentEventKey||'',noPaymentSincePermission:()=>true,permissionGivenToday:()=>false,bulkPermissionSlipKey:()=>'',permissionNoPaymentWorkKey:()=>'',cardToCollectBackEligible:s=>s.due>s.tolerance,permissionSlipPopulationEligible:s=>s.due>s.tolerance,effectivePermissionDate:()=>'2026-12-30',toIsoDate:v=>String(v||''),permissionSlipEligible:s=>s.partialPaymentEventKey&&s.due>s.tolerance});
-vm.runInContext(`${source.match(/function noSlipGroup\([^\n]+/)[0]}; ${source.match(/function slipWorkEligible\([^\n]+/)[0]}; ${currentPaymentKey};${paidSlip};${slipKey};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
+vm.runInContext(`${source.match(/function noSlipGroup\([^\n]+/)[0]}; ${source.match(/function slipWorkEligible\([^\n]+/)[0]}; ${source.match(/function dateGivenAfterPart\([^\n]+/)[0]};${currentPaymentKey};${paidSlip};${slipKey};${slipPending};this.paidSlip=paidPermissionWorkEligible;this.pending=permissionToIssueToday`,partialContext);
 const pendingPartial={due:900,tolerance:100,totalPaid:25,partialPaymentEventKey:'R-NEW|HASH',permissionWorkIssuedPaymentKey:'OLD-KEY'};
 assert.equal(partialContext.paidSlip(pendingPartial),true,'a genuine positive partial receipt qualifies even outside the old seven-day window');
 assert.equal(partialContext.pending(pendingPartial),true,'a partial payment resets an old issued slip key into the pending queue');
-pendingPartial.permissionWorkIssuedPaymentKey=pendingPartial.partialPaymentEventKey;
+pendingPartial.permissionWorkIssuedPaymentKey='SLIP|2026-12-30|R-NEW|HASH';
 assert.equal(partialContext.pending(pendingPartial),false,'the new receipt event can be marked issued idempotently');
 assert.match(source,/function refreshDashboardForWorkflowRetry[\s\S]*fetchDashboardData\(\{force:true\}\)/,'uncertain and stale action saves reread authoritative dashboard state');
 assert.match(source,/function saveWorkActionWithRetry[\s\S]*refreshDashboardForWorkflowRetry\(payload\)/,'stale action saves verify the result before retrying');
-assert.match(source,/partialPaymentReviewPending\?latestRecordedPermissionDate\(student\):effectivePermissionDate\(student\)/,'partial-payment review offers the recorded permission date without fabricating a replacement');
+assert.match(source,/partDateNeeded\(student\)\?latestRecordedPermissionDate\(student\):effectivePermissionDate\(student\)/,'partial-payment review offers the recorded permission date without fabricating a replacement');
 assert.match(source,/workType==='PARTIAL_PAYMENT_MESSAGE'/,'reviewed partial payment creates an event-keyed parent-message task');
 assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*?left<=population/,'queue population inconsistencies retain raw counts and are flagged instead of hidden by clamping');
 

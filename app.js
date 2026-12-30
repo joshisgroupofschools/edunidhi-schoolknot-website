@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-no-kg-diary';
+const APP_BUILD='2026-12-30-fee-lines';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1054,9 +1054,13 @@ function paymentDateGaveNoTime(student){
   const saved=[{permissionDate:student.permissionDate,changedAt:student.permissionDateUpdatedAt},...(student.permissionHistory||[])].filter(item=>toIsoDate(item.permissionDate)===till&&item.changedAt).map(item=>indiaDateKey(item.changedAt)).sort().pop();
   return Boolean(saved)&&till<=saved;
 }
+// A date given after the part payment, to one student or to many together, is
+// the new date. A date given before the payment is still asked again once it ends.
+function dateGivenAfterPart(student){return Boolean(student.partialPaymentEventKey&&toIsoDate(student.permissionDate))&&Date.parse(student.permissionDateUpdatedAt||'')>paymentTimestamp(student);}
+function partDateNeeded(student){return Boolean(student.partialPaymentReviewPending)&&!dateGivenAfterPart(student);}
 // A part payment needs a new slip: until the new date is saved, or for a week
 // after a payment made since the last permission.
-function paidPermissionWorkEligible(student){const partialKey=String(student.partialPaymentEventKey||'');if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))||pastDueTotal(student)<=studentToleranceFor(student)||permissionGivenToday(student))return false;if(partialKey)return !student.partialPaymentReviewDate||paymentDateGaveNoTime(student);return totalPaid(student)>0&&paymentReceivedInWorkWindow(student)&&Boolean(effectivePermissionDate(student))&&!noPaymentSincePermission(student);}
+function paidPermissionWorkEligible(student){const partialKey=String(student.partialPaymentEventKey||'');if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))||pastDueTotal(student)<=studentToleranceFor(student)||permissionGivenToday(student))return false;if(partialKey)return !(student.partialPaymentReviewDate||dateGivenAfterPart(student))||paymentDateGaveNoTime(student);return totalPaid(student)>0&&paymentReceivedInWorkWindow(student)&&Boolean(effectivePermissionDate(student))&&!noPaymentSincePermission(student);}
 function permissionSlipEligible(student){if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student)))return false;return Boolean(bulkPermissionSlipKey(student)&&hasValidCurrentPermission(student))||paidPermissionWorkEligible(student);}
 // Establish the permission/slip population independently first. A valid
 // current permission always protects a student from Action List, including
@@ -1064,7 +1068,7 @@ function permissionSlipEligible(student){if((typeof temporaryAuthorizationActive
 function permissionSlipPopulationEligible(student){return cardToCollectBackEligible(student)&&!(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))&&(permissionIsActive(student)||permissionSlipEligible(student));}
 // One slip per permission date or payment. The key must not change by itself
 // from one day to the next, or an issued slip would come back as pending.
-function permissionSlipKey(student){const expiry=effectivePermissionDate(student),partialKey=String(student.partialPaymentEventKey||''),reviewed=toIsoDate(student.partialPaymentReviewDate);if(partialKey&&(!reviewed||reviewed===expiry))return partialKey;const bulkKey=bulkPermissionSlipKey(student);if(bulkKey)return bulkKey;const given=(student.permissionHistory||[]).filter(item=>!['BULK','MANUAL_BULK'].includes(String(item.source||'').toUpperCase())&&toIsoDate(item.permissionDate)===expiry&&item.changedAt).sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)).pop(),unpaid=noPaymentSincePermission(student);if(given&&expiry&&unpaid)return `NO_PAYMENT|${expiry}|${indiaDateKey(given.changedAt)}`;return (!partialKey&&!unpaid&&currentYearPaymentWorkKey(student))||(expiry?`SLIP|${expiry}`:'');}
+function permissionSlipKey(student){const expiry=effectivePermissionDate(student),partialKey=String(student.partialPaymentEventKey||''),reviewed=toIsoDate(student.partialPaymentReviewDate);if(partialKey&&reviewed===expiry)return partialKey;if(partialKey&&!reviewed&&!dateGivenAfterPart(student))return expiry?`SLIP|${expiry}|${partialKey}`:partialKey;const bulkKey=bulkPermissionSlipKey(student);if(bulkKey)return bulkKey;const given=(student.permissionHistory||[]).filter(item=>!['BULK','MANUAL_BULK'].includes(String(item.source||'').toUpperCase())&&toIsoDate(item.permissionDate)===expiry&&item.changedAt).sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)).pop(),unpaid=noPaymentSincePermission(student);if(given&&expiry&&unpaid)return `NO_PAYMENT|${expiry}|${indiaDateKey(given.changedAt)}`;return (!partialKey&&!unpaid&&currentYearPaymentWorkKey(student))||(expiry?`SLIP|${expiry}`:'');}
 // These schools keep no slip record, so nothing waits for staff there.
 function noSlipGroup(group){return ['SSC KG','EUROKIDS','SRI GAYATRI SCHOOL'].includes(String(group||'').toUpperCase());}
 function slipWorkEligible(student){return !noSlipGroup(student.group)&&permissionSlipPopulationEligible(student);}
@@ -1458,7 +1462,7 @@ function openPermissionActions(student){
   permissionActionStudent=student;if(pickPermissionDate(student))return;
   // Only for an old browser that cannot open the calendar by itself.
   document.getElementById('permissionActionTitle').textContent=safe(student.name)+' - '+safe(student.className);
-  const input=document.getElementById('permissionActionDate'),save=document.getElementById('savePermissionDateButton');input.value=student.partialPaymentReviewPending?latestRecordedPermissionDate(student):effectivePermissionDate(student);input.disabled=false;save.disabled=false;document.getElementById('permissionActionModal').hidden=false;
+  const input=document.getElementById('permissionActionDate'),save=document.getElementById('savePermissionDateButton');input.value=partDateNeeded(student)?latestRecordedPermissionDate(student):effectivePermissionDate(student);input.disabled=false;save.disabled=false;document.getElementById('permissionActionModal').hidden=false;
 }
 function pickPermissionDate(student){
   if(typeof HTMLInputElement==='undefined'||!('showPicker'in HTMLInputElement.prototype))return false;
@@ -1466,7 +1470,7 @@ function pickPermissionDate(student){
   const old=document.getElementById('permissionDatePicker');if(old){old.onblur=null;old.remove();}
   const row=[...document.querySelectorAll('#studentRows tr')].find(item=>item.dataset.admission===safe(student.admission)&&item.dataset.group===safe(student.group)),place=(row?.querySelector('td[data-key="permissionDate"]')||document.activeElement||document.body).getBoundingClientRect(),input=document.createElement('input');
   // A new date must be chosen after a part payment, so nothing is chosen yet.
-  input.type='date';input.id='permissionDatePicker';input.setAttribute('aria-label',`Permission till for ${safe(student.name)}`);const askNew=student.partialPaymentReviewPending||paymentDateGaveNoTime(student);input.value=askNew?'':effectivePermissionDate(student);if(askNew)input.min=dayFromToday(1);
+  input.type='date';input.id='permissionDatePicker';input.setAttribute('aria-label',`Permission till for ${safe(student.name)}`);const askNew=partDateNeeded(student)||paymentDateGaveNoTime(student);input.value=askNew?'':effectivePermissionDate(student);if(askNew)input.min=dayFromToday(1);
   input.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-180)))}px`;input.style.top=`${Math.round(Math.max(8,Math.min(place.bottom-34,window.innerHeight-40)))}px`;
   const before=input.value,isApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let finished=false;
   const finish=()=>{if(finished)return;const date=input.value;if(date===before){return;}if(date&&!/^20\d\d-/.test(date))return;finished=true;input.remove();savePermissionDate(student,input);};
@@ -1487,10 +1491,34 @@ function openCardHoldDialog(student){cardHoldStudent=student;const till=cardExce
 function closeCardHoldDialog(){document.getElementById('cardHoldModal').hidden=true;cardHoldStudent=null;}
 function setCardHoldNote(text){const note=document.getElementById('cardHoldNote');note.textContent=text;note.hidden=!text;}
 // The exception date is also saved as the permission date, so every list and
-// message shows the date that was given last.
-function storeCardException(student,item){student.temporaryAuthorizations=student.temporaryAuthorizations||{};student.temporaryAuthorizations.MUST_HOLD_CARD=item;student.cardHoldAuthorization=item;const permission=item.permission;if(permission?.permissionDate){student.permissionHistory=(student.permissionHistory||[]).concat([{changedAt:permission.updatedAt,previousDate:String(student.permissionDate||''),permissionDate:permission.permissionDate,source:'MANUAL'}]);student.permissionDate=permission.permissionDate;student.permissionDateSource=permission.permissionDateSource||'INDIVIDUAL';student.permissionDateUpdatedAt=permission.updatedAt;student.permissionRecordConflict=false;delete student.permissionWorkNoPaymentKey;advanceWorkflowRevision(item.authorizationRevision);}advanceWorkflowRevision(item.workflowRevision);invalidateStudentMetrics(student);cacheCurrentData();closeCardHoldDialog();renderRows({refreshCounts:true});}
-function saveCardHoldAuthorization(){const student=cardHoldStudent,date=document.getElementById('cardHoldDate').value,button=document.getElementById('saveCardHoldButton');if(!student||button.disabled)return;if(!date||date<localIsoToday()){setCardHoldNote('Choose today or a later date.');return;}button.disabled=true;button.textContent='Saving...';setCardHoldNote('');saveWorkActionWithRetry('saveTemporaryAuthorization',{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD',date}).then(result=>{storeCardException(student,result.data);status('Exception saved',`${safe(student.name)} can have the card till ${formatPermissionDisplayDate(date)}. Permission till is the same date.`);}).catch(error=>{setCardHoldNote(`Not saved. ${publicActionError(error)}`);status('Exception not saved',publicActionError(error),true);}).finally(()=>{button.disabled=false;button.textContent='Save';});}
-function revokeCardHoldAuthorization(){const student=cardHoldStudent,button=document.getElementById('revokeCardHoldButton'),item=student?.temporaryAuthorizations?.MUST_HOLD_CARD||student?.cardHoldAuthorization;if(!student||!item||button.disabled)return;button.disabled=true;saveWorkActionWithRetry('revokeTemporaryAuthorization',{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD'}).then(result=>{storeCardException(student,{...item,revokedAt:result.data.revokedAt||new Date().toISOString(),workflowRevision:result.data.workflowRevision});status('Exception removed',`${safe(student.name)} is back to the normal fee rule.`);}).catch(error=>{setCardHoldNote(`Not saved. ${publicActionError(error)}`);status('Exception not removed',publicActionError(error),true);}).finally(()=>{button.disabled=false;});}
+// message shows the date that was given last. The list changes at once and the
+// save runs behind it; only a failed save puts the old values back.
+function setCardException(student,item){student.temporaryAuthorizations={...student.temporaryAuthorizations,MUST_HOLD_CARD:item};student.cardHoldAuthorization=item;}
+function setExceptionPermission(student,date,at){student.permissionHistory=(student.permissionHistory||[]).concat([{changedAt:at,previousDate:String(student.permissionDate||''),permissionDate:date,source:'MANUAL'}]);student.permissionDate=date;student.permissionDateSource='INDIVIDUAL';student.permissionDateUpdatedAt=at;student.permissionRecordConflict=false;delete student.permissionWorkNoPaymentKey;}
+function showCardException(student){invalidateStudentMetrics(student);renderRows({refreshCounts:true});queueStudentCacheWrite();}
+function sendCardException(student,action,payload,saved,done,failed){
+  const before=EXCEPTION_FIELDS.map(field=>[field,Object.hasOwn(student,field),student[field]]),epoch=nextStudentWriteEpoch(student,'permission');
+  return ()=>saveStudentWork(action,{admission:safe(student.admission),group:safe(student.group),type:'MUST_HOLD_CARD',...payload}).then(result=>{
+    if(result.data?.authorizationRevision)advanceWorkflowRevision(result.data.authorizationRevision);advanceWorkflowRevision(result.data?.workflowRevision);
+    if(!isCurrentStudentWriteEpoch(student,'permission',epoch))return;saved(result.data||{});invalidateStudentMetrics(student);queueStudentCacheWrite();queueWorkSummaryRefresh();status(...done);
+  }).catch(error=>{
+    if(!isCurrentStudentWriteEpoch(student,'permission',epoch))return;before.forEach(([field,had,value])=>{if(had)student[field]=value;else delete student[field];});showCardException(student);
+    status(failed,`${safe(student.name||student.admission)}: ${publicActionError(error)}`,true);
+  });
+}
+function saveCardHoldAuthorization(){
+  const student=cardHoldStudent,date=document.getElementById('cardHoldDate').value;if(!student||!requireFreshStudentData())return;if(!date||date<localIsoToday()){setCardHoldNote('Choose today or a later date.');return;}
+  const at=new Date().toISOString(),send=sendCardException(student,'saveTemporaryAuthorization',{date},reply=>{
+    const {permission,...item}=reply;setCardException(student,item);if(!permission?.permissionDate)return;const entry=(student.permissionHistory||[]).find(line=>line.changedAt===at);if(entry)entry.changedAt=permission.updatedAt;student.permissionDate=permission.permissionDate;student.permissionDateSource=permission.permissionDateSource||'INDIVIDUAL';student.permissionDateUpdatedAt=permission.updatedAt;
+  },['Exception saved',`${safe(student.name)} can have the card till ${formatPermissionDisplayDate(date)}. Permission till is the same date.`],'Exception not saved');
+  setCardException(student,{type:'MUST_HOLD_CARD',expiresOn:date,eventKey:`SAVING|${at}`,createdAt:at,updatedAt:at,revokedAt:''});if(toIsoDate(student.permissionDate)!==date)setExceptionPermission(student,date,at);
+  closeCardHoldDialog();showCardException(student);status('Saving exception',safe(student.name));return send();
+}
+function revokeCardHoldAuthorization(){
+  const student=cardHoldStudent,item=student?.temporaryAuthorizations?.MUST_HOLD_CARD||student?.cardHoldAuthorization;if(!student||!item||!requireFreshStudentData())return;
+  const send=sendCardException(student,'revokeTemporaryAuthorization',{},reply=>setCardException(student,{...item,revokedAt:reply.revokedAt||new Date().toISOString()}),['Exception removed',`${safe(student.name)} is back to the normal fee rule.`],'Exception not removed');
+  setCardException(student,{...item,revokedAt:new Date().toISOString()});closeCardHoldDialog();showCardException(student);return send();
+}
 function savePermissionActionDate(){if(!permissionActionStudent)return;savePermissionDate(permissionActionStudent,document.getElementById('permissionActionDate'));}
 // Dates, SEND/STOP, slips and messages can be saved against the last verified
 // list when the server says so. Cards depend on the latest balance (strict).
@@ -1502,10 +1530,10 @@ function isCurrentStudentWriteEpoch(student,channel,epoch){return Number(student
 function savePermissionDate(student,input){
   if(!requireFreshStudentData()||!student||!input||input.disabled)return;
   input.disabled=true;
-  const date=input.value,partialReview=Boolean(student.partialPaymentEventKey&&student.partialPaymentReviewPending),writeEpoch=nextStudentWriteEpoch(student,'permission'),previousDate=String(student.permissionDate||''),previousSource=student.permissionDateSource,previousUpdatedAt=student.permissionDateUpdatedAt,previousHistory=(student.permissionHistory||[]).slice(),previousReviewDate=student.partialPaymentReviewDate,previousReviewPending=student.partialPaymentReviewPending,optimisticAt=new Date().toISOString();
+  const date=input.value,partialReview=Boolean(student.partialPaymentEventKey&&partDateNeeded(student)),writeEpoch=nextStudentWriteEpoch(student,'permission'),previousDate=String(student.permissionDate||''),previousSource=student.permissionDateSource,previousUpdatedAt=student.permissionDateUpdatedAt,previousHistory=(student.permissionHistory||[]).slice(),previousReviewDate=student.partialPaymentReviewDate,previousReviewPending=student.partialPaymentReviewPending,optimisticAt=new Date().toISOString();
   if(partialReview&&!date){input.disabled=false;status('Choose a permission date','Select the date requested by the parent, then save the review.',true);return;}
   if((partialReview||paymentDateGaveNoTime(student))&&date&&date<=localIsoToday()){input.disabled=false;status('Choose a later date','This parent has just paid. Give a date after today.',true);return;}
-  const previousConflict=student.permissionRecordConflict;student.permissionRecordConflict=false;student.permissionDate=date;student.permissionDateSource='INDIVIDUAL';student.permissionDateUpdatedAt=optimisticAt;
+  const previousConflict=student.permissionRecordConflict;student.permissionRecordConflict=false;student.permissionDate=date;student.permissionDateSource='INDIVIDUAL';student.permissionDateUpdatedAt=optimisticAt;if(partialReview){student.partialPaymentReviewDate=date;student.partialPaymentReviewPending=false;}
   if(date&&(date!==previousDate||String(previousSource||'').toUpperCase()==='BULK'))student.permissionHistory=previousHistory.concat([{changedAt:optimisticAt,previousDate,permissionDate:date,source:'MANUAL'}]);
   delete student.permissionWorkNoPaymentKey;invalidateStudentMetrics(student);closePermissionActions();renderRows({refreshCounts:true});
   saveStudentWork(partialReview?'reviewPartialPayment':'savePermission',{admission:safe(student.admission),group:safe(student.group),date,...(partialReview?{paymentKey:student.partialPaymentEventKey}:{})}).then(result=>{
@@ -1540,8 +1568,9 @@ async function refreshDashboardForWorkflowRetry(payload){const scrollY=window.sc
 function isUncertainWriteTransportError(error){return error?.outcomeUnknown===true||error?.code==='API_RESPONSE_TIMEOUT'||error?.code==='API_POST_SUBMIT_FAILED';}
 // While a mark is being saved, a fresh student list can arrive that does not
 // have it yet. Keep the same student row, with what staff just tapped.
+const EXCEPTION_FIELDS=['temporaryAuthorizations','cardHoldAuthorization','permissionDate','permissionDateSource','permissionDateUpdatedAt','permissionHistory','permissionRecordConflict','permissionWorkNoPaymentKey'];
 const CARD_FIELDS=['cardStatus','cardStatusUpdatedAt','cardWorkIssuedPaymentKey','manualActionState','manualActionUpdatedAt'],PERMISSION_FIELDS=['permissionDate','permissionDateSource','permissionDateUpdatedAt','permissionHistory','permissionRecordConflict','partialPaymentReviewDate','partialPaymentReviewPending'],MARK_FIELDS=['permissionWorkIssuedPaymentKey','expiringTomorrowMessageKey','expiringTomorrowMessageSentAt','permissionGivenTodayMessageKey','permissionGivenTodayMessageSentAt','diaryWrittenKey','diaryWrittenAt','slipCollectedKey','slipCollectedMessageKey','slipCollectedMessageSentAt','permissionSlipMessageKey','partialPaymentMessageKey','partialPaymentMessageSentAt'];
-const savingStudents=new Map(),SAVED_FIELDS={saveActionState:CARD_FIELDS,savePermission:PERMISSION_FIELDS,reviewPartialPayment:PERMISSION_FIELDS,saveWorkIssue:[...MARK_FIELDS,...CARD_FIELDS]};
+const savingStudents=new Map(),SAVED_FIELDS={saveActionState:CARD_FIELDS,savePermission:PERMISSION_FIELDS,reviewPartialPayment:PERMISSION_FIELDS,saveWorkIssue:[...MARK_FIELDS,...CARD_FIELDS],saveTemporaryAuthorization:EXCEPTION_FIELDS,revokeTemporaryAuthorization:EXCEPTION_FIELDS};
 function keepStudentsBeingSaved(dashboard,exceptKey=''){
   for(const [key,entry] of savingStudents){
     if(key===exceptKey||!entry.student)continue;const list=dashboard?.groups?.[entry.student.group],index=Array.isArray(list)?list.findIndex(item=>studentRevisionKey(item)===key):-1;if(index<0||list[index]===entry.student)continue;
@@ -1823,29 +1852,38 @@ function permissionWasRequested(student){
   if(oneDayPermissionActive(student))return true;const saved=latestRecordedPermissionDate(student);if(!saved)return false;
   const source=toIsoDate(student.permissionDate)===saved&&student.permissionDateSource?student.permissionDateSource:(student.permissionHistory||[]).filter(item=>toIsoDate(item.permissionDate)===saved).pop()?.source;return !['BULK','MANUAL_BULK'].includes(String(source||'').toUpperCase());
 }
+// Each unpaid fee on its own line: "• School Fee - Installment 6 [October]".
+function dueFeeLines(student){
+  const title=value=>safe(value).replace(/\b(SSC|CBSE)\b/gi,'').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s/(-])([a-z])/g,(all,before,letter)=>before+letter.toUpperCase());
+  const items=studentComponents(student).filter(item=>Number(item.dueTillDateAmount||0)>0).map((item,index)=>({item,index,at:parseDate(item.dueDate)?.getTime()||0})).sort((a,b)=>a.at-b.at||a.index-b.index);
+  return [...new Set(items.map(({item})=>{
+    const label=safe(item.label||item.installment).toUpperCase(),number=label.match(/INSTALL?MENT\s*-?\s*(\d+(?:\/\d+)?)/)?.[1],range=label.match(/^([A-Z]{3})[A-Z]*\s*(\d{1,2})\s*-\s*([A-Z]{3})[A-Z]*\s*(\d{1,2})$/),month=dueMonth(item),short=text=>text[0]+text.slice(1).toLowerCase();
+    const head=title(item.feeHead||label)||'Fee',when=range?`${range[2]} ${short(range[1])} to ${range[4]} ${short(range[3])}`:MONTH_ORDER.includes(month)?short(month):'';
+    return `\u2022 ${head}${number&&number!=='1/1'&&!/INSTALL?MENT/i.test(head)?` - Installment ${number}`:''}${when?` [${when}]`:''}`;
+  }))];
+}
 function reminderText(student){
   const due=pastDueTotal(student);if(due<=0)return '';
   const name=safe(student.name).trim(),classNumber=safe(student.className).match(/(?:class\s*)?(\d{1,2})/i),className=classNumber?`Class ${classNumber[1]}`:classLabel(student.className),who=className?`*${name} (${className})*`:`*${name}*`,amount=`*${money(due)}*`;
   const shownDate=value=>{const date=parseDate(value);return date?`*${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}/${date.getFullYear()}*`:'';};
-  const monthDues=pastDueMonthAmounts(student),months=MONTH_ORDER.filter(month=>Number(monthDues[month]||0)>0).map(month=>month[0]+month.slice(1,3).toLowerCase()),monthCount=`${months.length} ${months.length===1?'month':'months'}`;
+  const fees=dueFeeLines(student).join('\n');
   const lines=(...items)=>items.filter(Boolean).join('\n');
-  if(smallDue(student))return lines(`Dear Parent, only ${amount}${months.length?` (${months.join(', ')})`:''} is left for ${who}.`,`Please clear it by ${shownDate(smallDueTill(student))} at your convenience.`);
+  if(smallDue(student))return lines(`Dear Parent, only ${amount} is left for ${who}.`,fees,`Please clear it by ${shownDate(smallDueTill(student))} at your convenience.`);
   const days=permissionGivenDays(student),onlyBulk=days.length===1&&days[0].bulk,given=!days.length||onlyBulk?'':days.length===1?`on ${shortDayMonth(days[0].day)}`:`*${days.length} times*: ${permissionDaysText(days)}`;
-  const forMonths=months.length?` for *${monthCount}* (${months.join(', ')})`:'',today=toIsoDate(indiaToday()),near=offset=>{const date=indiaToday();date.setDate(date.getDate()+offset);return toIsoDate(date);};
+  const today=toIsoDate(indiaToday()),near=offset=>{const date=indiaToday();date.setDate(date.getDate()+offset);return toIsoDate(date);};
   const task=parentMessageTask(student),requested=permissionWasRequested(student),expiry=effectivePermissionDate(student);
   if(task?.category==='PARTIAL_PAYMENT_RECEIVED'||task?.messageType==='PARTIAL_PAYMENT'){
     const received=Number(student.work7DayPaidAmount||latestPayment(student)?.amount||0);
-    return lines(`Dear Parent, we received ${received>0?money(received):'your payment'} for ${who}.`,`Balance: ${amount}${months.length?` (${monthCount}: ${months.join(', ')})`:''}.`,expiry>=today?`Please clear it by ${shownDate(expiry)}.`:'Kindly clear it at the earliest.');
+    return lines(`Dear Parent, we received ${received>0?money(received):'your payment'} for ${who}.`,`Balance: ${amount}`,fees,expiry>=today?`Please clear it by ${shownDate(expiry)}.`:'Kindly clear it at the earliest.');
   }
   const oneDayOver=String(task?.key||'').startsWith('ONE_DAY_EXPIRED|'),ended=oneDayOver?toIsoDate(oneDayAuthorization(student)?.expiresOn)||near(-1):!oneDayPermissionActive(student)&&expiry&&expiry<today?expiry:'';
   if(ended){
     const paidSince=toIsoDate(latestPayment(student)?.date)>=(days[days.length-1]?.day||'9999'),when=ended===near(-1)?'*yesterday*':shownDate(ended);
     const opening=requested||oneDayOver?`Dear Parent, you requested time till ${when} to clear ${amount} for *${name}*, but it is still not ${paidSince?'fully ':''}paid.`:`Dear Parent, the last date to clear ${amount} for *${name}* was ${when}, but it is still not ${paidSince?'fully ':''}paid.`;
-    const pending=months.length?`*${monthCount}* (${months.join(', ')}) ${months.length===1?'is':'are'} pending`:'';
-    return lines(opening,pending&&given?`${pending}, and we have already co-operated ${given}.`:pending?`${pending}.`:given?`We have already co-operated ${given}.`:'','Kindly clear your dues immediately to avoid any inconvenience.');
+    return lines(opening,fees&&`Pending fees:\n${fees}`,given?`We have already co-operated ${given}.`:'','Kindly clear your dues immediately to avoid any inconvenience.');
   }
-  if(!oneDayPermissionActive(student)&&expiry===near(1))return lines(requested?`Dear Parent, you requested to clear *${name}'s* dues of ${amount}${forMonths} by *tomorrow*.`:`Dear Parent, the last date to clear *${name}'s* dues of ${amount}${forMonths} is *tomorrow*.`,`${given?`We have already given permission ${given}. `:''}Kindly clear it.`);
-  const opening=`Dear Parent, ${who} has ${amount} pending${forMonths}.`,cooperated=given?`We have co-operated by giving permission ${given}.`:'';
+  if(!oneDayPermissionActive(student)&&expiry===near(1))return lines(requested?`Dear Parent, you requested to clear *${name}'s* dues of ${amount} by *tomorrow*.`:`Dear Parent, the last date to clear *${name}'s* dues of ${amount} is *tomorrow*.`,fees&&`Pending fees:\n${fees}`,`${given?`We have already given permission ${given}. `:''}Kindly clear it.`);
+  const opening=[`Dear Parent, ${who} has ${amount} pending${fees?':':'.'}`,fees].filter(Boolean).join('\n'),cooperated=given?`We have co-operated by giving permission ${given}.`:'';
   if(oneDayPermissionActive(student))return lines(opening,cooperated,'On your request, you can clear it by *today*.');
   if(expiry)return lines(opening,cooperated,requested?`On your request, you can clear it by ${shownDate(expiry)}.`:`Kindly clear it by ${shownDate(expiry)}.`);
   return lines(opening,cooperated,'Kindly clear it immediately to avoid any inconvenience.');
@@ -1871,7 +1909,7 @@ function askNewDate(student){openPermissionActions(student);status('Choose the n
 function openWhatsApp(phone,message){window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');}
 // An SMS has no bold text, and the rupee sign makes the phone company count one
 // message as many, so an SMS says Rs. instead.
-function smsText(message){return String(message).replace(/\*/g,'').replace(/\u20b9\s*/g,'Rs.').trim();}
+function smsText(message){return String(message).replace(/\*/g,'').replace(/\u20b9\s*/g,'Rs.').replace(/\u2022/g,'-').trim();}
 function openSms(phone,message){window.location.href=`sms:+${phone}?body=${encodeURIComponent(smsText(message))}`;}
 // WhatsApp, SMS and Call for the father and for the mother.
 function parentContactRows(student){
@@ -1900,7 +1938,7 @@ function buildWorkActions(student,selected){
   if(selected==='PERMISSION_TO_ISSUE_PAID'&&noSlipGroup(student.group)){addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'){
     // A slip carries a date, so ask for the new date first when there is none.
-    addTick(done,'Mark issued','Issued',button=>{if(button.dataset.saved!=='yes'&&(student.partialPaymentReviewPending||!permissionIsActive(student))){openPermissionActions(student);status('Choose the new date first','Save the permission date, then tap Mark issued.');return;}savePermissionWorkIssued(student,button,'PERMISSION');});addLedger();return wrap;
+    addTick(done,'Mark issued','Issued',button=>{if(button.dataset.saved!=='yes'&&!permissionIsActive(student)){openPermissionActions(student);status('Choose the new date first','Save the permission date, then tap Mark issued.');return;}savePermissionWorkIssued(student,button,'PERMISSION');});addLedger();return wrap;
   }
   if(selected==='TODAY_ACTION_LIST'&&noCardWorkflowGroup(student.group)){add('issued-btn','Give date','Choose the date till which the parent has time',()=>openPermissionActions(student));addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='TODAY_ACTION_LIST'){
