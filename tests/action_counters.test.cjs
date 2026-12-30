@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
-const start = source.indexOf('function cardWasPreviouslyIssued(');
+const start = source.indexOf('function cardToCollectBackEligible(');
 const end = source.indexOf('\nfunction slipExpiredToCollectEligible(', start);
 assert.ok(start >= 0 && end > start, 'card return eligibility helpers are present');
 const context = vm.createContext({smallDue:()=>false,
@@ -55,7 +55,6 @@ const actionPredicateContext = vm.createContext({smallDue:()=>false,
   effectivePermissionDate: student => student.permissionDate || student.expiry || '',
   bulkPermissionSlipKey: student => student.bulkKey || '',
   paidPermissionWorkEligible: student => Boolean(student.paidSlip),
-  permissionNoPaymentWorkKey: student => student.noPaymentSlipKey || '',
 });
 const slipEligibilitySource = source.match(/function permissionSlipEligible\(student\)\{[^\n]+\}/)?.[0];
 assert.ok(slipEligibilitySource, 'physical slip eligibility predicate exists');

@@ -5,9 +5,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('app.js', 'utf8');
 const names = [
-  'cardWasPreviouslyIssued','cardAlreadyIssued','biometricCardWorkEligible','biometricCardToIssue','permissionSlipEligible',
+  'cardAlreadyIssued','biometricCardWorkEligible','biometricCardToIssue','permissionSlipEligible',
   'noSlipGroup','noSlipView','slipWorkEligible','permissionToIssueToday','permissionSlipKey','permissionSlipPopulationEligible','inchargeActionNeeded',
-  'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork','todayActionType',
+  'cardToCollectBackEligible','cardToCollectBack','workQueueEligible','inchargeWorkStudents','matchesTodayWork',
 ];
 const definitions = names.map(name => {
   const match = source.match(new RegExp(`function ${name}\\([^\\n]+`));
@@ -20,7 +20,6 @@ const context = vm.createContext({
   bulkPermissionSlipKey: student => student.bulkKey || '',
   hasValidCurrentPermission: student => Boolean(student.currentPermission),
   paidPermissionWorkEligible: student => Boolean(student.paidSlip),
-  permissionNoPaymentWorkKey: student => student.noPaymentSlipKey || '',
   currentYearPaymentWorkKey: student => student.paymentKey || '',
   parseDate: value => value ? new Date(value) : null, indiaDateKey: value => String(value || '').slice(0, 10),
   permissionIsActive: student => Boolean(student.activePermission),
@@ -164,13 +163,10 @@ paidStudent.due=1500;paidStudent.paidSlip=true;paidStudent.paymentKey='PAY-PARTI
 assert.deepEqual(workflowCounts(paidStudent),{card:false,collect:true,slip:true,action:false,message:false},'a partial payment above the card limit creates the permission-slip task and leaves Action List');
 paidStudent.due=500;paidStudent.paidSlip=false;paidStudent.currentPermission=false;paidStudent.activePermission=false;paidStudent.cardStatus='COLLECTED';
 assert.deepEqual(workflowCounts(paidStudent),{card:true,collect:false,slip:false,action:false,message:false},'a ₹9,500 payment against ₹10,000 leaves ₹500, moves into Cards to Issue and clears Collect Back, Action List and slip work');
-assert.equal(context.todayActionType(paidStudent),'CARD','the remaining primary task after the partial payment is the card');
 paidStudent.due=0;
 assert.deepEqual(workflowCounts(paidStudent),{card:true,collect:false,slip:false,action:false,message:false},'full payment leaves the student eligible for a card while no fee-related queue is contradictory');
 paidStudent.due=1500;paidStudent.paidSlip=true;paidStudent.paymentKey='PAY-PARTIAL';paidStudent.currentPermission=true;paidStudent.activePermission=true;
-assert.equal(context.todayActionType(paidStudent),'PERMISSION','a student above the card limit with a paid permission task has one slip primary action');
 paidStudent.due=500;paidStudent.paidSlip=true;paidStudent.permissionGivenToday=true;paidStudent.givenMessagePending=true;paidStudent.expiringMessagePending=true;
-assert.equal(context.todayActionType(paidStudent),'CARD','card eligibility takes precedence over messages that should no longer be needed');
 
 const zeroRoster=[{admission:'ZERO',due:0,tolerance:0,cardStatus:'ISSUED',activePermission:true,currentPermission:true,paidSlip:false,paymentKey:'',messagePending:false,messageSentToday:false,givenMessagePending:false,expiringMessagePending:false,expiredSlip:false,slipCollected:false}];
 for(const category of ['COLLECT_BACK_CARD','PERMISSION_TO_ISSUE_PAID','TODAY_ACTION_LIST','COLLECT_BACK_SLIP','PARENT_MESSAGES_TODAY'])assert.deepEqual(Array.from(context.inchargeWorkStudents(category,zeroRoster)),[],`${category} zero queue does not display a stale student`);
