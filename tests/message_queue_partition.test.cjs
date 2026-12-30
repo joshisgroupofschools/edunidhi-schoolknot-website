@@ -9,7 +9,7 @@ const today = source.match(/function parentMessageToday\(student\)\{[^\n]+\}/)?.
 const sent = source.match(/function parentMessageSentToday\(student\)\{[^\n]+\}/)?.[0];
 const queue = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const count = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
-const task = source.match(/function messagesWaitFrom\(\)\{[^\n]+\}/)?.[0] + '\n' + source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0] + '\n' + source.match(/function diaryLeftTask\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function diaryWritten\(student,task\)\{[^\n]+\}/)?.[0];
+const task = source.match(/function messagesWaitFrom\(\)\{[^\n]+\}/)?.[0] + '\n' + source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0] + '\n' + source.match(/function diaryLeftTask\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function diaryWritten\(student,task\)\{[^\n]+\}/)?.[0] + '\n' + ['diaryNeeded', 'noSlipGroup'].map(name => source.match(new RegExp(`function ${name}\\([^\\n]+`))[0]).join('\n');
 assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
 const context = vm.createContext({parentMessageTask: student => student.task, diaryWritten: student => Boolean(student.diary)});
@@ -32,9 +32,9 @@ assert.equal(remaining.some(student => completed.includes(student)), false, 'rem
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(5, remaining.length, completed.length))), {target:5,completed:1,pending:4,sent:1,reconciled:true}, 'card headline totals reconcile remaining and sent messages');
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,7,11))), {target:18,completed:11,pending:7,sent:11,reconciled:true});
 assert.deepEqual(JSON.parse(JSON.stringify(context.target(18,6,12))), {target:18,completed:12,pending:6,sent:12,reconciled:true}, 'marking one message sent updates both sides of the card count');
-assert.match(source, /Message sent and diary written \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
+assert.match(source, /'Message sent and diary written'\} \(\$\{messageSent\}\).*PARENT_MESSAGES_SENT_TODAY/, 'the completed message view is available separately');
 assert.ok(source.includes('inchargeGivenCount:count(messageTarget.pending)'), 'the card shows how many messages are left');
-assert.match(source, /\$\{count\(messagesLeft\)\}\/\$\{count\(messageTotal\)\} messages yet to send\\n\$\{count\(diariesLeft\)\}\/\$\{count\(messageTotal\)\} diaries yet to write/);
+assert.match(source, /\$\{count\(messagesLeft\)\}\/\$\{count\(messageTotal\)\} messages yet to send\$\{diaryTotal\?`\\n\$\{count\(diariesLeft\)\}\/\$\{count\(diaryTotal\)\} diaries yet to write`/);
 assert.match(html, /data-work-card="PARENT_MESSAGES_TODAY"/, 'the parent-message card opens the remaining queue');
 
 let currentDay = '2026-12-23';
@@ -66,6 +66,8 @@ vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
   assert.equal(taskContext.task(noDiary).category, 'PERMISSION_GIVEN_TODAY');
   assert.deepEqual(['2027-01-06', '2027-01-07'].map(day => label(day, {...noDiary, permissionDate: '', expiry: ''})), ['Message sent 12-30', ''], 'a diary left also waits seven days');
   assert.equal(label('2027-01-02', {...noDiary, diaryWrittenKey: givenKey, diaryWrittenAt: '2027-01-02T05:00:00Z'}), 'Message sent 12-30', 'written today: shown as finished today');
+  for (const group of ['SSC KG', 'EUROKIDS', 'Sri Gayatri School']) assert.equal(label('2026-12-31', {...noDiary, group}), '', `${group} writes no diary: sent is finished`);
+  assert.equal(label('2026-12-31', {...noDiary, group: 'SSC 1-5'}), 'Message sent 12-30');
   const two = {...noDiary, partialPaymentMessageKey: 'R1|1|5', partialPaymentMessageSentAt: '2026-12-29T10:00:00Z'};
   assert.equal(label('2027-01-02', two), 'Message sent 12-30', 'only the last message needs a diary');
   assert.equal(label('2027-01-03', {...two, permissionDate: '', expiry: '', diaryWrittenKey: givenKey, diaryWrittenAt: '2027-01-02T05:00:00Z'}), '', 'and the older one does not come back');

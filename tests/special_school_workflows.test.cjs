@@ -57,8 +57,10 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   const line = fn('schoolTaskLine'), work = fn('buildWorkActions');
   assert.ok(order(line.slice(line.indexOf("startsWith('PARENT_MESSAGES')")), ["add('WhatsApp'", "add('SMS'", "'Message sent'", "'Diary written'"]));
   assert.ok(order(work.slice(work.indexOf('const task=parentMessageTask')), ["'WhatsApp'", "'SMS'", "'Message sent'", "'Diary written'"]));
-  const diary = vm.createContext({String, Boolean}); vm.runInContext(fn('diaryWritten') + '\nthis.f=diaryWritten', diary);
+  const diary = vm.createContext({String, Boolean}); vm.runInContext(fn('diaryWritten') + fn('noSlipGroup') + fn('diaryNeeded') + '\nthis.f=diaryWritten', diary);
   assert.deepEqual([diary.f({diaryWrittenKey: 'a'}, {key: 'a'}), diary.f({diaryWrittenKey: 'a'}, {key: 'b'}), diary.f({}, {key: ''}), diary.f({}, null)], [true, false, false, false]);
+  assert.deepEqual(['SSC KG', 'EUROKIDS', 'Sri Gayatri School', 'Kakatiya School', 'SSC 1-5'].map(group => diary.f({group}, {key: 'a'})), [true, true, true, false, false], 'three groups write no diary');
+  assert.match(source, /if\(diaryNeeded\(student\)\)addTick\(diaryWritten/, 'and have no diary button');
   assert.match(fn('buildActions'), /buildSchoolActions\(student\);if\(school\)return school;/);
   assert.match(source, /event\.data\.type==='closed'\)\{closeSchoolForm/);
   assert.doesNotMatch(html + source, /Fees and accounts<|schoolTabFollowUp/);
