@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-recent-seven-days';
+const APP_BUILD='2026-12-30-target-once';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -570,8 +570,8 @@ function motivationFacts(students,cohort=null){
   if(!students.length)return[];
   const goal=todayGoalFacts(students)[0],pools=[pendingMonthFacts(students),easyWinFacts(students),bestGroupFacts(),promiseFacts(students),paymentWeekFacts(cohort)],mixed=[];
   for(let index=0;pools.some(pool=>index<pool.length);index++)pools.forEach(pool=>{if(index<pool.length)mixed.push(pool[index]);});
-  // Today's target comes back after every two other lines.
-  const facts=[...new Set(mixed)];return !goal?facts:facts.length?facts.flatMap((text,index)=>index%2||index===facts.length-1?[text,goal]:[text]):[goal];
+  // Today's target comes first, then only after every other line was shown.
+  const facts=[...new Set(mixed)];return goal?[goal,...facts]:facts;
 }
 // The last facts are kept on the device, so the next login shows them at once.
 // Lines about today are left out: they would be wrong by then.
