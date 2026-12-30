@@ -10,7 +10,7 @@ assert.match(source,/sessionToken&&expiresAt>Date\.now\(\)\)\{lastActiveAt=saved
 const store={};let now=Date.parse('2026-12-30T06:00:00Z');class Clock extends Date{constructor(...a){a.length?super(...a):super(now);}static now(){return now;}}
 const box=vm.createContext({Date:Clock,Math,JSON,Object,String,Array,Uint8Array,navigator:{userAgent:'iPhone'},crypto:{getRandomValues:list=>list.fill(11)},document:{hidden:false},localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}},
   asking:false,currentAccessGroup:()=>'SSC KG',indiaTodayKey:()=>new Date(now+19800000).toISOString().slice(0,10)});
-vm.runInContext(`let spentMemory=null,sessionToken='x',spentTickAt=${now},lastActiveAt=${now};const IN_USE_FOR=300000;function idleAsking(){return asking;}\n${['spentBook','saveSpentBook','countTimeSpent','timeSpentToSend'].map(cut).join('\n')}`,box);
+vm.runInContext(`let spentMemory=null,sessionToken='x',spentTickAt=${now},lastActiveAt=${now};const IN_USE_FOR=300000;function idleAsking(){return asking;}\n${['spentBook','saveSpentBook','countTimeSpent','timeSpentToSend','withOwnTime'].map(cut).join('\n')}`,box);
 const step=(ms,touch=true)=>{now+=ms;vm.runInContext(`${touch?'lastActiveAt=Date.now();':''}countTimeSpent();`,box);},total=()=>Object.values(JSON.parse(store.edunidhi_time_spent).days).reduce((sum,item)=>sum+item.ms,0);
 for(let i=0;i<4;i++)step(15000);assert.equal(total(),60000);
 step(3600000);assert.equal(total(),80000,'a sleeping device adds only a moment');
@@ -19,4 +19,9 @@ box.document.hidden=true;step(15000);assert.equal(total(),380000,'a hidden page 
 box.asking=true;step(15000);assert.equal(total(),380000,'the question on screen does not count');box.asking=false;
 let waiting=vm.runInContext('timeSpentToSend()',box);assert.equal(waiting.length,1);assert.equal(waiting[0].payload.seconds,'380');assert.equal(waiting[0].payload.kind,'PHONE');assert.match(waiting[0].payload.device,/^[a-z0-9]{6}$/);
 waiting[0].saved();assert.equal(vm.runInContext('timeSpentToSend()',box).length,0,'a saved total is not sent again');
+// The table opens without waiting for the sending, and still shows this device's own time once.
+assert.doesNotMatch(cut('openLoginAudit'),/await[^;]*timeSpent/);
+let rows=vm.runInContext('withOwnTime([])',box);assert.equal(rows.length,1);assert.equal(rows[0].seconds,380);
+box.saved=[{day:rows[0].day,device:rows[0].device,group:'SSC KG',kind:'PHONE',seconds:100,first:1,last:2},{day:rows[0].day,device:'other1',group:'SSC KG',kind:'PHONE',seconds:50,first:1,last:2}];
+assert.deepEqual(Array.from(vm.runInContext('withOwnTime(saved)',box),item=>item.seconds),[380,50]);
 console.log('Time spent and sign off checks passed.');
