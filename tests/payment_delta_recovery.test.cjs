@@ -30,6 +30,13 @@ async function main(){
  assert.equal(context.loginPaymentDeltaStarted,false,'a timeout with no running server job allows manual retry');
  assert.doesNotMatch(context.loginPaymentDeltaWarning,/internal callback detail|taking longer/,'timeout diagnostics stay out of the staff message');
  assert.match(context.loginPaymentDeltaWarning,/saved figures remain available/);
+ // A full read already running is followed to its end, not given up on.
+ let polls=0;Object.assign(context,{updatePopupTimer:null,beginPolling(){polls++;},callApi:()=>Promise.resolve({ok:true,data:{accepted:false,busy:true,paymentDelta:false,requestId:'r'}})});
+ context.start();await new Promise(resolve=>setImmediate(resolve));assert.equal(polls,1,'login follows the running full read');assert.equal(context.loginPaymentDeltaInFlight,false);
+ // A list reload that never finished must not make the Update button do nothing.
+ context.dashboardVersionVerificationAfterPayment=true;context.start();await new Promise(resolve=>setImmediate(resolve));assert.equal(polls,1);
+ context.start({manual:true});await new Promise(resolve=>setImmediate(resolve));assert.equal(polls,2,'pressing Update always checks');
+ assert.doesNotMatch(source,/callApi\('update'\)/,'Update starts the quick check for every login');assert.match(source,/\n  if\(!refresh\)startLoginPaymentDelta\(\);/,'every login checks at once');
  let retryCalls=0;context.startLoginPaymentDelta=options=>{retryCalls++;assert.equal(options.manual,true,'the staff Retry control starts a manual payment check');};
  context.retry();
  assert.equal(retryCalls,1,'tapping Retry starts a new payment check');
