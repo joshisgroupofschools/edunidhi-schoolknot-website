@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-share-parts';
+const APP_BUILD='2026-12-30-quick-update';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -36,7 +36,7 @@ function oldFeeSchools(dashboard=data){const own=currentAccessGroup();return KTS
 function feesUpdatedTill(dashboard=data){if(isInChargeLogin()&&KTS_SCHOOLS.includes(currentAccessGroup()))return dashboard?.ktsFeesTill?.[currentAccessGroup()]||'';const full=Date.parse(dashboard?.lastSuccess||''),read=Date.parse(dashboard?.lastPaymentCheck||'');return Number.isFinite(read)&&Number.isFinite(full)&&full>=read&&full-read<30*60000?dashboard.lastPaymentCheck:lastVerifiedDataTimestamp(dashboard);}
 function lastVerifiedDataLabel(dashboard=data){const stamp=lastVerifiedDataTimestamp(dashboard);return stamp?indiaDateTime(stamp):'Not updated yet';}
 function setInchargeFreshnessNotice(message,{state='current',retry=false}={}){if(!isInChargeLogin())return;const notice=document.getElementById('inchargeSimpleNotice');if(!notice)return;notice.replaceChildren();notice.className=`incharge-freshness is-${state}`;const text=document.createElement('span');text.textContent=message;notice.append(text);if(retry){const button=document.createElement('button');button.type='button';button.className='incharge-freshness-retry';button.textContent='Retry';button.setAttribute('aria-label','Retry payment update');button.onclick=retryInchargePaymentUpdate;notice.append(button);}}
-function refreshInchargeFreshnessNotice(){if(!isInChargeLogin())return;const till=data?shortDateTime(feesUpdatedTill(data)):'';setInchargeFreshnessNotice(till?`Updated till ${till}`:data?'Student list ready':'Opening student list…',{state:!data?'updating':oldFeeSchools().length?'failed':'current'});}
+function refreshInchargeFreshnessNotice(){if(!isInChargeLogin())return;const till=data?shortDateTime(feesUpdatedTill(data)):'';setInchargeFreshnessNotice(till?`Updated till ${till}${loginPaymentDeltaInFlight?' · checking…':''}`:data?'Student list ready':'Opening student list…',{state:!data?'updating':oldFeeSchools().length?'failed':'current'});}
 function retryInchargePaymentUpdate(){loginPaymentDeltaWarning='';loginPaymentDeltaStarted=false;if(data?.dashboardStale)loadData({refresh:true});else startLoginPaymentDelta({manual:true});}
 
 // Staff see one of four plain messages about payments, whatever the server or
@@ -51,7 +51,7 @@ function plainPaymentStatus(label){
   const stamp=feesUpdatedTill(data),till=shortDateTime(stamp),old=oldFeeSchools(),wait=data.workflowWritable!==true?'Please wait before saving changes.':old.map(item=>`${item.group}: ${item.till?`till ${item.till}`:'date not known'}`).join(' · ');
   if(!till)return {label:'Student list ready',detail:wait,tone:''};
   // Amber only when the fees are more than a day old.
-  return {label:`Updated till ${till.startsWith(`${shortDayMonth(indiaTodayKey())}, `)?till.split(', ')[1]:till}`,detail:wait,tone:Date.now()-Date.parse(stamp)>86400000?'warning':''};
+  return {label:`Updated till ${till.startsWith(`${shortDayMonth(indiaTodayKey())}, `)?till.split(', ')[1]:till}${kind==='checking'?' · checking…':''}`,detail:wait,tone:Date.now()-Date.parse(stamp)>86400000?'warning':''};
 }
 
 let statusReturnTimer=null;
@@ -432,7 +432,7 @@ function loadData({refresh=false}={}){
   // saved-dashboard request is stalled or the device has no local snapshot.
   if(isInChargeLogin())document.getElementById('update').disabled=false;
   // Begin the receipt-only payment check as soon as the session is established; cached figures stay visible.
-  if(isInChargeLogin()&&!refresh)startLoginPaymentDelta();
+  if(!refresh)startLoginPaymentDelta();
   if(data&&!refresh){
     renderData({deferCounts:true});const stamp=data.lastSuccess?indiaDateTime(data.lastSuccess):'previously saved';document.getElementById('lastUpdated').textContent=lastVerifiedDataLabel(data);status('Saved balances ready',`Last updated ${stamp}. Checking for newer payments.`);showStaleDataWarning();document.getElementById('update').disabled=false;hideInchargeUpdateOverlay();finishDashboardLoad(generation,loadStartedAt);return;
   }
@@ -815,7 +815,6 @@ function openUpdatePopup(title,message){
 function closeUpdatePopup(){clearInterval(updatePopupTimer);updatePopupTimer=null;clearTimeout(updatePopupEnding);updatePopupEnding=null;stopInchargeFactRotation();const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay){overlay.hidden=true;overlay.classList.remove('is-done');}}
 function finishUpdatePopup(title,message){if(!updatePopupTimer)return;const old=/^(Everything|Payments)/.test(title)?oldFeeSchools():[];if(old.length){if(isInChargeLogin()){title=old[0].till?`Fees are till ${old[0].till}`:'New payments did not come';message='Please check with the office before telling a parent that fees are not paid.';}else message=`${message} Not included: ${old.map(item=>`${item.group}${item.till?` (till ${item.till})`:''}`).join(', ')}.`;}clearInterval(updatePopupTimer);updatePopupTimer=null;setUpdatePopupText(title,message);document.getElementById('inchargeUpdateTimer').textContent='';document.getElementById('inchargeUpdateButton').textContent='Close';document.getElementById('inchargeUpdateOverlay').classList.add('is-done');updatePopupEnding=setTimeout(closeUpdatePopup,4000);}
 function dismissUpdatePopup(){if(loginStatsPreviewActive)skipLoginFacts();else closeUpdatePopup();}
-function beginLoginRefreshPopup(){loginRefreshInProgress=true;loginRefreshVerified=false;openUpdatePopup('Updating all fee details','Payments, concessions and new students are being checked. This takes a few minutes.');}
 function hideInchargeUpdateOverlay(force=false){
   if(loginRefreshInProgress&&!force)return;
   if(loginStatsPreviewActive&&!force){loginStatsDashboardReady=true;finishLoginStatsPreviewIfReady();return;}
@@ -823,32 +822,17 @@ function hideInchargeUpdateOverlay(force=false){
   if(force){loginStatsPreviewActive=false;clearInterval(loginStatsTimer);loginStatsTimer=null;stopInchargeFactRotation();}
   const overlay=document.getElementById('inchargeUpdateOverlay');if(overlay)overlay.hidden=true;
 }
-function startUpdate({automatic=false}={}){
+// Update looks for new payments, which takes about a minute, for every login.
+// The full read of all fees takes five and runs by itself at 00:00 and 12:00.
+function startUpdate(){
   if(!sessionToken){lockWebsite();return;}
-  const updateButton=document.getElementById('update');
-  if(isInChargeLogin()){
-    loginPaymentDeltaWarning='';openUpdatePopup('Checking new payments','Your list stays open. New payments will show by themselves.');
-    // A check may already be running since login; show its progress instead.
-    if(loginPaymentDeltaInFlight||pollTimer)return;
-    updateButton.disabled=true;updateButton.textContent='◌';refreshInchargeFreshnessNotice();loginPaymentDeltaStarted=false;startLoginPaymentDelta({manual:true});
-    if(!loginPaymentDeltaInFlight){restorePaymentRefreshButton();finishUpdatePopup('Opening the new figures','New payments were found a moment ago.');}
-    return;
-  }
-  const selectedGroup=document.getElementById('groupFilter')?.value||'All',ktsFollowup=['Kakatiya School','Sri Gayatri School'].includes(selectedGroup);
-  if(ktsFollowup&&!automatic){openUpdatePopup('Checking new payments','Your list stays open. New payments will show by themselves.');updateButton.disabled=true;updateButton.textContent='◌';refreshKtsFees({manual:true,popup:true});return;}
-  refreshKtsFees({manual:true});
-  if(automatic)loginRefreshInProgress=true;else beginLoginRefreshPopup();
-  updateButton.disabled=true;updateButton.textContent='◌';status('Update started','Checking the latest payments. Saved figures stay available.');
-  callApi('update').then(result=>{
-    if(!result.ok)throw new Error(result.error||'Could not start the update.');
-    const state=result.data||{};
-    if(state.accepted||state.busy){
-      // The quick check from login has to end first; then the full one starts.
-      if(state.busy&&loginPaymentDeltaInFlight){setTimeout(()=>{if(sessionToken&&loginRefreshInProgress)startUpdate({automatic:true});},6000);return;}
-      beginPolling();return;
-    }
-    loginRefreshInProgress=false;restorePaymentRefreshButton();hideInchargeUpdateOverlay(true);status('Update could not start',publicUpdateMessage(state.message),true);
-  }).catch(error=>{loginRefreshInProgress=false;restorePaymentRefreshButton();hideInchargeUpdateOverlay(true);handleApiError(error);});
+  const updateButton=document.getElementById('update'),selectedGroup=document.getElementById('groupFilter')?.value||'All';
+  loginPaymentDeltaWarning='';openUpdatePopup('Checking new payments','Your list stays open. New payments will show by themselves.');
+  if(!isInChargeLogin()&&KTS_SCHOOLS.includes(selectedGroup)){updateButton.disabled=true;updateButton.textContent='◌';refreshKtsFees({manual:true,popup:true});return;}
+  // A check may already be running since login; show its progress instead.
+  if(loginPaymentDeltaInFlight||pollTimer)return;
+  updateButton.disabled=true;updateButton.textContent='◌';refreshInchargeFreshnessNotice();loginPaymentDeltaStarted=false;startLoginPaymentDelta({manual:true});
+  if(!loginPaymentDeltaInFlight){restorePaymentRefreshButton();finishUpdatePopup('Opening the new figures','New payments were found a moment ago.');}
 }
 
 // A payment check normally takes about a minute. The time is counted from the
@@ -2260,7 +2244,7 @@ function refreshKtsFees({manual=false,popup=false}={}){
   }).finally(()=>{ktsSyncInFlight=false;});
   return own;
 }
-function startLoginPaymentDelta({manual=false}={}){if(!manual&&Date.now()-paymentCheckFailedAt<10*60*1000)return;if(refreshKtsFees({manual}))return;if(dashboardVersionVerificationAfterPayment||!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;if(manual)if(isInChargeLogin())refreshInchargeFreshnessNotice();else status('Checking recent payments','Checking payments since the last update.');callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){loginPaymentDeltaBusyRetries=0;beginPolling();return;}if(state.busy){loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;if(loginPaymentDeltaBusyRetries<6){loginPaymentDeltaBusyRetries++;clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=setTimeout(()=>{loginPaymentDeltaTimer=null;startLoginPaymentDelta({manual});},Math.min(30000,4000*loginPaymentDeltaBusyRetries));return;}restorePaymentRefreshButton();loginPaymentDeltaWarning='Payments are still being updated. Tap refresh again shortly.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{if(String(error?.message||'').toLowerCase().includes('taking longer')){reconcileTimedOutPaymentDeltaStart();return;}loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;restorePaymentRefreshButton();loginPaymentDeltaWarning='Could not check for new payments yet. Tap refresh to try again. Your saved figures are still available.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();});}
+function startLoginPaymentDelta({manual=false}={}){if(!manual&&Date.now()-paymentCheckFailedAt<10*60*1000)return;if(refreshKtsFees({manual}))return;if((dashboardVersionVerificationAfterPayment&&!manual)||!sessionToken||loginPaymentDeltaStarted||loginPaymentDeltaInFlight||pollTimer||loginRefreshInProgress)return;loginPaymentDeltaStarted=true;loginPaymentDeltaInFlight=true;if(manual)if(isInChargeLogin())refreshInchargeFreshnessNotice();else status('Checking recent payments','Checking payments since the last update.');callApi('paymentDelta').then(result=>{const state=result.data||{};if(!result.ok)throw new Error(result.error||'Recent payment check could not start.');if(state.accepted||(state.busy&&state.paymentDelta===true)){loginPaymentDeltaBusyRetries=0;beginPolling();return;}if(state.busy){loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;if(state.requestId){/* The full read is running and brings the new payments too: follow it to its end. */loginPaymentDeltaBusyRetries=0;if(updatePopupTimer)setUpdatePopupText('Full update is running','It takes about 5 minutes. New payments will show by themselves.');beginPolling();return;}if(loginPaymentDeltaBusyRetries<6){loginPaymentDeltaBusyRetries++;clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=setTimeout(()=>{loginPaymentDeltaTimer=null;startLoginPaymentDelta({manual});},Math.min(30000,4000*loginPaymentDeltaBusyRetries));return;}restorePaymentRefreshButton();loginPaymentDeltaWarning='Payments are still being updated. Tap refresh again shortly.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();return;}throw new Error(state.message||'Recent payment check could not start.');}).catch(error=>{if(String(error?.message||'').toLowerCase().includes('taking longer')){reconcileTimedOutPaymentDeltaStart();return;}loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;restorePaymentRefreshButton();loginPaymentDeltaWarning='Could not check for new payments yet. Tap refresh to try again. Your saved figures are still available.';loginStatsPaymentCheckDone=true;finishLoginStatsPreviewIfReady();showLoginPaymentDeltaWarning();});}
 
 // While the page draws, each answer about a student is worked out once and
 // reused. Nothing is kept after the drawing ends, so a save is never hidden.
