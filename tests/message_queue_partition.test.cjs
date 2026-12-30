@@ -9,7 +9,7 @@ const today = source.match(/function parentMessageToday\(student\)\{[^\n]+\}/)?.
 const sent = source.match(/function parentMessageSentToday\(student\)\{[^\n]+\}/)?.[0];
 const queue = source.match(/function workQueueEligible\(student,category\)\{[^\n]+\}/)?.[0];
 const count = source.match(/function todayMessageTarget\(total,pending,sent\)\{[^\n]+\}/)?.[0];
-const task = source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0];
+const task = source.match(/function parentMessageReasons\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function parentMessageTask\(student\)\{[^\n]+\}/)?.[0] + '\n' + source.match(/function diaryLeftTask\(student\)\{[\s\S]*?\n\}/)?.[0] + '\n' + source.match(/function diaryWritten\(student,task\)\{[^\n]+\}/)?.[0];
 assert.ok(today && sent && queue && count && task, 'message queue predicates, task status, and count helper exist');
 
 const context = vm.createContext({parentMessageTask: student => student.task, diaryWritten: student => Boolean(student.diary)});
@@ -47,7 +47,7 @@ const taskContext = vm.createContext({oneDayAuthorization: student => student.on
   permissionExpiringTomorrowWorkKey: student => student.tomorrowKey || '',
   indiaDateKey: value => value ? (value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10)) : '',
 });
-Object.assign(taskContext, {MESSAGES_STAY_FROM: '2026-12-28', shortDayMonth: value => String(value).slice(5)});
+Object.assign(taskContext, {latestPayment: student => student.last || null, MESSAGES_STAY_FROM: '2026-12-28', shortDayMonth: value => String(value).slice(5)});
 vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
 
 // A message nobody sent stays the next day (owner, 30 Dec 2026).
@@ -57,13 +57,21 @@ vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
   assert.equal(label('2026-12-30', given), 'Permission given 12-29');
   assert.equal(taskContext.task(given).key, givenKey, 'the same key as on the first day, so the server accepts the mark');
   assert.equal(label('2027-01-02', given), 'Permission given 12-29', 'it waits for as many days as needed');
-  assert.equal(label('2026-12-31', {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z'}), '', 'sent: gone the next day');
+  assert.equal(label('2026-12-31', {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z', diaryWrittenKey: givenKey, diaryWrittenAt: '2026-12-30T11:00:00Z'}), '', 'sent and diary written: gone the next day');
+  const noDiary = {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z'};
+  assert.deepEqual([label('2026-12-31', noDiary), label('2027-01-02', noDiary), label('2027-01-02', {...noDiary, permissionDate: '', expiry: ''})], Array(3).fill('Message sent 12-30'), 'sent but no diary: stays until it is written, whatever happens to the date');
+  assert.equal(taskContext.task(noDiary).sent, true);
+  assert.equal(label('2027-01-02', {...noDiary, diaryWrittenKey: givenKey, diaryWrittenAt: '2027-01-02T05:00:00Z'}), 'Message sent 12-30', 'written today: shown as finished today');
+  const two = {...noDiary, partialPaymentMessageKey: 'R1|1|5', partialPaymentMessageSentAt: '2026-12-29T10:00:00Z'};
+  assert.equal(label('2027-01-02', two), 'Message sent 12-30', 'only the last message needs a diary');
+  assert.equal(label('2027-01-03', {...two, permissionDate: '', expiry: '', diaryWrittenKey: givenKey, diaryWrittenAt: '2027-01-02T05:00:00Z'}), '', 'and the older one does not come back');
+  assert.equal(label('2027-01-08', {partialPaymentEventKey: 'R1|1|5', last: {date: '2026-12-31'}}), 'Paid 12-31', 'a payment message waits after the 7 days too');
   assert.equal(label('2026-12-30', {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z'}), 'Permission given 12-29', 'sent today: stays as finished');
-  assert.equal(label('2026-12-31', {...given, partialPaymentMessageKey: 'x', partialPaymentMessageSentAt: '2026-12-30T10:00:00Z'}), '', 'a later message already told the parent');
+  assert.equal(label('2026-12-31', {...given, partialPaymentMessageKey: 'x', partialPaymentMessageSentAt: '2026-12-30T10:00:00Z', diaryWrittenKey: 'x', diaryWrittenAt: '2026-12-30T10:00:00Z'}), '', 'a later message already told the parent');
   assert.equal(label('2026-12-30', {...given, permissionDateUpdatedAt: '2026-12-27T10:00:00Z'}), '', 'from before messages were marked');
   const ended = {permissionDate: '2026-12-30', expiry: '2026-12-30', permissionDateUpdatedAt: '2026-12-28T10:00:00Z'};
   assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-03'].map(day => label(day, ended)), ['Permission ends today', 'Permission ended yesterday', 'Permission ended 12-30']);
-  assert.equal(label('2027-01-03', {...ended, slipCollectedMessageKey: '2026-12-30', slipCollectedMessageSentAt: '2026-12-31T10:00:00Z'}), '');
+  assert.equal(label('2027-01-03', {...ended, slipCollectedMessageKey: '2026-12-30', slipCollectedMessageSentAt: '2026-12-31T10:00:00Z', diaryWrittenKey: '2026-12-30', diaryWrittenAt: '2026-12-31T10:00:00Z'}), '');
   assert.equal(label('2026-12-30', {expiry: '2026-12-20'}), '', 'very old dates do not flood the list');
   currentDay = was;
 }
