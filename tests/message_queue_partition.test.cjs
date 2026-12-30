@@ -47,7 +47,26 @@ const taskContext = vm.createContext({oneDayAuthorization: student => student.on
   permissionExpiringTomorrowWorkKey: student => student.tomorrowKey || '',
   indiaDateKey: value => value ? (value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10)) : '',
 });
+Object.assign(taskContext, {MESSAGES_STAY_FROM: '2026-12-28', shortDayMonth: value => String(value).slice(5)});
 vm.runInContext(`${task}; this.task=parentMessageTask`, taskContext);
+
+// A message nobody sent stays the next day (owner, 30 Dec 2026).
+{
+  const label = (day, student) => { currentDay = day; return taskContext.task(student)?.label || ''; }, was = currentDay;
+  const given = {permissionDate: '2027-01-04', expiry: '2027-01-04', permissionDateUpdatedAt: '2026-12-29T10:00:00Z'}, givenKey = 'GIVEN_MESSAGE|2027-01-04|2026-12-29T10:00:00Z';
+  assert.equal(label('2026-12-30', given), 'Permission given 12-29');
+  assert.equal(taskContext.task(given).key, givenKey, 'the same key as on the first day, so the server accepts the mark');
+  assert.equal(label('2027-01-02', given), 'Permission given 12-29', 'it waits for as many days as needed');
+  assert.equal(label('2026-12-31', {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z'}), '', 'sent: gone the next day');
+  assert.equal(label('2026-12-30', {...given, permissionGivenTodayMessageKey: givenKey, permissionGivenTodayMessageSentAt: '2026-12-30T10:00:00Z'}), 'Permission given 12-29', 'sent today: stays as finished');
+  assert.equal(label('2026-12-31', {...given, partialPaymentMessageKey: 'x', partialPaymentMessageSentAt: '2026-12-30T10:00:00Z'}), '', 'a later message already told the parent');
+  assert.equal(label('2026-12-30', {...given, permissionDateUpdatedAt: '2026-12-27T10:00:00Z'}), '', 'from before messages were marked');
+  const ended = {permissionDate: '2026-12-30', expiry: '2026-12-30', permissionDateUpdatedAt: '2026-12-28T10:00:00Z'};
+  assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-03'].map(day => label(day, ended)), ['Permission ends today', 'Permission ended yesterday', 'Permission ended 12-30']);
+  assert.equal(label('2027-01-03', {...ended, slipCollectedMessageKey: '2026-12-30', slipCollectedMessageSentAt: '2026-12-31T10:00:00Z'}), '');
+  assert.equal(label('2026-12-30', {expiry: '2026-12-20'}), '', 'very old dates do not flood the list');
+  currentDay = was;
+}
 assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23'}), null, 'a message sent before today is not asked for again');
 assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23'}).due, true, 'an unsent message remains in today’s actionable queue');
 assert.equal(taskContext.task({given:true,givenDay:currentDay,givenKey:'GIVEN|2026-12-23',permissionGivenTodayMessageKey:'GIVEN|2026-12-23',permissionGivenTodayMessageSentAt:'2026-12-23T09:00:00Z'}).due, true, 'a message sent today appears in the completed-today view');
