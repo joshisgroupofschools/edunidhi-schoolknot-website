@@ -6,15 +6,23 @@ const source=fs.readFileSync('app.js','utf8').replace(/\r/g,''),line=name=>{cons
 // Everyone is listed until a card is tapped or the month slider is moved.
 const nodes={inchargeMonthSlider:{},inchargeMonthCurrent:{},inchargeMonthLabels:{replaceChildren(){}},monthScope:{replaceChildren(...list){this.list=list;}}};
 const context=vm.createContext({document:{getElementById:id=>nodes[id],createElement:()=>({setAttribute(){}})},MONTH_ORDER:['JUNE','JULY','AUGUST'],defaultWorkMonth:()=>'AUGUST',monthYear:month=>month,monthAmounts:student=>student.months,closeReportList(){},renderRows(){},rowLimit:0,monthGroupFilter:'',selectedWorkMonth:''});
-context.UNSCHEDULED_MONTH='UNSCHEDULED';context.monthExclusive=(s,m)=>s.months[m]>0&&!['JUNE','JULY','AUGUST'].slice(0,['JUNE','JULY','AUGUST'].indexOf(m)).some(x=>s.months[x]>0);context.hasDueThroughMonth=(s,m)=>['JUNE','JULY','AUGUST'].slice(0,['JUNE','JULY','AUGUST'].indexOf(m)+1).some(x=>s.months[x]>0);
+context.UNSCHEDULED_MONTH='UNSCHEDULED';context.feeClearanceEligible=s=>Boolean(s.small);context.pastDueMonthAmounts=s=>s.past||s.months;
 const listed=[{months:{JUNE:5}},{months:{AUGUST:5}},{months:{}}];Object.assign(context,{data:{},allStudents:()=>listed,studentMatchesAccessGroup:()=>true});
-vm.runInContext(`let monthPicked=false,monthScope='ONLY';${['initInchargeMonthControl','showInchargeMonth','resetInchargeMonth','changeInchargeMonth','inchargeMonthMatches','monthScopeMatches'].map(line).join('\n')}\nObject.assign(this,{initInchargeMonthControl,resetInchargeMonth,changeInchargeMonth,inchargeMonthMatches});`,context);
+vm.runInContext(`let monthPicked=false,monthScope='ONLY';${['initInchargeMonthControl','showInchargeMonth','resetInchargeMonth','changeInchargeMonth','inchargeMonthMatches','monthScopeMatches','firstPendingMonth'].map(line).join('\n')}\nObject.assign(this,{initInchargeMonthControl,resetInchargeMonth,changeInchargeMonth,inchargeMonthMatches});`,context);
 const students=[{months:{JUNE:5}},{months:{AUGUST:5}},{months:{}}],shown=()=>students.filter(context.inchargeMonthMatches).length;
 context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear or not');assert.equal(nodes.inchargeMonthCurrent.textContent,'All students');assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
 context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');
 assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)']);nodes.monthScope.list[1].onclick();assert.equal(shown(),2,'that month and before');nodes.monthScope.list[0].onclick();assert.equal(shown(),1);nodes.monthScope.list[1].onclick();nodes.monthScope.list[1].onclick();assert.equal(shown(),3,'the chosen button again shows everyone');
 context.resetInchargeMonth();assert.equal(shown(),3);context.changeInchargeMonth(0);assert.equal(shown(),1);context.changeInchargeMonth(2);assert.equal(shown(),1,'starts again with only that month');context.resetInchargeMonth();assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
 for(const name of ['selectTodayWork','selectManagementGroup','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
+
+// The buttons and "Did you know?" count by one rule: a balance within the tolerance is no due.
+{const rule=vm.createContext({MONTH_ORDER:context.MONTH_ORDER,UNSCHEDULED_MONTH:'UNSCHEDULED',monthAmounts:s=>s.months,pastDueMonthAmounts:s=>s.past||{},feeClearanceEligible:s=>Boolean(s.small)});
+vm.runInContext(`let selectedWorkMonth='JULY';${['firstPendingMonth','monthScopeMatches','owedSince'].map(line).join('\n')}\nthis.set=m=>selectedWorkMonth=m;Object.assign(this,{monthScopeMatches,owedSince});`,rule);
+const owes=(months,small=false,past=months)=>({months,small,past}),list=[owes({JULY:500}),owes({JULY:20},true),owes({JUNE:20,AUGUST:900},true,{JUNE:20}),owes({JUNE:9,JULY:9}),owes({UNSCHEDULED:5}),owes({}),owes({AUGUST:900},true,{})],count=scope=>list.filter(s=>rule.monthScopeMatches(s,scope)).length;
+assert.equal(count('ONLY'),1,'a small balance is not a pending month');assert.equal(count('BEFORE'),3);
+const facts=rule.owedSince(list,[{name:'JUNE'},{name:'JULY'}]);assert.equal(facts[0],count('ONLY'),'the fact and the button say the same');assert.equal(facts[0]+facts[1]+facts[2],count('BEFORE'));
+rule.set('AUGUST');assert.equal(count('ONLY'),2,'later fees still count for a student with no past due');}
 
 // Sri Gayatri: one Reports page, and three things under More.
 const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'School expenses'/);
