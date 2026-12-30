@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-till-done';
+const APP_BUILD='2026-12-30-kakatiya-reports';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -622,16 +622,16 @@ function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDe
 // server checks the login and returns a sign-in for the accounts.
 const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
 // Students is this page's own list. Each school opens for management and
-// for its own login. Kakatiya's own login is the accountant, who has no Reports.
+// for its own login. Both see the same pages.
 const ACCOUNT_SCHOOLS={
   'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
-  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',managementPages:['ANALYTICS'],pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
+  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
     // Used only a few times a month, so it waits under More.
     less:[['CASH_CLOSING','Accounts closing']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
 function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&['All Groups',group].includes(currentAccessGroup())?school:null;}
-function schoolPages(group){const {pages,managementPages=[]}=ACCOUNT_SCHOOLS[group];return currentAccessGroup()==='All Groups'?pages:pages.filter(([view])=>!managementPages.includes(view));}
+function schoolPages(group){return ACCOUNT_SCHOOLS[group].pages;}
 function shownSchoolGroup(){if(!data||!sessionToken)return '';const group=isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value;return accountSchool(group)?group:'';}
 // accountsMode: '' = only this page's list, 'page' = an accounts page below the
 // header, 'form' = one form over the list.
