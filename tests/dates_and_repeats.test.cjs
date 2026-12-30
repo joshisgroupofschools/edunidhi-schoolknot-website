@@ -19,7 +19,7 @@ assert.equal(context.messageTillDate({task:{messageType:'ONE_DAY_FOLLOW_UP'},one
 assert.equal(context.messageTillDate({task:{messageType:'PERMISSION_EXPIRED'},oneDay:{expiresOn:'2026-12-28'}}),'');
 assert.match(fn('createCell'),/formatPermissionDisplayDate\(messageTillDate\(student\)\|\|iso\)/);
 assert.deepEqual([{due:5000,till:'2026-12-29'},{due:5000,oneDayNow:1},{due:500,till:'2026-12-29'},{due:5000,till:'2026-12-30'}].map(context.permissionEndsToday),[true,true,false,false]);
-assert.match(fn('renderPermissionActions'),/\['Ended yesterday','PERMISSION_EXPIRED'\],\['Ending today','ENDING_TODAY'\],\['Ending tomorrow'/);
+assert.match(fn('renderPermissionActions'),/\['Ended recently','PERMISSION_EXPIRED'\],\['Ending today','ENDING_TODAY'\],\['Ending tomorrow'/);
 assert.match(fn('loginAuditTable'),/\['Today','Yesterday'\]/);assert.doesNotMatch(html,/last 7 days\./);
 assert.doesNotMatch(source,/Fee details not given/);
 console.log('dates and repeats ok');
