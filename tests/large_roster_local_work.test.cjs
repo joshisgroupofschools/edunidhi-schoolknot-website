@@ -107,7 +107,7 @@ assert.ok(facts.length>0,'fact generation reads data for the full synthetic rost
 const messageBlock=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start,`${from} exists`);return source.slice(start,end);};
 const messageContext=vm.createContext({
   safe:value=>String(value??''),money:value=>`₹${Number(value||0).toLocaleString('en-IN')}`,classLabel:value=>String(value||''),MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],
-  pastDueTotal:student=>student.dueTillDate||0,studentToleranceFor:()=>0,studentDueStatus:()=>'DUE',pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate}),latestPayment:()=>null,automaticPermissionDueDate:()=>'',automaticPermissionDateCache:new WeakMap(),
+  pastDueTotal:student=>student.dueTillDate||0,studentToleranceFor:()=>0,studentDueStatus:()=>'DUE',studentComponents:student=>[{feeHead:'School Fee SSC',label:'INSTALLMENT 9',dueTillDateAmount:student.dueTillDate}],dueMonth:()=>'DECEMBER',pastDueMonthAmounts:student=>({DECEMBER:student.dueTillDate}),latestPayment:()=>null,automaticPermissionDueDate:()=>'',automaticPermissionDateCache:new WeakMap(),
   temporaryAuthorizationActive:()=>false,parentMessageTask:()=>null,indiaToday:()=>new Date(2026,11,23,12),indiaDateKey:value=>String(value||'').slice(0,10),
 });
 vm.runInContext([...['parseDate','toIsoDate','oneDayPermissionActive','latestRecordedPermissionDate'].map(name=>source.match(new RegExp(`function ${name}\\([^\\n]+`))[0]),messageBlock('function smallDue(','function permissionIsActive('),messageBlock('function permissionEvents(','function normalizedIndianMobile('),'this.message=reminderText'].join('\n'),messageContext);
