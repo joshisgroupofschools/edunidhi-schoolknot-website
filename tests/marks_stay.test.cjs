@@ -26,7 +26,7 @@ const cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,sta
   vm.runInContext(`${cut("let openedList=''",'\nfunction sortStudentList')}\nthis.done=finishedWhenOpened;this.reopen=()=>{openedList='';};`,place);
   assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),false);finished.add('a');assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),false,'stays in place');
   place.reopen();assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),true,'goes down when the list is opened again');
-  assert.match(source,/function selectTodayWork\(category\)\{openedList='';/);
+  assert.match(source,/function selectTodayWork\(category,keepOpen=false\)\{openedList='';/);
   // Every place that swaps the list keeps the rows being saved.
   assert.match(source,/keepStudentsBeingSaved\(result\.data\);data=result\.data/);assert.match(source,/keepStudentsBeingSaved\(fresh\.data,studentRevisionKey\(payload\)\);data=fresh\.data/);
   assert.match(source,/callApi\('paymentDelta',\{quiet:'yes'\}\)/);
