@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-own-check';
+const APP_BUILD='2026-12-30-paid-not-stop';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1046,9 +1046,17 @@ function paymentReceivedInWorkWindow(student){return Number(student.work7DayPaym
 function currentYearPaymentWorkKey(student){const partial=String(student.partialPaymentEventKey||'');if(partial)return partial;const recent=String(student.work7DayPaymentKey||'');if(recent)return recent;const payment=latestPayment(student);if(!payment||totalPaid(student)<=0)return '';const paymentTime=Number(payment.paymentTimestampMs)||paymentTimestamp(student),cents=Math.round(Number(payment.amount||0)*100),receipt=String(payment.receiptNumber||`${payment.date||''}|${payment.paymentMode||''}`);return paymentTime&&receipt?`${receipt}|${paymentTime}|${cents}`:'';}
 function biometricCardToIssue(student){return biometricCardWorkEligible(student)&&!cardAlreadyIssued(student);}
 function biometricCardWorkEligible(student){return (typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||pastDueTotal(student)<=studentToleranceFor(student);}
+// After a part payment, a date that ended the very day it was saved gave the
+// parent no time (an empty phone calendar offers today). It counts as not given
+// for a week after the payment, so the student is asked a new date, not stopped.
+function paymentDateGaveNoTime(student){
+  const till=latestRecordedPermissionDate(student);if(!till||!student.partialPaymentEventKey||!paymentReceivedInWorkWindow(student)||toIsoDate(student.partialPaymentReviewDate)!==till||till>=toIsoDate(indiaToday()))return false;
+  const saved=[{permissionDate:student.permissionDate,changedAt:student.permissionDateUpdatedAt},...(student.permissionHistory||[])].filter(item=>toIsoDate(item.permissionDate)===till&&item.changedAt).map(item=>indiaDateKey(item.changedAt)).sort().pop();
+  return Boolean(saved)&&till<=saved;
+}
 // A part payment needs a new slip: until the new date is saved, or for a week
 // after a payment made since the last permission.
-function paidPermissionWorkEligible(student){const partialKey=String(student.partialPaymentEventKey||'');if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))||pastDueTotal(student)<=studentToleranceFor(student)||permissionGivenToday(student))return false;if(partialKey)return !student.partialPaymentReviewDate;return totalPaid(student)>0&&paymentReceivedInWorkWindow(student)&&Boolean(effectivePermissionDate(student))&&!noPaymentSincePermission(student);}
+function paidPermissionWorkEligible(student){const partialKey=String(student.partialPaymentEventKey||'');if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))||pastDueTotal(student)<=studentToleranceFor(student)||permissionGivenToday(student))return false;if(partialKey)return !student.partialPaymentReviewDate||paymentDateGaveNoTime(student);return totalPaid(student)>0&&paymentReceivedInWorkWindow(student)&&Boolean(effectivePermissionDate(student))&&!noPaymentSincePermission(student);}
 function permissionSlipEligible(student){if((typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'MUST_HOLD_CARD'))||(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student)))return false;return Boolean(bulkPermissionSlipKey(student)&&hasValidCurrentPermission(student))||paidPermissionWorkEligible(student);}
 // Establish the permission/slip population independently first. A valid
 // current permission always protects a student from Action List, including
@@ -1428,7 +1436,7 @@ function pickPermissionDate(student){
   const old=document.getElementById('permissionDatePicker');if(old){old.onblur=null;old.remove();}
   const row=[...document.querySelectorAll('#studentRows tr')].find(item=>item.dataset.admission===safe(student.admission)&&item.dataset.group===safe(student.group)),place=(row?.querySelector('td[data-key="permissionDate"]')||document.activeElement||document.body).getBoundingClientRect(),input=document.createElement('input');
   // A new date must be chosen after a part payment, so nothing is chosen yet.
-  input.type='date';input.id='permissionDatePicker';input.setAttribute('aria-label',`Permission till for ${safe(student.name)}`);input.value=student.partialPaymentReviewPending?'':effectivePermissionDate(student);
+  input.type='date';input.id='permissionDatePicker';input.setAttribute('aria-label',`Permission till for ${safe(student.name)}`);const askNew=student.partialPaymentReviewPending||paymentDateGaveNoTime(student);input.value=askNew?'':effectivePermissionDate(student);if(askNew)input.min=dayFromToday(1);
   input.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-180)))}px`;input.style.top=`${Math.round(Math.max(8,Math.min(place.bottom-34,window.innerHeight-40)))}px`;
   const before=input.value,isApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let finished=false;
   const finish=()=>{if(finished)return;const date=input.value;if(date===before){return;}if(date&&!/^20\d\d-/.test(date))return;finished=true;input.remove();savePermissionDate(student,input);};
@@ -1466,6 +1474,7 @@ function savePermissionDate(student,input){
   input.disabled=true;
   const date=input.value,partialReview=Boolean(student.partialPaymentEventKey&&student.partialPaymentReviewPending),writeEpoch=nextStudentWriteEpoch(student,'permission'),previousDate=String(student.permissionDate||''),previousSource=student.permissionDateSource,previousUpdatedAt=student.permissionDateUpdatedAt,previousHistory=(student.permissionHistory||[]).slice(),previousReviewDate=student.partialPaymentReviewDate,previousReviewPending=student.partialPaymentReviewPending,optimisticAt=new Date().toISOString();
   if(partialReview&&!date){input.disabled=false;status('Choose a permission date','Select the date requested by the parent, then save the review.',true);return;}
+  if((partialReview||paymentDateGaveNoTime(student))&&date&&date<=localIsoToday()){input.disabled=false;status('Choose a later date','This parent has just paid. Give a date after today.',true);return;}
   const previousConflict=student.permissionRecordConflict;student.permissionRecordConflict=false;student.permissionDate=date;student.permissionDateSource='INDIVIDUAL';student.permissionDateUpdatedAt=optimisticAt;
   if(date&&(date!==previousDate||String(previousSource||'').toUpperCase()==='BULK'))student.permissionHistory=previousHistory.concat([{changedAt:optimisticAt,previousDate,permissionDate:date,source:'MANUAL'}]);
   delete student.permissionWorkNoPaymentKey;invalidateStudentMetrics(student);closePermissionActions();renderRows({refreshCounts:true});
