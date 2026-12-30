@@ -14,6 +14,7 @@ context.initInchargeMonthControl();assert.equal(shown(),3,'all students, clear o
 context.changeInchargeMonth(2);assert.equal(shown(),1);assert.equal(nodes.inchargeMonthCurrent.textContent,'AUGUST');
 assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)']);nodes.monthScope.list[1].onclick();assert.equal(shown(),2,'that month and before');nodes.monthScope.list[0].onclick();assert.equal(shown(),1);nodes.monthScope.list[1].onclick();nodes.monthScope.list[1].onclick();assert.equal(shown(),3,'the chosen button again shows everyone');
 context.resetInchargeMonth();assert.equal(shown(),3);context.changeInchargeMonth(0);assert.equal(shown(),1);context.changeInchargeMonth(2);assert.equal(shown(),1,'starts again with only that month');context.resetInchargeMonth();assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (2)'],'counts before anything is chosen');
+nodes.permissionFilter={value:'TODAY_ACTION_LIST'};context.inchargeWorkStudents=()=>[listed[1]];context.initInchargeMonthControl();assert.equal(nodes.inchargeMonthCurrent.textContent,'This list only','with a card open the buttons count that list');assert.deepEqual(nodes.monthScope.list.map(b=>b.textContent),['Only Aug (1)','Aug & before (1)']);delete nodes.permissionFilter;
 for(const name of ['selectTodayWork','selectManagementGroup','showMyGroupData'])assert.match(line(name),/resetInchargeMonth\(\)/,name);
 
 // The buttons and "Did you know?" count by one rule: a balance within the tolerance is no due.
