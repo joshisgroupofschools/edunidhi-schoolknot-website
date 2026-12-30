@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-time-spent-2';
+const APP_BUILD='2026-12-30-row-colours';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1252,7 +1252,7 @@ function renderPermissionActions(){
 function renderHeaders(){const head=document.querySelector('#tableHeaders tr');if(!head)return;head.replaceChildren();TABLE_COLUMNS.forEach(([key,label])=>{const th=document.createElement('th');th.className='sortable';th.dataset.key=key;th.tabIndex=0;th.setAttribute('role','button');th.setAttribute('aria-label',`Sort by ${label}`);th.textContent=label;if(sortState.key===key)th.textContent+=sortState.descending?' ↓':' ↑';th.onclick=()=>sortBy(key);head.append(th);});}
 function sortBy(key){openedList='';if(sortState.key===key)sortState.descending=!sortState.descending;else{sortState.key=key;sortState.descending=true;}const pendingSearch=searchRenderTimer!==null;clearTimeout(searchRenderTimer);searchRenderTimer=null;renderRows({refreshCounts:false,reuseFiltered:!pendingSearch,sortFiltered:true});}
 function payableTillDate(student){return pastDueTotal(student)+paidInCurrentAcademicYear(student);}
-// One colour for the whole Permission cell, the same in every list: green is
+// One colour for the whole row, the same in every list: green is
 // running, yellow ends today or tomorrow, orange is one day, then red gets
 // stronger: ended yesterday, ended earlier or STOP, SEND, MUST SEND.
 function permissionTone(student){
@@ -1900,7 +1900,7 @@ function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}=
   updateInchargeSelectedBalance();
   const moreButton=document.getElementById('loadMoreStudents');moreButton.hidden=filteredStudents.length<=rowLimit;moreButton.textContent=`Load next ${Math.min(100,filteredStudents.length-rowLimit)} students (${Math.min(rowLimit,filteredStudents.length)} of ${filteredStudents.length} shown)`;
   if(!filteredStudents.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=COLUMN_KEYS.length;td.className='empty';td.textContent=query?'No students match your search.':'No students match these filters.';tr.append(td);body.append(tr);return;}
-  const drawRow=student=>{const tr=document.createElement('tr'),workClass=sessionStorage.getItem('edunidhi_session')?inchargeWorkRowClass(student):'';tr.dataset.admission=safe(student.admission);tr.dataset.group=safe(student.group);if(workClass)tr.classList.add(...workClass.split(' '));COLUMN_KEYS.forEach(key=>tr.append(createCell(key,student)));return tr;},shown=filteredStudents.slice(0,rowLimit);body.append(...shown.slice(0,firstRows).map(drawRow));if(shown.length>firstRows)drawRowsLater(body,shown.slice(firstRows),drawRow);
+  const drawRow=student=>{const tr=document.createElement('tr'),workClass=sessionStorage.getItem('edunidhi_session')?inchargeWorkRowClass(student):'';tr.dataset.admission=safe(student.admission);tr.dataset.group=safe(student.group);if(workClass)tr.classList.add(...workClass.split(' '));const tone=permissionTone(student);if(tone)tr.classList.add(tone);COLUMN_KEYS.forEach(key=>tr.append(createCell(key,student)));return tr;},shown=filteredStudents.slice(0,rowLimit);body.append(...shown.slice(0,firstRows).map(drawRow));if(shown.length>firstRows)drawRowsLater(body,shown.slice(firstRows),drawRow);
 }
 function createCell(key,student){
   const td=document.createElement('td'),last=latestPayment(student);td.dataset.key=key;
