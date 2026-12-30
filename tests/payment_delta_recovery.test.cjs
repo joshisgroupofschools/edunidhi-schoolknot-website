@@ -37,6 +37,13 @@ async function main(){
  context.dashboardVersionVerificationAfterPayment=true;context.start();await new Promise(resolve=>setImmediate(resolve));assert.equal(polls,1);
  context.start({manual:true});await new Promise(resolve=>setImmediate(resolve));assert.equal(polls,2,'pressing Update always checks');
  assert.doesNotMatch(source,/callApi\('update'\)/,'Update starts the quick check for every login');assert.match(source,/\n  if\(!refresh\)startLoginPaymentDelta\(\);/,'every login checks at once');
+ // The page's own check ended and another login's check runs: say done. If the
+ // own check was dropped instead, keep waiting with the new one.
+ for(const [age,expected] of [[40000,'success'],[400000,'running']]){
+  const own=vm.createContext({performance:{now:()=>60000},Date,String,loginPaymentDeltaInFlight:true,paymentCheckRequest:'a',paymentCheckAskedAt:0,data:{dashboardRevision:'r1'},callApi:()=>Promise.resolve({ok:true,data:{revision:'r2',serverTime:new Date(1e12).toISOString(),lastPaymentCheck:new Date(1e12-age).toISOString()}})});
+  vm.runInContext(fn('followOwnCheck'),own);const same={ok:true,data:{status:'running',requestId:'a'}};assert.equal(own.followOwnCheck(same),same);
+  const answer=await own.followOwnCheck({ok:true,data:{status:'running',requestId:'b'}});assert.equal(answer.data.status,expected);if(expected==='success')assert.equal(answer.data.changedReceipts,1);else assert.equal(own.paymentCheckRequest,'b');
+ }
  let retryCalls=0;context.startLoginPaymentDelta=options=>{retryCalls++;assert.equal(options.manual,true,'the staff Retry control starts a manual payment check');};
  context.retry();
  assert.equal(retryCalls,1,'tapping Retry starts a new payment check');
