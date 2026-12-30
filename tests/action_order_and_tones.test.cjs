@@ -15,3 +15,5 @@ for(const name of ['running','ending','one-day','ended','stop','send','must-send
 c.sortForWork('TODAY_ACTION_LIST','ALL');assert.equal(c.sortState.key,'permissionDate');c.sortForWork('COLLECT_BACK_CARD','TODAY_ACTION_LIST');assert.equal(c.sortState.key,'dueTillDate');
 assert.match(source,/match:student=>workQueueEligible\(student,category\)&&\(opened\.has/,'a marked student stays in the opened list');
 console.log('Action order, colours and card buttons passed.');
+// The whole row takes the colour, not only the Permission cell.
+assert.match(fs.readFileSync('app.js','utf8'),/if\(tone\)tr\.classList\.add\(tone\)/);assert.match(html,/tr\[class\*="tone-"\]>td\{background:var\(--tone\)/);
