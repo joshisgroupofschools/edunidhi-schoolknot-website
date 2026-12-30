@@ -41,8 +41,8 @@ assert.equal(api.promiseFacts([given(0,'2026-12-15')]).length,0,'a handful of pa
 const owes=(...months)=>({due:5000,months:Object.fromEntries(months.map(name=>[name,2000]))});
 assert.deepEqual(plain(api.pendingMonthFacts([owes('DECEMBER'),owes('DECEMBER'),owes('NOVEMBER','DECEMBER'),owes('OCTOBER'),owes('OCTOBER','DECEMBER'),{due:0,months:{OCTOBER:5}}])),['2 students have only December pending.','1 student has pending only from November.','2 students have fees pending from before November.'],'each student is counted once');
 const shown=plain(api.motivationFacts(school,weeks)),all=[...new Set(shown)];
-// The target comes back after every two other lines.
-const isGoal=text=>/^Collect fees from/.test(text);assert.ok(shown.length>=6&&shown.every((text,index)=>index===shown.length-1||isGoal(text)===(index%3===2)),shown.join('|'));assert.ok(isGoal(shown.at(-1)));
+// The target shows once in a round, first.
+const isGoal=text=>/^Collect fees from/.test(text);assert.ok(shown.length>=5&&shown.every((text,index)=>isGoal(text)===(index===0)),shown.join('|'));
 assert.doesNotMatch(all.join('|'),/clear|beat|Well done|Let us/i,'plain facts only');
 assert.ok(all.length>=5,String(all.length));assert.ok(all.includes('Week fact'));
 // The owner turned these down: they do not help anyone on the day.
