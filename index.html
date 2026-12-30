@@ -1009,7 +1009,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     </section>
   </div>
   <div id="loginAuditModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="loginAuditTitle" onclick="if(event.target===this)closeLoginAudit()">
-    <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Sign in times, today and yesterday.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
+    <section class="dialog login-audit-dialog"><div class="dialog-head"><div><div id="loginAuditTitle" class="dialog-title">Login Audit</div><div class="dialog-sub">Time spent and sign in times of each login.</div></div><button class="close" type="button" onclick="closeLoginAudit()" aria-label="Close login audit">&times;</button></div><div id="loginAuditBody" class="login-audit-body"></div></section>
   </div>
   <div id="financeModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="financeTitle" onclick="if(event.target===this)closeFinance()">
     <section class="dialog analytics-dialog"><div class="dialog-head"><div id="financeTitle" class="dialog-title">Finance &middot; Fees this year</div><button class="close" type="button" onclick="closeFinance()" aria-label="Close finance">&times;</button></div><div id="financeBody" class="analytics-body"></div></section>
@@ -1368,7 +1368,7 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     @media(max-width:760px){html body #studentRows .parent-contacts{flex:1 0 100%;width:100%}html body #studentRows .parent-contacts>div{height:40px;grid-template-columns:minmax(0,1fr) repeat(3,38px)}html body #studentRows>tr>td[data-key="actions"] .actions:has(>button:nth-child(6)):not(.message-actions){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important}html body #studentRows>tr>td[data-key="actions"] .actions:has(>button:nth-child(6)):not(.message-actions)>button{grid-column:span 2!important;grid-row:auto!important;width:100%!important;max-width:none!important}html body #studentRows>tr>td[data-key="actions"] .actions.actions.actions.actions.actions.actions:not(.work-actions):has(>button:nth-child(7)){flex-wrap:wrap!important}html body #studentRows>tr>td[data-key="actions"] .actions.actions.actions.actions.actions.actions:not(.work-actions)>button.collect-btn{flex:1 0 100%!important;flex-direction:row!important;height:38px!important;min-height:38px!important;gap:6px!important}html body #studentRows>tr>td[data-key="actions"] .actions.actions.actions.actions.actions.actions:not(.work-actions)>button.collect-btn span{font-size:13.5px!important}}
     @media(max-width:760px){html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(6)):has(>.wa-btn):not(.message-actions){display:flex!important;flex-wrap:wrap!important}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(6)):has(>.wa-btn):not(.message-actions)>button.work-btn{flex:1 1 auto!important;width:auto!important}html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(6)):has(>.wa-btn):not(.message-actions)>button.collect-btn,html body #studentRows>tr>td[data-key="actions"] .actions.work-actions:has(>button:nth-child(6)):has(>.wa-btn):not(.message-actions)>button.issued-btn{flex:1 1 40%!important}}
   </style>
-  <script src="app.js?v=2026-12-30-review"></script>
+  <script src="app.js?v=2026-12-30-time-spent"></script>
   <style id="tones-and-card-buttons">
     html body #studentRows>tr>td.permission-cell[class*="tone-"]{background:var(--tone)!important;color:var(--ink)!important}
     html body #studentRows>tr>td.permission-cell[class*="tone-"] :is(.permission-date-text,strong,small){background:none!important;color:inherit!important}
@@ -1395,6 +1395,18 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     html body #standardWorkGrid.incharge-work-grid #inchargeGivenShare button.card-part{flex:0 1 auto;padding:5px 9px!important;font-size:11.5px!important}
     html body #standardWorkGrid.incharge-work-grid #inchargeGivenShare button.card-part b{display:inline;font-size:12.5px!important}
     @media(max-width:760px){html body #standardWorkGrid.incharge-work-grid .incharge-work-card :is(.card-parts,.message-breakup){flex-wrap:wrap}html body #standardWorkGrid.incharge-work-grid .incharge-work-card button.card-part{min-height:40px!important}}
+  </style>
+  <div id="idleModal" class="modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="idleTitle" aria-describedby="idleText" onclick="keepSignedIn()">
+    <section class="dialog idle-dialog"><div id="idleTitle" class="dialog-title">Are you there?</div><p id="idleText">No one has used this page for a while. Signing off in <b id="idleLeft">2:00</b></p><button id="idleStay" type="button">Yes, I am here</button></section>
+  </div>
+  <style id="idle-and-time-spent">
+    html body #idleModal{z-index:19000!important;align-items:center;justify-content:center}html body #idleModal[hidden]{display:none!important}
+    html body .idle-dialog{width:min(340px,calc(100vw - 32px));height:auto!important;min-height:0!important;margin:auto;padding:24px;border-radius:16px;text-align:center}
+    .idle-dialog p{margin:8px 0 18px;color:#4d6480;font-size:14px;line-height:1.5}.idle-dialog b{color:#14243c;font-variant-numeric:tabular-nums}
+    .idle-dialog button{width:100%;height:46px;border:0;border-radius:10px;background:#009b68;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+    .spent-total{display:block;color:#05573c;font-size:14px;font-weight:800;white-space:nowrap}.spent-device{display:block;color:#4d6480;font-size:12px;line-height:1.45}.spent-devices{margin-bottom:3px}
+    .spent-note{margin:10px 2px 0;color:#4d6480;font-size:12.5px;line-height:1.5}
+    @media(max-width:700px){html body .audit-wrap th,html body .audit-wrap td{padding-left:7px!important;padding-right:7px!important;min-width:0!important}html body .audit-wrap table{min-width:0!important;width:100%}.audit-wrap th{white-space:normal!important}.spent-total{font-size:13px}html body .login-audit-body{padding-left:10px;padding-right:10px}}
   </style>
 </body>
 </html>

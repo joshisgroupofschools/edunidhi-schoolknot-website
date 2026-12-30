@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-review';
+const APP_BUILD='2026-12-30-time-spent';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -373,7 +373,7 @@ function receiveAuthResult(event){
 window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
-  const tokenToRevoke=sessionToken||sessionStorage.getItem('edunidhi_session')||'';if(tokenToRevoke)callApi('logout').catch(()=>{});
+  const tokenToRevoke=sessionToken||sessionStorage.getItem('edunidhi_session')||'';const spent=timeSpentToSend()[0];if(tokenToRevoke)callApi('logout',spent?.payload||{}).then(result=>{if(result?.spentSaved)spent.saved();}).catch(()=>{});document.getElementById('idleModal').hidden=true;
   clearTimeout(sessionTimer);sessionTimer=null;
   clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=null;loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;paymentDashboardRefreshPending=false;dashboardVersionVerificationAfterPayment=false;loginStatsAwaitingDashboard=false;
   clearInterval(backgroundRefreshTimer);backgroundRefreshTimer=null;backgroundRefreshInFlight=false;
@@ -896,7 +896,8 @@ function acceptLogin(){
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
-  if(sessionToken&&expiresAt>Date.now()){loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;prepareManagementLoginDefaults();applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);showLoginStatsPreview();loadData();}
+  if(sessionToken&&Date.now()-savedActiveAt()>=IDLE_END){lockWebsite(IDLE_MESSAGE);}
+  else if(sessionToken&&expiresAt>Date.now()){lastActiveAt=savedActiveAt();loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;prepareManagementLoginDefaults();applyAccessVisibility();document.getElementById('pinOverlay').hidden=true;document.getElementById('loginAuditButton').disabled=false;document.getElementById('paymentAnalyticsButton').disabled=false;scheduleSessionLock(expiresAt);showLoginStatsPreview();loadData();}
   else if(sessionToken){lockWebsite('Your session expired. Enter the passcode again.');}
   else{status('Passcode required','Enter the passcode to open the finance data.');}
 }
@@ -1803,6 +1804,53 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!
 // when nobody is in the middle of something.
 let lastTouchAt=Date.now(),newBuildReady='';
 for(const kind of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(kind,()=>{lastTouchAt=Date.now();},{passive:true});
+// A page nobody touches for 30 minutes signs off. Two minutes before that, a
+// page that is on the screen asks first.
+const IDLE_END=30*60000,IDLE_ASK=28*60000,IN_USE_FOR=5*60000,IDLE_MESSAGE='Signed off after 30 minutes without use. Enter the passcode again.';
+let lastActiveAt=Date.now(),activeSavedAt=0,idleClock=null,spentTickAt=Date.now(),spentSentAt=Date.now(),spentMemory=null;
+function savedActiveAt(){const saved=Number(sessionStorage.getItem('edunidhi_active_at')||0);return saved>0?saved:Date.now();}
+function idleAsking(){return !document.getElementById('idleModal').hidden;}
+function keepSignedIn(){lastActiveAt=Date.now();activeSavedAt=lastActiveAt;sessionStorage.setItem('edunidhi_active_at',String(lastActiveAt));clearInterval(idleClock);idleClock=null;document.getElementById('idleModal').hidden=true;}
+function staffActive(){
+  // Waking a sleeping phone or computer is not use: look at the clock first.
+  if(sessionToken&&Date.now()-lastActiveAt>=IDLE_END){checkIdle();return;}
+  if(idleAsking())return;lastActiveAt=Date.now();if(lastActiveAt-activeSavedAt>10000){activeSavedAt=lastActiveAt;sessionStorage.setItem('edunidhi_active_at',String(lastActiveAt));}
+}
+function checkIdle(){
+  if(!sessionToken)return;const idle=Date.now()-lastActiveAt;
+  if(idle>=IDLE_END){if(studentWriteQueue.size)return;clearInterval(idleClock);idleClock=null;lockWebsite(IDLE_MESSAGE);return;}
+  if(idle<IDLE_ASK||document.hidden)return;
+  const left=Math.ceil((IDLE_END-idle)/1000);document.getElementById('idleLeft').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  if(idleAsking())return;document.getElementById('idleModal').hidden=false;document.getElementById('idleStay').focus();clearInterval(idleClock);idleClock=setInterval(checkIdle,1000);
+}
+let pointerAt='';
+function watchStaff(target){
+  for(const kind of ['pointerdown','keydown','wheel','touchstart','touchmove'])target.addEventListener(kind,staffActive,{passive:true,capture:true});
+  // The browser also reports a still mouse when the page under it changes.
+  target.addEventListener('pointermove',event=>{const at=`${event.screenX},${event.screenY}`;if(at===pointerAt)return;pointerAt=at;staffActive();},{passive:true});
+}
+watchStaff(document);
+// The fees pages open in a frame of their own; work there counts too.
+const watchedFrames=new WeakSet();
+function watchAccountsFrame(){try{const page=document.querySelector('#schoolAccounts iframe')?.contentDocument;if(page&&!watchedFrames.has(page)){watchedFrames.add(page);watchStaff(page);}}catch{}}
+// Time spent: only while the page is on the screen and was touched in the last
+// five minutes. Each device keeps its own total for the day and sends the total,
+// so a lost or repeated message never counts twice.
+function spentBook(){let book=spentMemory;try{book=JSON.parse(localStorage.getItem('edunidhi_time_spent')||'null')||book;}catch{}if(!book?.device||!book.days)book={device:Array.from(crypto.getRandomValues(new Uint8Array(6)),value=>(value%36).toString(36)).join(''),days:{}};return book;}
+function saveSpentBook(book){spentMemory=book;try{localStorage.setItem('edunidhi_time_spent',JSON.stringify(book));}catch{}}
+function countTimeSpent(leaving=false){
+  const now=Date.now(),gap=Math.min(now-spentTickAt,20000);spentTickAt=now;if(gap<=0||!sessionToken||idleAsking()||(document.hidden&&!leaving)||now-lastActiveAt>IN_USE_FOR)return;
+  const book=spentBook(),day=indiaTodayKey(),key=`${day}|${currentAccessGroup()}`,oldest=new Date(now-2*86400000).toISOString().slice(0,10);for(const old of Object.keys(book.days))if(old.slice(0,10)<oldest)delete book.days[old];
+  const entry=book.days[key]||(book.days[key]={ms:0,first:now,sent:0});entry.ms+=gap;saveSpentBook(book);
+}
+function timeSpentToSend(){
+  if(!sessionToken)return [];const book=spentBook(),group=currentAccessGroup();
+  return Object.entries(book.days).filter(([key,entry])=>key.slice(11)===group&&Math.floor(entry.ms/1000)>entry.sent).sort(([a],[b])=>b.localeCompare(a)).map(([key,entry])=>{const seconds=Math.floor(entry.ms/1000);
+    return {payload:{day:key.slice(0,10),seconds:String(seconds),first:String(entry.first),device:book.device,kind:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'},saved(){const latest=spentBook();if(latest.days[key]){latest.days[key].sent=Math.max(latest.days[key].sent,seconds);saveSpentBook(latest);}}};});
+}
+function sendTimeSpent(){spentSentAt=Date.now();for(const item of timeSpentToSend())callApi('timeSpent',item.payload).then(result=>{if(result?.ok)item.saved();}).catch(()=>{});}
+setInterval(()=>{watchAccountsFrame();checkIdle();countTimeSpent();if(Date.now()-spentSentAt>180000&&!document.hidden)sendTimeSpent();},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){countTimeSpent(true);sendTimeSpent();return;}spentTickAt=Date.now();checkIdle();});window.addEventListener('pageshow',()=>checkIdle());
 function pageIsBusy(){return Boolean(pinDigits||loginSubmitting||loginRefreshInProgress||pollTimer||accountsMode||studentWriteQueue.size||document.querySelector('.modal:not([hidden])')||(!document.hidden&&Date.now()-lastTouchAt<120000));}
 function openNewBuild(){
   if(!newBuildReady||pageIsBusy())return;
@@ -2136,25 +2184,34 @@ function renderLedger(student,note=''){
   list.replaceChildren(...content);
 }
 // One table: a row for each login, a column for today and one for yesterday.
-function loginAuditTable(entries,today=indiaTodayKey()){
+function spentText(seconds){const minutes=Math.round(seconds/60);return minutes<1?'Under 1 m':minutes<60?`${minutes} m`:`${Math.floor(minutes/60)} h ${minutes%60} m`;}
+function spentClock(value){return new Date(Number(value)).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});}
+// Time in use for one login on one day, then each phone or computer.
+function spentParts(items,ownDevice=''){
+  if(!items.length)return [];const lines=items.slice().sort((a,b)=>b.seconds-a.seconds).map(item=>analyticsNode('small','spent-device',`${item.device===ownDevice?'This ':''}${item.kind==='PHONE'?(item.device===ownDevice?'phone':'Phone'):(item.device===ownDevice?'computer':'Computer')} \u00b7 ${spentText(item.seconds)} \u00b7 ${spentClock(item.first)} to ${spentClock(item.last)}`)),total=analyticsNode('strong','spent-total',spentText(items.reduce((sum,item)=>sum+item.seconds,0)));
+  if(lines.length===1)return [total,lines[0]];const fold=analyticsNode('details','audit-times spent-devices');fold.append(analyticsNode('summary','',`${lines.length} devices`),...lines);return [total,fold];
+}
+function loginAuditTable(entries,today=indiaTodayKey(),spent=null,ownDevice=''){
   const allowed=isInChargeLogin()?new Set([currentAccessGroup()]):null,named=entries.map(entry=>({...entry,group:entry.group==='All'||!entry.group?'All Groups':entry.group}));
   const known=['All Groups',...ALL_SCHOOL_GROUPS,COMBINED_GROUP].filter(group=>!allowed||allowed.has(group)),rows=[...known,...[...new Set(named.map(entry=>entry.group))].filter(group=>!known.includes(group)&&(!allowed||allowed.has(group)))];
   const table=analyticsNode('table','audit-login-table'),head=analyticsNode('thead'),headRow=analyticsNode('tr'),body=analyticsNode('tbody'),corner=analyticsNode('th','','School');corner.scope='col';headRow.append(corner);
-  const days=['Today','Yesterday'].map((text,offset)=>{const date=new Date(parseDate(today));date.setDate(date.getDate()-offset);const day=toIsoDate(date),cell=analyticsNode('th','',text);cell.scope='col';cell.append(analyticsNode('small','',shortDayMonth(day)));headRow.append(cell);return day;});head.append(headRow);
+  const days=['Today','Yesterday'].map((text,offset)=>{const date=new Date(parseDate(today));date.setDate(date.getDate()-offset);const day=toIsoDate(date),cell=analyticsNode('th','',text);cell.scope='col';cell.append(analyticsNode('small','',shortDayMonth(day)));headRow.append(cell);return day;});if(spent){const cell=analyticsNode('th','','Last 7 days');cell.scope='col';cell.append(analyticsNode('small','','Time spent'));headRow.append(cell);}head.append(headRow);
   rows.forEach(group=>{const row=analyticsNode('tr'),label=analyticsNode('th','',group==='All Groups'?'Management':groupTitle(group));label.scope='row';row.append(label);
-    days.forEach(day=>{const cell=analyticsNode('td'),times=named.filter(entry=>entry.date===day&&entry.group===group).map(entry=>safe(entry.time)).sort();if(!times.length)cell.append(analyticsNode('i','','\u2013'));const list=times.map(time=>{const [hour,minute]=time.split(':').map(Number);return analyticsNode('span','',`${String(hour).padStart(2,'0')}:${String(minute||0).padStart(2,'0')}`);});
+    days.forEach(day=>{const cell=analyticsNode('td'),used=(spent||[]).filter(item=>item.day===day&&item.group===group),times=named.filter(entry=>entry.date===day&&entry.group===group).map(entry=>safe(entry.time)).sort();cell.append(...(used.length?spentParts(used,ownDevice):[]));if(!times.length&&!used.length)cell.append(analyticsNode('i','','\u2013'));const list=times.map(time=>{const [hour,minute]=time.split(':').map(Number);return analyticsNode('span','',`${String(hour).padStart(2,'0')}:${String(minute||0).padStart(2,'0')}`);});
       // Many times in one day: show how many, and the times on a tap.
       if(times.length>5){const fold=analyticsNode('details','audit-times');fold.append(analyticsNode('summary','',`${times.length} times`),...list);cell.append(fold);}else cell.append(...list);row.append(cell);});
+    if(spent){const week=spent.filter(item=>item.group===group),cell=analyticsNode('td');cell.append(week.length?analyticsNode('strong','spent-total',spentText(week.reduce((sum,item)=>sum+item.seconds,0))):analyticsNode('i','','\u2013'));row.append(cell);}
     body.append(row);});
   table.append(head,body);return table;
 }
 async function openLoginAudit(){
   const modal=document.getElementById('loginAuditModal'),body=document.getElementById('loginAuditBody'),button=document.getElementById('loginAuditButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view the login audit.',true);return;}
-  button.disabled=true;body.replaceChildren(analyticsNode('p','audit-loading','Opening login times…'));modal.hidden=false;
+  button.disabled=true;body.replaceChildren(analyticsNode('p','audit-loading','Opening login times…'));modal.hidden=false;countTimeSpent();
   try{
+    await Promise.all(timeSpentToSend().map(item=>callApi('timeSpent',item.payload).then(reply=>{if(reply?.ok)item.saved();}).catch(()=>{})));
     const result=await callApi('loginAudit');if(!result.ok)throw new Error(result.error||'Login times could not be opened.');
-    const wrap=analyticsNode('div','audit-wrap');wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[]));body.replaceChildren(wrap);
+    const wrap=analyticsNode('div','audit-wrap');const spent=Array.isArray(result.spent)?result.spent:null;wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[],indiaTodayKey(),spent,spentBook().device));body.replaceChildren(wrap);if(spent)body.append(analyticsNode('p','spent-note','Bold is the time spent; below it are the sign in times. Only time in use is counted: 5 minutes without a touch stops the clock. Counted from 30 December 2026. People who share a passcode are together; open \u201cdevices\u201d to see each phone or computer.'));
   }catch(error){const message=safe(error.message||'Login times could not be opened.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}body.replaceChildren(analyticsNode('p','audit-error',message));}
   finally{button.disabled=!sessionToken;}
 }

@@ -6,7 +6,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const appBuild = source.match(/const APP_BUILD='([^']+)'/)?.[1];
 assert.ok(appBuild && html.includes(`app.js?v=${appBuild}`), 'the HTML cache-buster must match the deployed JavaScript build');
 
-assert.match(source, /function lockWebsite\(message='?'?\)\s*\{[\s\S]*?callApi\('logout'\)/, 'logout must ask the server to revoke the active token');
+assert.match(source, /function lockWebsite\(message='?'?\)\s*\{[\s\S]*?callApi\('logout'/, 'logout must ask the server to revoke the active token');
 assert.match(source, /dataRequestGeneration\+\+;activeLedgerAdmission='';data=null/, 'logout must invalidate in-flight loads and discard private roster state');
 assert.match(source, /indexedDB\.deleteDatabase\(DATA_CACHE_DB\)/, 'logout must request deletion of the IndexedDB finance cache');
 assert.match(source, /function closeLedger\(\)\{activeLedgerAdmission='';/, 'closing a ledger must invalidate its outstanding response');
