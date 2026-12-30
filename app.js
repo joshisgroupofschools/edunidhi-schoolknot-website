@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-time-spent';
+const APP_BUILD='2026-12-30-time-spent-2';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1848,6 +1848,8 @@ function timeSpentToSend(){
   return Object.entries(book.days).filter(([key,entry])=>key.slice(11)===group&&Math.floor(entry.ms/1000)>entry.sent).sort(([a],[b])=>b.localeCompare(a)).map(([key,entry])=>{const seconds=Math.floor(entry.ms/1000);
     return {payload:{day:key.slice(0,10),seconds:String(seconds),first:String(entry.first),device:book.device,kind:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'},saved(){const latest=spentBook();if(latest.days[key]){latest.days[key].sent=Math.max(latest.days[key].sent,seconds);saveSpentBook(latest);}}};});
 }
+// This device knows its own time best; the table need not wait for the sending.
+function withOwnTime(spent){const book=spentBook(),group=currentAccessGroup(),rows=spent.slice();for(const [key,entry] of Object.entries(book.days)){const day=key.slice(0,10),seconds=Math.floor(entry.ms/1000);if(key.slice(11)!==group||seconds<1)continue;const at=rows.findIndex(item=>item.day===day&&item.device===book.device&&item.group===group),own=at<0?null:rows[at];if(own&&own.seconds>=seconds)continue;const row={day,device:book.device,group,kind:own?.kind||(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'),seconds,first:own?.first||entry.first,last:day===indiaTodayKey()?Date.now():own?.last||entry.first+entry.ms};if(own)rows[at]=row;else rows.push(row);}return rows;}
 function sendTimeSpent(){spentSentAt=Date.now();for(const item of timeSpentToSend())callApi('timeSpent',item.payload).then(result=>{if(result?.ok)item.saved();}).catch(()=>{});}
 setInterval(()=>{watchAccountsFrame();checkIdle();countTimeSpent();if(Date.now()-spentSentAt>180000&&!document.hidden)sendTimeSpent();},15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){countTimeSpent(true);sendTimeSpent();return;}spentTickAt=Date.now();checkIdle();});window.addEventListener('pageshow',()=>checkIdle());
@@ -2207,11 +2209,10 @@ function loginAuditTable(entries,today=indiaTodayKey(),spent=null,ownDevice=''){
 async function openLoginAudit(){
   const modal=document.getElementById('loginAuditModal'),body=document.getElementById('loginAuditBody'),button=document.getElementById('loginAuditButton');
   if(!sessionToken){status('Sign in required','Enter a passcode to view the login audit.',true);return;}
-  button.disabled=true;body.replaceChildren(analyticsNode('p','audit-loading','Opening login times…'));modal.hidden=false;countTimeSpent();
+  button.disabled=true;body.replaceChildren(analyticsNode('p','audit-loading','Opening login times…'));modal.hidden=false;countTimeSpent();sendTimeSpent();
   try{
-    await Promise.all(timeSpentToSend().map(item=>callApi('timeSpent',item.payload).then(reply=>{if(reply?.ok)item.saved();}).catch(()=>{})));
     const result=await callApi('loginAudit');if(!result.ok)throw new Error(result.error||'Login times could not be opened.');
-    const wrap=analyticsNode('div','audit-wrap');const spent=Array.isArray(result.spent)?result.spent:null;wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[],indiaTodayKey(),spent,spentBook().device));body.replaceChildren(wrap);if(spent)body.append(analyticsNode('p','spent-note','Bold is the time spent; below it are the sign in times. Only time in use is counted: 5 minutes without a touch stops the clock. Counted from 30 December 2026. People who share a passcode are together; open \u201cdevices\u201d to see each phone or computer.'));
+    const wrap=analyticsNode('div','audit-wrap');const spent=Array.isArray(result.spent)?withOwnTime(result.spent):null;wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[],indiaTodayKey(),spent,spentBook().device));body.replaceChildren(wrap);if(spent)body.append(analyticsNode('p','spent-note','Bold is the time spent; below it are the sign in times. Only time in use is counted: 5 minutes without a touch stops the clock. Counted from 30 December 2026. People who share a passcode are together; open \u201cdevices\u201d to see each phone or computer.'));
   }catch(error){const message=safe(error.message||'Login times could not be opened.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}body.replaceChildren(analyticsNode('p','audit-error',message));}
   finally{button.disabled=!sessionToken;}
 }
