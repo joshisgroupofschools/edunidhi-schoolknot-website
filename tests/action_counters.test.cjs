@@ -81,7 +81,7 @@ assert.match(source, /inchargeSlipsCount:count\(slipTotal\)/, 'the slip card sho
 assert.match(source, /inchargeCollectCardsCount:count\(collectCardTotal\)/, 'the collect card shows one number');
 assert.match(source, /inchargeActionCount:count\(actionCount\)/, 'the action card shows one number');
 assert.doesNotMatch(source, /require action`/, 'the confusing fraction is gone');
-assert.match(source, /function selectTodayWork\(category\)\{[\s\S]*?filteredStudents=inchargeWorkStudents\(next\);renderRows\(\{refreshCounts:false,reuseFiltered:true,sortFiltered:true\}\)/, 'clicking a work card renders the exact queue used to calculate its count');
+assert.match(source, /function selectTodayWork\(category,keepOpen=false\)\{[\s\S]*?filteredStudents=inchargeWorkStudents\(next\);renderRows\(\{refreshCounts:false,reuseFiltered:true,sortFiltered:true\}\)/, 'clicking a work card renders the exact queue used to calculate its count');
 const listStart = source.indexOf('function workQueueEligible(');
 const listEnd = source.indexOf('\nfunction matchesTodayWork(', listStart);
 const matchStart = listEnd + 1;
@@ -141,7 +141,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(workContext.reconcileSlipQueueCounts(
 assert.equal(workContext.reconcileSlipQueueCounts(-1, 276).reconciled, false, 'invalid slip counts are not normalized into a false success');
 assert.match(source, /!slipCountsReconciled\|\|!messageTarget\.reconciled[\s\S]*?setInchargeFreshnessNotice\(`The \$\{issue\} need a refresh/,'staff are told to refresh when either queue count disagrees');
 assert.match(source, /function workQueueReconciliationIssue\(category,counts=currentWorkCounts\)[\s\S]*?slipCountsReconciled===false[\s\S]*?messageCountsReconciled===false/, 'slip and parent-message queue mismatches have a shared guard');
-assert.match(source, /function selectTodayWork\(category\)\{[\s\S]*?issue=workQueueReconciliationIssue\(next\);if\(issue\)/, 'staff cannot enter an operational queue while its population counts disagree');
+assert.match(source, /function selectTodayWork\(category,keepOpen=false\)\{[\s\S]*?issue=workQueueReconciliationIssue\(next\);if\(issue\)/, 'staff cannot enter an operational queue while its population counts disagree');
 assert.match(source, /function shareTodayWork\(category\)\{[\s\S]*?workQueueReconciliationIssue\(category\)/, 'staff cannot share an unverified operational queue');
 assert.match(source, /messageCountsReconciled:messageTarget\.reconciled/, 'parent-message partition validity is available to the queue click guard');
 console.log('Card-return counter eligibility and completion checks passed.');

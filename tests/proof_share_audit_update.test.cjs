@@ -35,10 +35,10 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   }
 }
 { // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
-  const context=vm.createContext({Number,String,sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
-  vm.runInContext(`${fn('sortableValue')}\n${fn('sortStudentList')}`,context);
-  const order=()=>context.sortStudentList(['','STOP','ONE_DAY','SEND','STOP'].map(choice=>({choice}))).map(item=>item.choice);
-  assert.deepEqual(plain(order()),['SEND','STOP','STOP','ONE_DAY','']);context.sortState.descending=false;assert.deepEqual(plain(order()),['','ONE_DAY','STOP','STOP','SEND']);
+  const context=vm.createContext({Number,String,boldInSendList:student=>Boolean(student.must),sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
+  vm.runInContext(`${fn('actionRank')}\n${fn('sortableValue')}\n${fn('sortStudentList')}`,context);
+  const order=()=>context.sortStudentList(['','STOP','ONE_DAY','SEND','STOP','MUST'].map(choice=>({choice:choice==='MUST'?'SEND':choice,must:choice==='MUST'}))).map(item=>item.must?'MUST':item.choice);
+  assert.deepEqual(plain(order()),['MUST','SEND','','STOP','STOP','ONE_DAY']);context.sortState.descending=false;assert.deepEqual(plain(order()),['ONE_DAY','','STOP','STOP','SEND','MUST']);
 }
 { // One table with every login time.
   const node=(tag,className='',text='')=>({tag,text,kids:[],append(...items){this.kids.push(...items);}}),flat=item=>item.text+item.kids.map(flat).join(' ');
