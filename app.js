@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-review';
+const APP_BUILD='2026-12-30-one-count';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -542,7 +542,7 @@ function promiseFacts(students){
 // matter as much as the old ones: left alone, they become the next old dues.
 function owedSince(students,months){
   const counts=[0,0,0],last=months.length-1;
-  for(const student of students){if(feeClearanceEligible(student))continue;const owed=pastDueMonthAmounts(student),oldest=months.findIndex(month=>Number(owed[month.name]||0)>0);if(oldest>=0)counts[Math.min(2,last-oldest)]++;}
+  for(const student of students){const oldest=firstPendingMonth(student);if(oldest<=last)counts[Math.min(2,last-oldest)]++;}
   return counts;
 }
 function pendingMonthFacts(students){
@@ -1120,7 +1120,14 @@ function slipExpiredToCollectEligible(student){if(noSlipGroup(student.group))ret
 function slipExpiredToCollect(student){const expiry=effectivePermissionDate(student);return slipExpiredToCollectEligible(student)&&String(student.slipCollectedKey||'')!==expiry;}
 // Only Nov = November is pending and nothing before it. Nov & before = anything pending up to November.
 function inchargeMonthMatches(student){return !monthPicked||monthScopeMatches(student,monthScope);}
-function monthScopeMatches(student,scope){if(!MONTH_ORDER.includes(selectedWorkMonth))return true;return scope==='BEFORE'?hasDueThroughMonth(student,selectedWorkMonth)||Number(monthAmounts(student)[UNSCHEDULED_MONTH]||0)>0:monthExclusive(student,selectedWorkMonth);}
+function monthScopeMatches(student,scope){const chosen=MONTH_ORDER.indexOf(selectedWorkMonth);if(chosen<0)return true;const first=firstPendingMonth(student);return scope==='BEFORE'?first<=chosen:first===chosen;}
+// The oldest unpaid month, for the month buttons and "Did you know?" alike, so
+// the two never disagree. -1 = dues without a month, Infinity = nothing pending.
+// A balance within the tolerance is no due, so only later fees count then.
+function firstPendingMonth(student){
+  const amounts=monthAmounts(student),past=feeClearanceEligible(student)?pastDueMonthAmounts(student):{},owes=month=>Number(amounts[month]||0)-Number(past[month]||0)>0.001;
+  if(owes(UNSCHEDULED_MONTH))return -1;const first=MONTH_ORDER.findIndex(owes);return first<0?Infinity:first;
+}
 function noCardWorkflowGroup(group){return ['SSC KG','EUROKIDS','SRI GAYATRI SCHOOL'].includes(String(group||'').toUpperCase());}
 // These schools give no cards, so the same lists carry plain names there.
 function noCardView(){return noCardWorkflowGroup(isInChargeLogin()?currentAccessGroup():document.getElementById('groupFilter')?.value||'All');}
@@ -1166,7 +1173,7 @@ function todayMessageTarget(total,pending,sent){const target=Number(total),left=
 function reconcileSlipQueueCounts(pending,total){const left=Number(pending),population=Number(total),valid=Number.isSafeInteger(left)&&Number.isSafeInteger(population)&&left>=0&&population>=0&&left<=population;return {pending:left,total:population,reconciled:valid};}
 function workQueueReconciliationIssue(category,counts=currentWorkCounts){if(category==='PERMISSION_TO_ISSUE_PAID'&&counts?.slipCountsReconciled===false)return 'Slip counts need a refresh. Please retry before issuing.';if(['PARENT_MESSAGES_TODAY','PARENT_MESSAGES_SENT_TODAY'].includes(category)&&counts?.messageCountsReconciled===false)return 'Parent message counts need a refresh. Please retry before continuing.';return '';}
 let todayWorkInsightIndex=0,todayInsightFacts=null,todayInsightTimer=null;
-function inchargeMotivationFacts(){const selected=document.getElementById('groupFilter')?.value||'All',inCharge=isInChargeLogin(),allowed=inCharge?(currentAccessGroups()||[currentAccessGroup()]):selected==='All'?null:groupMembers(selected),students=allowed?allowed.flatMap(group=>Array.isArray(data?.groups?.[group])?data.groups[group]:[]):allStudents();return motivationFacts(students,factCohort(inCharge?'All':selected));}
+function inchargeMotivationFacts(){const selected=document.getElementById('groupFilter')?.value||'All',inCharge=isInChargeLogin(),students=allStudents().filter(student=>studentMatchesAccessGroup(student,selected));return motivationFacts(students,factCohort(inCharge?'All':selected));}
 function renderTodayWorkInsight(){const details=document.getElementById('todayWorkInsight'),text=document.getElementById('todayWorkInsightText');if(!details||!text||!data)return;const facts=todayInsightFacts||(todayInsightFacts=inchargeMotivationFacts());details.hidden=!facts.length;if(!facts.length){text.textContent='';return;}todayWorkInsightIndex%=facts.length;const fact=facts[todayWorkInsightIndex];if(text.dataset.fact!==fact){text.dataset.fact=fact;paintFact(text,fact);text.classList.remove('fact-in');void text.offsetWidth;text.classList.add('fact-in');}if(!todayInsightTimer)restartTodayInsightTimer();}
 function restartTodayInsightTimer(){clearInterval(todayInsightTimer);todayInsightTimer=setInterval(()=>{const details=document.getElementById('todayWorkInsight');if(!data||document.hidden||!details||details.hidden||loginStatsPreviewActive)return;todayWorkInsightIndex++;renderTodayWorkInsight();},5000);}
 function renderPermissionActions(){
