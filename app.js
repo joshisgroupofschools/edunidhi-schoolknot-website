@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-finance-depth';
+const APP_BUILD='2026-12-31-finance-soft';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -2507,8 +2507,12 @@ function financeTable(labels,rows,className=''){return analyticsTable(labels,row
 const FINANCE_COLUMNS=['Students','Fees','Received','Pending now','Due later','Paid'];
 // Amounts for small places: 1.2L, 45K.
 function financeShort(value){return value>=1e7?`${(value/1e7).toFixed(1)}Cr`:value>=1e5?`${(value/1e5).toFixed(1)}L`:value>=1000?`${Math.round(value/1000)}K`:value?String(Math.round(value)):'0';}
-// One blue, light to dark. White letters only where the blue is dark enough.
-function financeShade(node,depth){const strength=.06+depth*.84;node.style.background=`rgba(30,84,160,${strength.toFixed(2)})`;if(strength>.7)node.style.color='#fff';}
+// One soft green, light to a little darker. Letters always stay dark.
+function financeShade(node,depth){node.style.background=`rgba(111,196,152,${(.12+depth*.68).toFixed(2)})`;}
+// The same four soft colours mean the same thing on every Finance tab.
+const FINANCE_PAID=[['early','Paid in an earlier month'],['same','Paid in the same month'],['late','Paid in a later month'],['left','Not paid yet']];
+function financeWhen(fee,when){return when<fee?'early':when===fee?'same':'late';}
+function financeKey(items){const legend=analyticsNode('p','fin-key');for(const [key,label] of items){const item=analyticsNode('span',`is-${key}`);item.append(analyticsNode('i'),document.createTextNode(label));legend.append(item);}return legend;}
 function financeStart(today){return `${Number(today.slice(0,4))-(Number(today.slice(5,7))<6?1:0)}-06`;}
 function financeBack(today,days){const date=new Date(`${today}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-days);return date.toISOString().slice(0,10);}
 // The same date in another month; its last day when that month is shorter.
@@ -2584,25 +2588,35 @@ function financeMonths(total,groups,today,again){
   if(month){
     const item=months[month],asked=item.received+item.now+item.later,due=financeDueDay(groups,list,month),came=Object.entries(flow[month]||{}).sort((x,y)=>x[0].localeCompare(y[0])),paidUp=Math.max(0,item.students-item.owing),label=financeMonthName(month),timing=financeTiming([{months:{[month]:item}}]);
     parts.push(financeChips(keys.map(key=>[key,financeShortMonth(key,start),analyticsPercent(months[key].received*100/(months[key].received+months[key].now+months[key].later))]),month,key=>{financeMonth=key;again();},'Instalment'));
-    parts.push(financeTiles([[`${label} fee`,asked,due?`Due ${shortDayMonth(due)}`:''],['Received',item.received,`${analyticsPercent(item.received*100/asked)} of this fee`,'green'],['Still to come',item.now+item.later,item.now?`${financeMoney(item.now)} is already late`:item.later?'Not due yet':'All received','red'],['Students paid fully',paidUp.toLocaleString('en-IN'),`of ${item.students.toLocaleString('en-IN')}. ${item.owing.toLocaleString('en-IN')} still owe`]]));
+    parts.push(financeTiles([[`${label} fee`,asked,due?`Due ${shortDayMonth(due)}`:''],['Received',item.received,`${analyticsPercent(item.received*100/asked)} of this fee`,'green'],['Not paid yet',item.now+item.later,item.now?`${financeMoney(item.now)} is already late`:item.later?'Not due yet':'All received','red'],['Students paid fully',paidUp.toLocaleString('en-IN'),`of ${item.students.toLocaleString('en-IN')}. ${item.owing.toLocaleString('en-IN')} still owe`]]));
     const card=analyticsCard(`When did the ${label.replace('\u00a0',' ')} fee come?`),linked=came.reduce((sum,[,value])=>sum+value,0);
     if(linked){
       const highest=Math.max(...came.map(([,value])=>value)),most=Math.max(highest,item.now+item.later),bars=analyticsNode('div','fin-bars'),top=came.find(([,value])=>value===highest);
-      card.append(analyticsNode('p','fin-say',`Most of it came in ${financeMonthName(top[0]).replace('\u00a0',' ')}: ${financeMoney(top[1])}. ${Number.isFinite(timing.onTime)?`Of the money received, ${analyticsPercent(timing.onTime)} came on time. `:''}${timing.late>=1?`On average ${Math.round(timing.late)} days late.`:''}`));
-      for(const [when,value] of came){const line=analyticsNode('div',when===month?'is-due':''),bar=analyticsNode('i'),track=analyticsNode('span','fin-track');line.title=money(value);bar.style.width=`${Math.max(.6,value*100/most)}%`;track.append(bar);line.append(analyticsNode('span','',financeMonthName(when)),track,analyticsNode('b','',financeMoney(value)),analyticsNode('small','',`${analyticsPercent(value*100/asked)}${when<month?' · early':when===month?' · due month':''}`));bars.append(line);}
-      if(item.now+item.later>0){const line=analyticsNode('div','is-left'),track=analyticsNode('span','fin-track'),bar=analyticsNode('i');bar.style.width=`${(item.now+item.later)*100/most}%`;track.append(bar);line.append(analyticsNode('span','','Still to come'),track,analyticsNode('b','',financeMoney(item.now+item.later)),analyticsNode('small','',analyticsPercent((item.now+item.later)*100/asked)));bars.append(line);}
-      card.append(bars);if(item.received-linked>=1)card.append(analyticsNode('p','an-foot',`${financeMoney(item.received-linked)} more is received, but its receipt does not say for which month.`));
+      card.append(analyticsNode('p','fin-say',`Most of it came in ${financeMonthName(top[0]).replace('\u00a0',' ')}: ${financeMoney(top[1])}.${timing.late>=1?` Parents paid ${Math.round(timing.late)} day${Math.round(timing.late)===1?'':'s'} after the due date on average.`:''}`),financeKey(FINANCE_PAID));
+      for(const [when,value] of came){const kind=financeWhen(month,when),line=analyticsNode('div',`is-${kind}`),bar=analyticsNode('i'),track=analyticsNode('span','fin-track');line.title=money(value);bar.style.width=`${Math.max(.6,value*100/most)}%`;track.append(bar);line.append(analyticsNode('span','',financeMonthName(when)),track,analyticsNode('b','',financeMoney(value)),analyticsNode('small','',`${analyticsPercent(value*100/asked)} of the fee`));bars.append(line);}
+      if(item.now+item.later>0){const line=analyticsNode('div','is-left'),track=analyticsNode('span','fin-track'),bar=analyticsNode('i');bar.style.width=`${(item.now+item.later)*100/most}%`;track.append(bar);line.append(analyticsNode('span','','Not paid yet'),track,analyticsNode('b','',financeMoney(item.now+item.later)),analyticsNode('small','',`${analyticsPercent((item.now+item.later)*100/asked)} of the fee`));bars.append(line);}
+      card.append(bars);if(item.received-linked>=1)card.append(analyticsNode('p','an-foot',`${financeMoney(item.received-linked)} more is marked paid, but the software does not show when.`));
     }else card.append(analyticsNode('p','an-empty','No money for this fee yet.'));
     parts.push(card);
   }
   // Every instalment against every month in which money came.
   const whens=[...new Set(Object.values(flow).flatMap(row=>Object.keys(row)))].sort(),early=whens.filter(when=>when<start),later=whens.filter(when=>when>=start),columns=[...(early.length?[['Before Jun',early]]:[]),...later.map(when=>[financeShortMonth(when,start),[when]])];
   if(keys.length&&columns.length){
-    const grid=analyticsCard(`${name}: which month's fee came in which month`,'Each line is one instalment. Darker means more money. The box marks the month it was due.'),value=(key,set)=>set.reduce((sum,when)=>sum+(flow[key]?.[when]||0),0),most=Math.max(1,...keys.flatMap(key=>columns.map(([,set])=>value(key,set))));
-    const cell=(amount,due)=>{const node=analyticsNode('td',`fin-heat${due?' is-due':''}`,amount?financeShort(amount):'');if(amount){const depth=Math.sqrt(amount/most);node.title=money(amount);financeShade(node,depth);}return node;};
-    const rows=keys.map(key=>({name:financeShortMonth(key,start),on:key===month,cells:[...columns.map(([,set])=>cell(value(key,set),set.includes(key))),financeAmount(months[key].received),financeAmount(months[key].now+months[key].later)]}));
+    // One full bar for each month's fee: how it was paid, out of 100.
+    const glance=analyticsCard(`${name}: how was each month's fee paid?`,'Each bar is the full fee of that month.'),full=analyticsNode('div','fin-bars is-stack');
+    for(const key of keys){
+      const row=months[key],asked=row.received+row.now+row.later,parts={early:0,same:0,late:0,left:row.now+row.later},line=analyticsNode('div'),track=analyticsNode('span','fin-track');for(const [when,amount] of Object.entries(flow[key]||{}))parts[financeWhen(key,when)]+=amount;
+      const rest=asked-parts.early-parts.same-parts.late-parts.left,list=[...FINANCE_PAID.map(([kind,label])=>[kind,label,parts[kind]]),['rest','Paid, day not known',rest]];
+      for(const [kind,label,amount] of list){if(amount<1)continue;const share=amount*100/asked,bar=analyticsNode('i',`is-${kind}`,share>=(window.innerWidth<760?14:5)?analyticsPercent(share):'');bar.style.width=`${share}%`;bar.title=`${label}: ${money(amount)}`;track.append(bar);}
+      line.append(analyticsNode('span','',financeMonthName(key)),track,analyticsNode('b','',financeMoney(asked)),analyticsNode('small','',parts.left>=1?`${financeMoney(parts.left)} not paid`:'All paid'));full.append(line);
+    }
+    glance.append(financeKey(FINANCE_PAID),full);parts.push(glance);
+    const grid=analyticsCard(`${name}: which month's fee came in which month?`,`Read across. Example: the ${financeMonthName(keys[0]).split('\u00a0')[0]} line shows in which months the ${financeMonthName(keys[0]).split('\u00a0')[0]} fee was paid.`),value=(key,set)=>set.reduce((sum,when)=>sum+(flow[key]?.[when]||0),0);
+    grid.append(financeKey(FINANCE_PAID.slice(0,3)));
+    const cell=(amount,kind)=>{const node=analyticsNode('td',`fin-heat${amount?` is-${kind}`:''}`,amount?financeShort(amount):'');if(amount)node.title=money(amount);return node;};
+    const rows=keys.map(key=>({name:`${financeShortMonth(key,start)} fee`,cells:[...columns.map(([,set])=>cell(value(key,set),financeWhen(key,set.includes(key)?key:set[set.length-1]))),financeAmount(months[key].received),financeAmount(months[key].now+months[key].later)]}));
     const sum=field=>keys.reduce((all,key)=>all+months[key][field],0);rows.push({name:'Total',total:true,cells:[...columns.map(([,set])=>{const amount=keys.reduce((all,key)=>all+value(key,set),0),node=analyticsNode('span','',financeShort(amount));node.title=money(amount);return node;}),financeAmount(sum('received')),financeAmount(sum('now')+sum('later'))]});
-    grid.append(financeTable(['Fee of',...columns.map(([label])=>label),'Received','Still to come'],rows,'is-grid'));parts.push(grid);
+    grid.append(financeTable(['Fee of',...columns.map(([label])=>label==='Before Jun'?label:`In ${label}`),'Received','Not paid yet'],rows,'is-grid'));parts.push(grid);
   }
   const card=analyticsCard(`${name}, month by month`,'The month in which the fee is due.'),all={students:chosen==='ALL'?0:total.types[chosen]?.students||0,received:0,now:0,later:0};
   const rows=Object.keys(months).sort((x,y)=>!x-!y||x.localeCompare(y)).map(key=>{const item=months[key];for(const field of ['received','now','later'])all[field]+=item[field];return {name:key?financeMonthName(key):'No month',cells:financeCells(financeRow(item))};});
@@ -2613,7 +2627,7 @@ function financePurpose(total){
   const months={};for(const type of Object.values(total.types))for(const [fee,paid] of Object.entries(type.flow||{}))for(const [when,value] of Object.entries(paid)){const row=months[when]||(months[when]={old:0,same:0,ahead:0});row[fee<when?'old':fee===when?'same':'ahead']+=value;}
   return months;
 }
-const FINANCE_PURPOSE=[['old','Older dues'],['same','That month’s fee'],['ahead','Paid in advance']];
+const FINANCE_PURPOSE=[['ahead','Later months’ fees (advance)'],['same','That month’s own fee'],['old','Old dues']];
 function financeCollections(total,report,again){
   const today=report.today,start=financeStart(today),now=today.slice(0,7),since=(from,to)=>Object.entries(total.days).filter(([day])=>day>=from&&day<=to).reduce((sum,[,value])=>sum+value,0),habits=financeHabits(total,today);
   const before=(()=>{const [year,month]=now.split('-').map(Number);return month===1?`${year-1}-12`:`${year}-${String(month-1).padStart(2,'0')}`;})(),mine=since(`${now}-01`,today),same=since(`${before}-01`,financeLastDay(before,Number(today.slice(8)))),change=same?Math.round((mine-same)*100/same):NaN,day=since(today,today);
@@ -2621,8 +2635,7 @@ function financeCollections(total,report,again){
   // Each month as one bar in three parts.
   const purpose=financePurpose(total),received=key=>Object.values(total.paidMonths[key]||{}).reduce((sum,value)=>sum+value,0),keys=Object.keys(total.paidMonths).filter(key=>key>=start&&key<=now).sort(),most=Math.max(1,...keys.map(received));
   if(keys.length){
-    const card=analyticsCard('Each month: what was the money for?'),legend=analyticsNode('p','fin-key'),bars=analyticsNode('div','fin-bars is-stack');
-    for(const [key,label] of FINANCE_PURPOSE){const item=analyticsNode('span',`is-${key}`);item.append(analyticsNode('i'),document.createTextNode(label));legend.append(item);}
+    const card=analyticsCard('Each month: what was the money for?'),legend=financeKey(FINANCE_PURPOSE),bars=analyticsNode('div','fin-bars is-stack');
     for(const key of keys){
       const row=purpose[key]||{old:0,same:0,ahead:0},sum=received(key),line=analyticsNode('div'),track=analyticsNode('span','fin-track');
       for(const [part,label] of FINANCE_PURPOSE){if(row[part]<=0)continue;const bar=analyticsNode('i',`is-${part}`,row[part]*100/most>=(window.innerWidth<760?18:7)?financeShort(row[part]):'');bar.style.width=`${row[part]*100/most}%`;bar.title=`${label}: ${money(row[part])}`;track.append(bar);}
