@@ -11,7 +11,7 @@ class Element {
   append(...items) { this.children.push(...items); }
   setAttribute(name, value) { this.attributes[name] = value; }
 }
-const context = {document: {createElement: tag => new Element(tag)}, latestPayment: () => null, safe: value => String(value ?? ''), data: {financialDataUnavailable: false}};
+const context = {document: {createElement: tag => new Element(tag)}, latestPayment: () => null,shownPayment: () => null, safe: value => String(value ?? ''), data: {financialDataUnavailable: false}};
 vm.runInNewContext(source.slice(start, end), context);
 const cell = context.createCell('permissionDate', {name: 'Test Student', permissionRecordConflict: true});
 assert.match(cell.className, /permission-record-conflict/);

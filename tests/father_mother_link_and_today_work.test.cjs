@@ -37,9 +37,9 @@ const node=tag=>({tag,children:[],append(...items){this.children.push(...items);
 }
 // A receipt without a fee split is not the last payment; Kakatiya and Sri Gayatri have none by nature.
 {
-  const old=Date.now()-9*86400000,box=vm.createContext({String,Number,Date,KTS_SCHOOLS:['Kakatiya School'],safe:value=>String(value??''),parseDate:()=>null,studentPayments:s=>s.ledger});vm.runInContext(['currentAcademicYearPayments','lastPaidCounts','latestPayment'].map(cut).join('\n')+'\nthis.f=latestPayment',box);
+  const old=Date.now()-9*86400000,box=vm.createContext({String,Number,Date,KTS_SCHOOLS:['Kakatiya School'],safe:value=>String(value??''),parseDate:()=>null,studentPayments:s=>s.ledger});vm.runInContext(['currentAcademicYearPayments','lastPaidCounts','latestPayment','shownPayment'].map(cut).join('\n')+'\nthis.f=shownPayment;this.any=latestPayment',box);
   const ledger=[{amount:9000,allocationStatus:'reconciled',paymentTimestampMs:old-5},{amount:190,allocationStatus:'allocation_unavailable',paymentTimestampMs:old}];
-  assert.equal(box.f({group:'SSC 1-5',ledger}).amount,9000);assert.equal(box.f({group:'Kakatiya School',ledger}).amount,190);
+  assert.equal(box.f({group:'SSC 1-5',ledger}).amount,9000);assert.equal(box.any({group:'SSC 1-5',ledger}).amount,190,'a parent who paid is still counted as paid');assert.equal(box.f({group:'SSC 1-5',ledger:[],latestPayment:ledger[1],shownPayment:ledger[0]}).amount,9000);assert.equal(box.f({group:'SSC 1-5',ledger:[],latestPayment:ledger[1]}),null);assert.equal(box.f({group:'Kakatiya School',ledger}).amount,190);
   assert.equal(box.f({group:'SSC 1-5',ledger:[...ledger,{amount:50,allocationStatus:'allocation_not_loaded',paymentTimestampMs:Date.now()-60000}]}).amount,50,'a payment of today still counts while its details come');
 }
 // Today's work of a group.
