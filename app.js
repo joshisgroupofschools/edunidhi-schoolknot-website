@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-one-percentage';
+const APP_BUILD='2026-12-31-cash-accounts';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -626,9 +626,7 @@ const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
 // for its own login. Both see the same pages.
 const ACCOUNT_SCHOOLS={
   'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
-  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash expenses'],['ANALYTICS','Reports']],
-    // Used only a few times a month, so it waits under More.
-    less:[['CASH_CLOSING','Accounts closing']]}
+  'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash accounts'],['ANALYTICS','Reports']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
 function accountSchool(group){const school=ACCOUNT_SCHOOLS[group];return school&&['All Groups',group].includes(currentAccessGroup())?school:null;}
