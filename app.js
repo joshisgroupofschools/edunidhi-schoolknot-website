@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-check-first';
+const APP_BUILD='2026-12-31-check-first-2';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1766,7 +1766,7 @@ function startBackgroundRefreshMonitor(){
       if(!sessionToken||!result?.ok)return;
       const revision=String(result.data?.revision||'');
       if((revision&&revision!==String(data?.dashboardRevision||''))||dashboardSnapshotChanged(result.data)||Number(result.data?.workflowRevision||0)>Number(data?.workflowRevision||0))loadData();
-      else showPaymentCheckTime(result.data?.lastPaymentCheck);
+      else{showPaymentCheckTime(result.data?.lastPaymentCheck);rememberPaymentsKnown(result.data||{});}
     }).catch(()=>{backgroundRefreshFailures=Math.min(3,backgroundRefreshFailures+1);if(backgroundRefreshFailures===3&&data){if(isInChargeLogin())setInchargeFreshnessNotice('Could not check the latest payments.',{state:'failed',retry:true});else status('Saved balances available','Could not confirm whether newer figures are available. Tap refresh to check.',true);}}).finally(()=>{backgroundRefreshInFlight=false;});
   },60000);
   startLiveChanges();
@@ -1779,12 +1779,12 @@ function checkLiveChanges(){
   if(liveBusy||Date.now()<liveNextAt||document.hidden||!sessionToken||!data||loginSubmitting||data.financialDataUnavailable||studentWriteQueue.size)return;
   const since=Number(data.workflowRevision),from=data,token=sessionToken;if(!Number.isSafeInteger(since))return;
   // A check lost by a weak signal or a sleeping phone must not stop the next one.
-  liveBusy=true;const check=++liveCheck;
+  liveBusy=true;const check=++liveCheck,askedAt=Date.now();
   callApi('liveChanges',{since:String(since)}).then(result=>{
     if(!result?.ok||!result.data)throw new Error('No reply');
     liveFailures=0;
     if(check!==liveCheck||token!==sessionToken||from!==data||Number(data.workflowRevision)!==since||studentWriteQueue.size)return;
-    const live=result.data,to=Number(live.to);
+    const live=result.data,to=Number(live.to);listConfirmedAt=live.revision&&live.revision===String(data.dashboardRevision||'')?askedAt:0;
     if(live.reset){if(!pollTimer)loadData();return;}
     if(live.changes?.length&&to!==liveUnmatchedTo){
       const applied=applyWorkflowChangesToDashboard(data,live.changes);
@@ -2024,7 +2024,11 @@ function askNewDate(student){openPermissionActions(student);status('Choose the n
 // known and whether this student has paid. Older than two minutes: SchoolKnot is
 // read again first. The message is then written from the new figures.
 const PAYMENT_KNOWN_FOR=120000,PAYMENT_KNOWN_IN_FULL_UPDATE=480000;
-let messageCheckRun=0,lastMessageAt=0;
+let listConfirmedAt=0,messageCheckRun=0,lastMessageAt=0,paymentsKnown={at:0,revision:''};
+// The server said that this page's list holds every SchoolKnot payment until then,
+// and the live link said seconds ago that no newer list exists.
+function rememberPaymentsKnown(check){const age=Date.parse(check.serverTime)-Date.parse(check.checkedTill||check.lastPaymentCheck);if(age>=0&&!check.stale&&!check.dashboardStale&&String(check.revision||'')===String(data?.dashboardRevision||''))paymentsKnown={at:Date.now()-age,revision:String(check.revision)};}
+function pageHasNewestPayments(student){return Boolean(student)&&!KTS_SCHOOLS.includes(safe(student.group))&&Boolean(paymentsKnown.revision)&&paymentsKnown.revision===String(data?.dashboardRevision||'')&&!data?.dashboardStale&&Math.abs(Date.now()-paymentsKnown.at)<=PAYMENT_KNOWN_FOR&&Math.abs(Date.now()-listConfirmedAt)<=9000;}
 function sendingMessages(){return Date.now()-lastMessageAt<600000||(document.getElementById('permissionFilter')?.value||'').startsWith('PARENT_MESSAGES')&&Date.now()-lastActiveAt<IN_USE_FOR;}
 function closeMessageCheck(){messageCheckRun++;document.getElementById('messageCheckModal').hidden=true;}
 function showMessageCheck(title,note,button='',action=null){
@@ -2050,6 +2054,7 @@ async function newestPayments(student,isOpen){
       showMessageCheck(full?'Full update is running':'Checking payments first',full?'It takes up to 5 minutes. This message waits for it.':'Reading the newest payments from SchoolKnot. About 1 minute.');
       await messageCheckPause(3000);continue;
     }
+    if(!school)rememberPaymentsKnown(check);
     const behind=check.stale||check.revision!==String(data?.dashboardRevision||''),known=student&&latestPayment(findStudentAgain(student)||student);
     if(check.paid&&behind&&String(known?.receiptNumber||'')!==check.paid.receipt&&check.stale)return {paid:check.paid};
     if(!behind||check.stale)return {ok:true};
@@ -2063,6 +2068,7 @@ function findStudentAgain(student){const key=studentRevisionKey(student);return 
 function checkPaymentsFirst({student=null,title='Checking payments first',ready,button,go,decide=null}){
   const run=++messageCheckRun,isOpen=()=>run===messageCheckRun&&Boolean(sessionToken),tapped=Date.now();lastMessageAt=tapped;
   const again=()=>checkPaymentsFirst({student,title,ready,button,go,decide});
+  if(pageHasNewestPayments(student)){if(!decide?.())go();return Promise.resolve();}
   const early=setTimeout(()=>{if(isOpen()&&document.getElementById('messageCheckModal').hidden)showMessageCheck(title,'One moment.');},350);
   return newestPayments(student,isOpen).catch(()=>({failed:true})).then(result=>{
     clearTimeout(early);if(!isOpen())return;
@@ -2070,7 +2076,7 @@ function checkPaymentsFirst({student=null,title='Checking payments first',ready,
     if(!result.ok){showMessageCheck('Could not check payments','So the message was not opened: this parent may have paid. Please try again.','Try again',again);return;}
     if(decide?.())return;
     // Browsers open WhatsApp only right after a tap; after a wait a button is needed.
-    if(Date.now()-tapped<4000&&navigator.userActivation?.isActive){closeMessageCheck();go();}else showMessageCheck('Payments checked',ready,button,go);
+    if(navigator.userActivation?.isActive){closeMessageCheck();go();}else showMessageCheck('Payments checked',ready,button,go);
   });
 }
 function messageParent(student,phone,sms=false){

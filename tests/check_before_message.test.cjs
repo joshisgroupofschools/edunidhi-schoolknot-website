@@ -9,7 +9,7 @@ assert.ok((source.match(/messageParent\(student,/g)||[]).length>=10);
 assert.match(cut('shareTodayWork'),/checkPaymentsFirst\(/);
 (async()=>{
   const now=Date.parse('2026-12-31T05:00:00Z');let clock=now,replies=[],asked=[],loaded=0,shown=[];const page={dashboardRevision:'r1'};
-  const context=vm.createContext({Date:{now:()=>clock,parse:Date.parse},String,Promise,Boolean,KTS_SCHOOLS:['Kakatiya School'],PAYMENT_KNOWN_FOR:120000,PAYMENT_KNOWN_IN_FULL_UPDATE:480000,data:page,safe:value=>String(value??''),currentAccessGroup:()=>'SSC KG',latestPayment:()=>({receiptNumber:'OLD'}),findStudentAgain:student=>student,closeMessageCheck(){},lockWebsite(){},showMessageCheck:title=>shown.push(title),messageCheckPause:ms=>{clock+=ms;return Promise.resolve();},
+  const context=vm.createContext({Date:{now:()=>clock,parse:Date.parse},String,Promise,Boolean,KTS_SCHOOLS:['Kakatiya School'],PAYMENT_KNOWN_FOR:120000,PAYMENT_KNOWN_IN_FULL_UPDATE:480000,data:page,rememberPaymentsKnown(){},safe:value=>String(value??''),currentAccessGroup:()=>'SSC KG',latestPayment:()=>({receiptNumber:'OLD'}),findStudentAgain:student=>student,closeMessageCheck(){},lockWebsite(){},showMessageCheck:title=>shown.push(title),messageCheckPause:ms=>{clock+=ms;return Promise.resolve();},
     loadData(){loaded++;page.dashboardRevision='r2';},callApi:async name=>{if(name!=='messageCheck'){asked.push(name);return {ok:true};}const next=replies.length>1?replies.shift():replies[0];return next&&{ok:true,data:{serverTime:new Date(clock).toISOString(),checkedTill:new Date(clock-(next.age||0)).toISOString(),revision:'r1',stale:false,paid:null,failed:false,busy:'',...next}};}});
   vm.runInContext(cut('newestPayments'),context);
   const run=async(list,group='SSC KG')=>{replies=list;asked=[];loaded=0;shown=[];clock=now;page.dashboardRevision='r1';const result=await context.newestPayments({group,admission:'1'},()=>true);return {...result};};
@@ -22,5 +22,11 @@ assert.match(cut('shareTodayWork'),/checkPaymentsFirst\(/);
   assert.deepEqual(await run([null]),{failed:true},'no answer never opens a message');
   assert.deepEqual(await run([{age:900000}]),{failed:true},'SchoolKnot that stays old never opens a message');
   assert.deepEqual(await run([{age:900000}],'Kakatiya School'),{failed:true});assert.equal(asked.length,0);
+  // Instant only when this very list was confirmed in the last two minutes.
+  const quick=vm.createContext({Date:{now:()=>clock,parse:Date.parse},Math,String,Boolean,KTS_SCHOOLS:['Kakatiya School'],PAYMENT_KNOWN_FOR:120000,data:{dashboardRevision:'r1'},safe:value=>String(value??'')});
+  vm.runInContext(`let listConfirmedAt=${now},paymentsKnown={at:0,revision:''};${cut('rememberPaymentsKnown')}\n${cut('pageHasNewestPayments')}`,quick);clock=now;const one={group:'SSC KG'},told=(age,more={})=>quick.rememberPaymentsKnown({serverTime:new Date(clock).toISOString(),checkedTill:new Date(clock-age).toISOString(),revision:'r1',...more});
+  assert.equal(quick.pageHasNewestPayments(one),false);told(10000,{revision:'r2'});assert.equal(quick.pageHasNewestPayments(one),false);told(10000,{stale:true});assert.equal(quick.pageHasNewestPayments(one),false);
+  told(30000);assert.equal(quick.pageHasNewestPayments(one),true);assert.equal(quick.pageHasNewestPayments({group:'Kakatiya School'}),false);
+  clock+=20000;assert.equal(quick.pageHasNewestPayments(one),false,'the live link has been silent');clock+=71000;vm.runInContext('listConfirmedAt=Date.now()',quick);assert.equal(quick.pageHasNewestPayments(one),false,'older than two minutes');told(0);quick.data.dashboardRevision='r2';assert.equal(quick.pageHasNewestPayments(one),false,'another list');
   console.log('Payments are checked before a message.');
 })().catch(error=>{console.error(error);process.exit(1);});
