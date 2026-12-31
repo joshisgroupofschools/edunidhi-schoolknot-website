@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-direct-payments';
+const APP_BUILD='2026-12-31-finance-depth';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1262,6 +1262,14 @@ function permissionTone(student){
   const till=effectivePermissionDate(student),day=days=>{const date=indiaToday();date.setDate(date.getDate()+days);return toIsoDate(date);};
   if(till>day(1))return 'tone-running';if(till&&till>=day(0))return 'tone-ending';if(till===day(-1))return 'tone-ended';return till||decision==='STOP'?'tone-stop':'';
 }
+// The Permission till box in every list: what to do, till when, and when it was given.
+function permissionSummary(student){
+  const till=effectivePermissionDate(student),today=toIsoDate(indiaToday()),decision=actionDecision(student),oneDay=oneDayPermissionActive(student),running=Boolean(till)&&till>=today;
+  const what=oneDay?'ONE DAY':decision==='SEND'?(boldInSendList(student)?'MUST SEND':'SEND'):decision==='STOP'?'STOP':running?'PERMISSION':'NO PERMISSION';
+  const when=oneDay?'Today only':!till?'No date given':`${running?'Till':'Ended'} ${formatPermissionDisplayDate(till)}`;
+  const given=permissionEvents(student).find(item=>item.type!=='REMOVED'&&!item.removedAt&&(oneDay?item.type==='ONE_DAY':item.type!=='ONE_DAY'&&toIsoDate(item.permissionDate)===till));
+  return [what,when,...(given?[`Given ${shortDayMonth(indiaDateKey(given.changedAt))}`]:[])];
+}
 // The Action list opens with the most urgent first.
 function actionRank(student){const decision=actionDecision(student);return decision==='SEND'?(boldInSendList(student)?4:3):decision==='ONE_DAY'?1:2;}
 // Inside MUST SEND, SEND, STOP and One day: the permission that ended first is on
@@ -1924,7 +1932,7 @@ function createCell(key,student){
    else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Past-due fees through the selected date. Late fees are not included.';}
    else if(key==='permissionDate'&&data?.financialDataUnavailable){td.className='permission-cell permission-record-conflict';td.textContent='PLEASE WAIT';td.title='Please wait for the full list to open before changing this.';}
    else if(key==='permissionDate'&&student.permissionRecordConflict){td.className='permission-cell permission-record-conflict';const value=document.createElement('span');value.className='permission-date-text';value.textContent='CHECK RECORD';td.title='Two different permission dates are saved. No permission date was selected. Tap to save the correct date; the old dates stay in the history.';td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',`Permission dates need checking for ${safe(student.name)}. Tap to save the correct date.`);td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);}
-   else if(key==='permissionDate'){const tone=permissionTone(student),iso=effectivePermissionDate(student),explicitDate=toIsoDate(student.permissionDate),isAuto=!explicitDate&&Boolean(iso),eligibleForCard=pastDueTotal(student)<=studentToleranceFor(student),noCard=noCardWorkflowGroup(student.group),cardIssued=!noCard&&(student.cardStatus==='ISSUED'||student.manualActionState==='CARD_ISSUED'),decided=actionDecision(student),actionLabel=decided==='SEND'||decided==='STOP'?decided:'',today=toIsoDate(indiaToday());td.className='permission-cell permission-cell-button';td.classList.add(tone||(eligibleForCard?(cardIssued?'card-issued-cell':'card-issue-cell'):'permission-none'));const value=document.createElement('span');value.className='permission-date-text';const workFilter=document.getElementById('permissionFilter').value;if(workFilter==='TODAY_ACTION_LIST'){const decision=decided,action=document.createElement('strong'),date=document.createElement('small');value.classList.add('permission-action-label');action.textContent=decision==='ONE_DAY'?'ONE DAY PERMISSION':decision==='SEND'&&boldInSendList(student)?'MUST SEND':decision||'STOP';date.textContent=decision==='ONE_DAY'?'Today only':iso?`${iso<today?'Ended ':''}${formatPermissionDisplayDate(iso)}`:'No permission given';value.replaceChildren(action,date);}else if(newDateNeeded(student)){const ask=document.createElement('strong'),old=document.createElement('small');ask.textContent='Give new date';old.textContent=iso?`Ended ${formatPermissionDisplayDate(iso)}`:'';value.classList.add('permission-action-label');value.replaceChildren(ask,old);}else if(workFilter.startsWith('PARENT_MESSAGES')&&(iso||messageTillDate(student))){value.textContent=formatPermissionDisplayDate(messageTillDate(student)||iso);}else if(tone==='tone-one-day')value.textContent='Today only';else value.textContent=eligibleForCard?(noCard?'NO DUE':cardIssued?'CARD ISSUED':'ISSUE CARD'):explicitDate?formatPermissionDisplayDate(explicitDate):actionLabel||(iso?formatPermissionDisplayDate(iso):'No date');td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',eligibleForCard?`${noCard?'No due':cardIssued?'Card issued':'Issue card'} for ${safe(student.name)}`:actionLabel?`${actionLabel} for ${safe(student.name)}. Click to change.`:`Change permission date for ${safe(student.name)}`);td.title=eligibleForCard?(noCard?'No due, or the due is within tolerance.':cardIssued?'Biometric card marked as issued. Click to review or undo.':'No due or due is within tolerance. Click to mark the biometric card as issued.'):(actionLabel?`Current action: ${actionLabel}. Click to change the permission date.`:noCard?'Click to give or change the permission date.':isAuto?'Automatic default: 10 days after the latest effective SchoolKnot due date. Click to give another date.':'Click to set the permission date');td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);if(smallDue(student)){const note=document.createElement('small');note.className='small-due-note';note.textContent=`Small due · till ${shortDayMonth(iso)}`;td.append(note);}if(workFilter.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student),reason=document.createElement('small');reason.className='work-reason';reason.textContent=`${(task?.label||'').replace(/^Permission ([a-z])/,(all,letter)=>letter.toUpperCase())}${[student.phone,student.fatherMobile,student.motherMobile].some(normalizedIndianMobile)?'':' · No phone number'}`;if(task)td.append(reason);}if(workFilter==='EXPIRED_YESTERDAY'){const records=permissionRecords(student),uniqueDates=[...new Map(records.map(item=>[formatPermissionShortDate(item.date),item])).values()],summary=document.createElement('small');summary.className='permission-history-summary';summary.textContent=`${uniqueDates.length} permission${uniqueDates.length===1?'':'s'} \u00b7 ${uniqueDates.map(item=>formatPermissionShortDate(item.date)).join(', ')}`;summary.title=uniqueDates.map(item=>formatPermissionDisplayDate(item.date)).join(', ');td.append(summary);}}
+   else if(key==='permissionDate'){const tone=permissionTone(student),iso=effectivePermissionDate(student),explicitDate=toIsoDate(student.permissionDate),isAuto=!explicitDate&&Boolean(iso),eligibleForCard=pastDueTotal(student)<=studentToleranceFor(student),noCard=noCardWorkflowGroup(student.group),cardIssued=!noCard&&(student.cardStatus==='ISSUED'||student.manualActionState==='CARD_ISSUED'),decided=actionDecision(student),actionLabel=decided==='SEND'||decided==='STOP'?decided:'',today=toIsoDate(indiaToday());td.className='permission-cell permission-cell-button';td.classList.add(tone||(eligibleForCard?(cardIssued?'card-issued-cell':'card-issue-cell'):'permission-none'));const value=document.createElement('span');value.className='permission-date-text';const workFilter=document.getElementById('permissionFilter').value;if(workFilter==='TODAY_ACTION_LIST'){const decision=decided,action=document.createElement('strong'),date=document.createElement('small');value.classList.add('permission-action-label');action.textContent=decision==='ONE_DAY'?'ONE DAY PERMISSION':decision==='SEND'&&boldInSendList(student)?'MUST SEND':decision||'STOP';date.textContent=decision==='ONE_DAY'?'Today only':iso?`${iso<today?'Ended ':''}${formatPermissionDisplayDate(iso)}`:'No permission given';value.replaceChildren(action,date);}else if(newDateNeeded(student)){const ask=document.createElement('strong'),old=document.createElement('small');ask.textContent='Give new date';old.textContent=iso?`Ended ${formatPermissionDisplayDate(iso)}`:'';value.classList.add('permission-action-label');value.replaceChildren(ask,old);}else if(workFilter.startsWith('PARENT_MESSAGES')&&(iso||messageTillDate(student))){value.textContent=formatPermissionDisplayDate(messageTillDate(student)||iso);}else if(eligibleForCard)value.textContent=noCard?'NO DUE':cardIssued?'CARD ISSUED':'ISSUE CARD';else{value.classList.add('permission-action-label');value.replaceChildren(...permissionSummary(student).map((text,index)=>analyticsNode(index?'small':'strong','',text)));}td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',eligibleForCard?`${noCard?'No due':cardIssued?'Card issued':'Issue card'} for ${safe(student.name)}`:actionLabel?`${actionLabel} for ${safe(student.name)}. Click to change.`:`Change permission date for ${safe(student.name)}`);td.title=eligibleForCard?(noCard?'No due, or the due is within tolerance.':cardIssued?'Biometric card marked as issued. Click to review or undo.':'No due or due is within tolerance. Click to mark the biometric card as issued.'):(actionLabel?`Current action: ${actionLabel}. Click to change the permission date.`:noCard?'Click to give or change the permission date.':isAuto?'Automatic default: 10 days after the latest effective SchoolKnot due date. Click to give another date.':'Click to set the permission date');td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);if(smallDue(student)){const note=document.createElement('small');note.className='small-due-note';note.textContent=`Small due · till ${shortDayMonth(iso)}`;td.append(note);}if(workFilter.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student),reason=document.createElement('small');reason.className='work-reason';reason.textContent=`${(task?.label||'').replace(/^Permission ([a-z])/,(all,letter)=>letter.toUpperCase())}${[student.phone,student.fatherMobile,student.motherMobile].some(normalizedIndianMobile)?'':' · No phone number'}`;if(task)td.append(reason);}if(workFilter==='EXPIRED_YESTERDAY'){const records=permissionRecords(student),uniqueDates=[...new Map(records.map(item=>[formatPermissionShortDate(item.date),item])).values()],summary=document.createElement('small');summary.className='permission-history-summary';summary.textContent=`${uniqueDates.length} permission${uniqueDates.length===1?'':'s'} \u00b7 ${uniqueDates.map(item=>formatPermissionShortDate(item.date)).join(', ')}`;summary.title=uniqueDates.map(item=>formatPermissionDisplayDate(item.date)).join(', ');td.append(summary);}}
   else if(key==='actions'){td.className='actions-cell';td.append(addSettingsAction(student,buildActions(student)));}
   return td;
 }
@@ -2482,13 +2490,13 @@ function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal'
 // Finance: this year's fee income for management. The server sends totals only,
 // added up from the same receipts and dues as the student list.
 const FEE_TYPES={SCHOOL:'School fee',TUITION:'Tuition',TRANSPORT:'Transport',ANNUAL:'Annual / Sports day',ADMISSION:'Admission',BOOKS:'Books and dress',CRECHE:'Creche',EXAM:'Exam fee',OLD:'Old dues',LATE:'Late fee',OTHER:'Other fees'},PAY_MODES={CASH:'Cash',UPI:'UPI',ONLINE:'Online',BANK:'Bank',OTHER:'Others'},FINANCE_NO_CLASS='Left students';
-let financeReport=null,financeGroup='ALL',financeTab='OVER',financeType='SCHOOL',financeRequest=0;
+let financeReport=null,financeGroup='ALL',financeTab='OVER',financeType='SCHOOL',financeMonth='',financeCalendar='',financeRequest=0,concessionAsked=0;
 function financeMoney(value){return Math.abs(value)>=100000?`${value<0?'-':''}₹${(Math.abs(value)/100000).toFixed(2)}L`:money(Math.round(value));}
 function financeBig(value){return Math.abs(value)>=10000000?`₹${(value/10000000).toFixed(2)} Cr`:financeMoney(value);}
 function financeAmount(value){const node=analyticsNode('span','',value?financeMoney(value):'–');node.title=money(value);return node;}
 // Adds up any number of groups. Groups never share a student, so counts add too.
 function financeSum(groups){
-  const total={students:0,received:0,now:0,later:0,left:0,leftReceived:0,split:0,modes:{},paidMonths:{},days:{},types:{},concession:{full:0,concession:0,students:0}},add=(to,from)=>{for(const [key,value] of Object.entries(from||{})){if(typeof value==='number')to[key]=(to[key]||0)+value;else if(value&&typeof value==='object')add(to[key]||(to[key]={}),value);}};
+  const total={students:0,received:0,now:0,later:0,left:0,leftReceived:0,split:0,modes:{},paidMonths:{},days:{},types:{},feeMonths:{},payers:{},receipts:{},owing:0,concession:{full:0,concession:0,students:0}},add=(to,from)=>{for(const [key,value] of Object.entries(from||{})){if(typeof value==='number')to[key]=(to[key]||0)+value;else if(value&&typeof value==='object')add(to[key]||(to[key]={}),value);}};
   for(const item of groups)add(total,{...item,classes:null,others:null});return total;
 }
 function financeRow(item){return {students:item.students,fees:item.received+item.now+item.later,received:item.received,now:item.now,later:item.later};}
@@ -2497,7 +2505,50 @@ function financeCells(row){return [row.students?row.students.toLocaleString('en-
 function financeTiles(items){const list=analyticsNode('div','fin-tiles');for(const [label,value,note,tone] of items){const tile=analyticsNode('div',tone?`is-${tone}`:''),figure=analyticsNode('b','',typeof value==='number'?financeBig(value):value);if(typeof value==='number')figure.title=money(value);tile.append(analyticsNode('span','',label),figure,analyticsNode('small','',note||''));list.append(tile);}return list;}
 function financeTable(labels,rows,className=''){return analyticsTable(labels,rows,`fin-table ${className}`.trim());}
 const FINANCE_COLUMNS=['Students','Fees','Received','Pending now','Due later','Paid'];
-function financeOverview(total,groups,all){
+// Amounts for small places: 1.2L, 45K.
+function financeShort(value){return value>=1e7?`${(value/1e7).toFixed(1)}Cr`:value>=1e5?`${(value/1e5).toFixed(1)}L`:value>=1000?`${Math.round(value/1000)}K`:value?String(Math.round(value)):'0';}
+// One blue, light to dark. White letters only where the blue is dark enough.
+function financeShade(node,depth){const strength=.06+depth*.84;node.style.background=`rgba(30,84,160,${strength.toFixed(2)})`;if(strength>.7)node.style.color='#fff';}
+function financeStart(today){return `${Number(today.slice(0,4))-(Number(today.slice(5,7))<6?1:0)}-06`;}
+function financeBack(today,days){const date=new Date(`${today}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-days);return date.toISOString().slice(0,10);}
+// The same date in another month; its last day when that month is shorter.
+function financeLastDay(key,day){const [year,month]=key.split('-').map(Number);return `${key}-${String(Math.min(day,new Date(Date.UTC(year,month,0)).getUTCDate())).padStart(2,'0')}`;}
+function financeWeekday(day){return (new Date(`${day}T12:00:00Z`).getUTCDay()+6)%7;}
+const FINANCE_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function financeDayName(day){return `${shortDayMonth(day)}, ${FINANCE_DAYS[financeWeekday(day)]}`;}
+// How long after its due date the money came, and how much came by the due date.
+function financeTiming(types){const sum={linked:0,onTime:0,dayRupees:0};for(const type of types)for(const [month,item] of Object.entries(type?.months||{}))if(month)for(const key of Object.keys(sum))sum[key]+=item[key]||0;return {linked:sum.linked,late:sum.linked?sum.dayRupees/sum.linked:NaN,onTime:sum.linked?sum.onTime*100/sum.linked:NaN};}
+// Money of each day since June, and what it says.
+function financeHabits(total,today){
+  const start=financeStart(today),days=Object.entries(total.days).filter(([day,value])=>day>=start&&day<=today&&value>0),months={},week=FINANCE_DAYS.map(()=>({sum:0,days:0}));let sum=0;
+  for(const [day,value] of days){sum+=value;months[day.slice(0,7)]=(months[day.slice(0,7)]||0)+value;const item=week[financeWeekday(day)];item.sum+=value;item.days++;}
+  const best=list=>list.reduce((top,item)=>!top||item[1]>top[1]?item:top,null),full=Object.entries(months).filter(([month])=>month<today.slice(0,7));
+  return {sum,days:days.length,perDay:days.length?sum/days.length:0,perMonth:full.length?full.reduce((all,[,value])=>all+value,0)/full.length:0,fullMonths:full.length,bestDay:best(days),bestMonth:best(Object.entries(months)),week:week.map(item=>item.days?item.sum/item.days:0)};
+}
+function financeFacts(title,items){const card=analyticsCard(title),list=analyticsNode('div','fin-facts');for(const [icon,label,value,note] of items){const item=analyticsNode('div'),mark=analyticsNode('i','',icon),text=analyticsNode('div');mark.setAttribute('aria-hidden','true');text.append(analyticsNode('span','',label),analyticsNode('b','',value),analyticsNode('small','',note||''));item.append(mark,text);list.append(item);}card.append(list);return card;}
+function financeAverages(total,groups,all,today){
+  const habits=financeHabits(total,today),timing=financeTiming(Object.values(total.types)),receipts=Object.values(total.receipts).reduce((sum,value)=>sum+value,0),row=financeRow(total),each=value=>financeMoney(Math.round(value)),busy=habits.week.indexOf(Math.max(...habits.week)),parts=[];
+  const averages=[];
+  if(habits.perMonth)averages.push(['📅','Received in a month',each(habits.perMonth),`Average of ${habits.fullMonths} full month${habits.fullMonths===1?'':'s'} since June`]);
+  if(habits.perDay)averages.push(['☀️','Received in a day',each(habits.perDay),`Average of ${habits.days} days with money`]);
+  if(receipts)averages.push(['🧾','One receipt',each(total.received/receipts),`Average of ${receipts.toLocaleString('en-IN')} receipts`]);
+  if(total.students)averages.push(['🎒','Fee of one student',each((row.fees-total.leftReceived)/total.students),`${each((total.received-total.leftReceived)/total.students)} received till now`]);
+  if(total.owing)averages.push(['⏳','Pending with one parent',each(total.now/total.owing),`Average of ${total.owing.toLocaleString('en-IN')} students who owe now`]);
+  if(Number.isFinite(timing.late))averages.push(['🐢','Parents pay after due date',`${Math.round(timing.late)} days`,'On average. Paid on time counts as 0.']);
+  if(averages.length)parts.push(financeFacts('Averages',averages));
+  const facts=[];
+  if(Number.isFinite(timing.onTime))facts.push(['✅','Came on time',analyticsPercent(timing.onTime),'Share of the money paid by its due date']);
+  if(total.students)facts.push(['👏','Nothing pending now',`${Math.max(0,total.students-total.owing).toLocaleString('en-IN')} students`,`${analyticsPercent(Math.max(0,total.students-total.owing)*100/total.students)} of ${total.students.toLocaleString('en-IN')}`]);
+  if(habits.bestDay)facts.push(['🏆','Best day',financeMoney(habits.bestDay[1]),financeDayName(habits.bestDay[0])]);
+  if(habits.bestMonth)facts.push(['🚀','Best month',financeMoney(habits.bestMonth[1]),financeMonthName(habits.bestMonth[0])]);
+  if(habits.week[busy])facts.push(['💰','Most money comes on',FINANCE_DAYS[busy],`${each(habits.week[busy])} on average`]);
+  // Of the fees asked till now, so a group with later instalments is not behind.
+  const share=item=>item.received*100/((item.received+item.now)||1),ranked=groups.filter(item=>item.received+item.now>0).map(item=>[item.group,share(item)]).sort((a,b)=>b[1]-a[1]);
+  if(all&&ranked.length>1)facts.push(['🥇','Pays best',ranked[0][0],`${analyticsPercent(ranked[0][1])} paid. Lowest: ${ranked[ranked.length-1][0]}, ${analyticsPercent(ranked[ranked.length-1][1])}`]);
+  if(facts.length)parts.push(financeFacts('Good to know',facts));
+  return parts;
+}
+function financeOverview(total,groups,all,today){
   const row=financeRow(total),share=value=>row.fees?`${analyticsPercent(value*100/row.fees)} of the fees`:'',parts=[financeTiles([['Fees this year',row.fees,`${total.students.toLocaleString('en-IN')} students`],['Received',row.received,share(row.received),'green'],['Pending now',row.now,share(row.now),'red'],['Due later',row.later,share(row.later)]])],card=analyticsCard(all?'By group':'By class');
   let rows;
   if(all)rows=groups.map(item=>({name:item.group,open:()=>{financeGroup=item.group;renderFinance();},...financeRow(item)}));
@@ -2507,7 +2558,7 @@ function financeOverview(total,groups,all){
   }
   const table=financeTable([all?'Group':'Class',...FINANCE_COLUMNS],[...rows.map(item=>({name:item.name,cells:financeCells(item)})),{name:'Total',total:true,cells:financeCells(row)}]);
   if(all)[...table.querySelectorAll('tbody tr')].forEach((line,index)=>{if(!rows[index])return;const button=analyticsNode('button','',rows[index].name);button.type='button';button.onclick=rows[index].open;line.firstChild.replaceChildren(button);});
-  card.append(table);parts.push(card);return parts;
+  card.append(table);if(today)parts.push(...financeAverages(total,groups,all,today));parts.push(card);return parts;
 }
 function financeTypes(total){return Object.keys(FEE_TYPES).filter(type=>{const item=total.types[type];return item&&item.received+item.now+item.later>0;});}
 function financeFeeTypes(total){
@@ -2516,45 +2567,109 @@ function financeFeeTypes(total){
   card.append(financeTable(['Fee type',...FINANCE_COLUMNS],[...rows,{name:'Total',total:true,cells:financeCells(financeRow(total))}]));return [card];
 }
 function financeMonthName(key){const [year,month]=key.split('-').map(Number);return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][month-1]}\u00a0${year}`;}
-function financeMonths(total,again){
-  const types=financeTypes(total).filter(type=>Object.keys(total.types[type].months).filter(Boolean).length>1),chosen=financeType==='ALL'||types.includes(financeType)?financeType:types[0]||'ALL',chips=analyticsNode('div','fin-chips');
-  for(const [key,label] of [...types.map(type=>[type,FEE_TYPES[type]]),['ALL','All fees']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('aria-pressed',String(key===chosen));button.onclick=()=>{financeType=key;again();};chips.append(button);}
-  const months={};for(const type of chosen==='ALL'?financeTypes(total):[chosen])for(const [month,item] of Object.entries(total.types[type]?.months||{})){const row=months[month]||(months[month]={students:0,received:0,now:0,later:0});for(const key of Object.keys(row))row[key]+=item[key]||0;}
-  const name=chosen==='ALL'?'All fees':FEE_TYPES[chosen],card=analyticsCard(`${name}, month by month`,chosen==='ALL'?'The month in which the fee is due.':'Students who have this fee in each month.'),keys=Object.keys(months).sort((a,b)=>!a-!b||a.localeCompare(b)),sum={students:0,received:0,now:0,later:0};
-  // One student can have many fee types, so "All fees" has no student count.
-  const rows=keys.map(key=>{const item=months[key];for(const field of ['received','now','later'])sum[field]+=item[field];return {name:key?financeMonthName(key):'No month',cells:financeCells({...financeRow(item),students:chosen==='ALL'?0:item.students})};});
-  if(chosen!=='ALL')sum.students=total.types[chosen]?.students||0;const table=financeTable(['Month',...FINANCE_COLUMNS],[...rows,{name:'Total',total:true,cells:financeCells(financeRow(sum))}],chosen==='ALL'?'no-count':'');
-  card.append(table);return [chips,card];
+// The due date most of the money of this month has.
+function financeDueDay(groups,types,month){const days={};for(const group of groups)for(const type of types){const item=group.types[type]?.months?.[month];if(item?.dueDay)days[item.dueDay]=(days[item.dueDay]||0)+item.received+item.now+item.later;}return Object.keys(days).sort((x,y)=>days[y]-days[x])[0]||'';}
+function financeShortMonth(key,start){const name=financeMonthName(key).split('\u00a0')[0];return key.slice(0,4)===start.slice(0,4)?name:`${name} ${key.slice(2,4)}`;}
+function financeChips(items,chosen,pick,label){const chips=analyticsNode('div','fin-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label',label);for(const [key,text,note] of items){const button=analyticsNode('button','',text);button.type='button';if(note)button.append(analyticsNode('small','',note));button.setAttribute('aria-pressed',String(key===chosen));button.onclick=()=>pick(key);chips.append(button);}return chips;}
+function financeMonths(total,groups,today,again){
+  const start=financeStart(today),types=financeTypes(total).filter(type=>Object.keys(total.types[type].months).filter(Boolean).length>1),chosen=financeType==='ALL'||types.includes(financeType)?financeType:types[0]||'ALL',list=chosen==='ALL'?financeTypes(total):[chosen],months={},flow={};
+  for(const type of list){
+    for(const [month,item] of Object.entries(total.types[type]?.months||{})){const row=months[month]||(months[month]={students:0,owing:0,received:0,now:0,later:0,linked:0,onTime:0,dayRupees:0});for(const key of Object.keys(row))row[key]+=item[key]||0;}
+    for(const [month,paid] of Object.entries(total.types[type]?.flow||{}))for(const [when,value] of Object.entries(paid)){const row=flow[month]||(flow[month]={});row[when]=(row[when]||0)+value;}
+  }
+  // One student can have many fee types and is still one student.
+  if(chosen==='ALL')for(const [month,row] of Object.entries(months)){row.students=total.feeMonths[month]?.students||0;row.owing=total.feeMonths[month]?.owing||0;}
+  const name=chosen==='ALL'?'All fees':FEE_TYPES[chosen],keys=Object.keys(months).filter(key=>key&&months[key].received+months[key].now+months[key].later>0).sort(),past=keys.filter(key=>key<=today.slice(0,7)),month=keys.includes(financeMonth)?financeMonth:past[past.length-1]||keys[0]||'';
+  const parts=[financeChips([...types.map(type=>[type,FEE_TYPES[type]]),['ALL','All fees']],chosen,key=>{financeType=key;again();},'Fee type')];
+  if(month){
+    const item=months[month],asked=item.received+item.now+item.later,due=financeDueDay(groups,list,month),came=Object.entries(flow[month]||{}).sort((x,y)=>x[0].localeCompare(y[0])),paidUp=Math.max(0,item.students-item.owing),label=financeMonthName(month),timing=financeTiming([{months:{[month]:item}}]);
+    parts.push(financeChips(keys.map(key=>[key,financeShortMonth(key,start),analyticsPercent(months[key].received*100/(months[key].received+months[key].now+months[key].later))]),month,key=>{financeMonth=key;again();},'Instalment'));
+    parts.push(financeTiles([[`${label} fee`,asked,due?`Due ${shortDayMonth(due)}`:''],['Received',item.received,`${analyticsPercent(item.received*100/asked)} of this fee`,'green'],['Still to come',item.now+item.later,item.now?`${financeMoney(item.now)} is already late`:item.later?'Not due yet':'All received','red'],['Students paid fully',paidUp.toLocaleString('en-IN'),`of ${item.students.toLocaleString('en-IN')}. ${item.owing.toLocaleString('en-IN')} still owe`]]));
+    const card=analyticsCard(`When did the ${label.replace('\u00a0',' ')} fee come?`),linked=came.reduce((sum,[,value])=>sum+value,0);
+    if(linked){
+      const highest=Math.max(...came.map(([,value])=>value)),most=Math.max(highest,item.now+item.later),bars=analyticsNode('div','fin-bars'),top=came.find(([,value])=>value===highest);
+      card.append(analyticsNode('p','fin-say',`Most of it came in ${financeMonthName(top[0]).replace('\u00a0',' ')}: ${financeMoney(top[1])}. ${Number.isFinite(timing.onTime)?`Of the money received, ${analyticsPercent(timing.onTime)} came on time. `:''}${timing.late>=1?`On average ${Math.round(timing.late)} days late.`:''}`));
+      for(const [when,value] of came){const line=analyticsNode('div',when===month?'is-due':''),bar=analyticsNode('i'),track=analyticsNode('span','fin-track');line.title=money(value);bar.style.width=`${Math.max(.6,value*100/most)}%`;track.append(bar);line.append(analyticsNode('span','',financeMonthName(when)),track,analyticsNode('b','',financeMoney(value)),analyticsNode('small','',`${analyticsPercent(value*100/asked)}${when<month?' · early':when===month?' · due month':''}`));bars.append(line);}
+      if(item.now+item.later>0){const line=analyticsNode('div','is-left'),track=analyticsNode('span','fin-track'),bar=analyticsNode('i');bar.style.width=`${(item.now+item.later)*100/most}%`;track.append(bar);line.append(analyticsNode('span','','Still to come'),track,analyticsNode('b','',financeMoney(item.now+item.later)),analyticsNode('small','',analyticsPercent((item.now+item.later)*100/asked)));bars.append(line);}
+      card.append(bars);if(item.received-linked>=1)card.append(analyticsNode('p','an-foot',`${financeMoney(item.received-linked)} more is received, but its receipt does not say for which month.`));
+    }else card.append(analyticsNode('p','an-empty','No money for this fee yet.'));
+    parts.push(card);
+  }
+  // Every instalment against every month in which money came.
+  const whens=[...new Set(Object.values(flow).flatMap(row=>Object.keys(row)))].sort(),early=whens.filter(when=>when<start),later=whens.filter(when=>when>=start),columns=[...(early.length?[['Before Jun',early]]:[]),...later.map(when=>[financeShortMonth(when,start),[when]])];
+  if(keys.length&&columns.length){
+    const grid=analyticsCard(`${name}: which month's fee came in which month`,'Each line is one instalment. Darker means more money. The box marks the month it was due.'),value=(key,set)=>set.reduce((sum,when)=>sum+(flow[key]?.[when]||0),0),most=Math.max(1,...keys.flatMap(key=>columns.map(([,set])=>value(key,set))));
+    const cell=(amount,due)=>{const node=analyticsNode('td',`fin-heat${due?' is-due':''}`,amount?financeShort(amount):'');if(amount){const depth=Math.sqrt(amount/most);node.title=money(amount);financeShade(node,depth);}return node;};
+    const rows=keys.map(key=>({name:financeShortMonth(key,start),on:key===month,cells:[...columns.map(([,set])=>cell(value(key,set),set.includes(key))),financeAmount(months[key].received),financeAmount(months[key].now+months[key].later)]}));
+    const sum=field=>keys.reduce((all,key)=>all+months[key][field],0);rows.push({name:'Total',total:true,cells:[...columns.map(([,set])=>{const amount=keys.reduce((all,key)=>all+value(key,set),0),node=analyticsNode('span','',financeShort(amount));node.title=money(amount);return node;}),financeAmount(sum('received')),financeAmount(sum('now')+sum('later'))]});
+    grid.append(financeTable(['Fee of',...columns.map(([label])=>label),'Received','Still to come'],rows,'is-grid'));parts.push(grid);
+  }
+  const card=analyticsCard(`${name}, month by month`,'The month in which the fee is due.'),all={students:chosen==='ALL'?0:total.types[chosen]?.students||0,received:0,now:0,later:0};
+  const rows=Object.keys(months).sort((x,y)=>!x-!y||x.localeCompare(y)).map(key=>{const item=months[key];for(const field of ['received','now','later'])all[field]+=item[field];return {name:key?financeMonthName(key):'No month',cells:financeCells(financeRow(item))};});
+  card.append(financeTable(['Month',...FINANCE_COLUMNS],[...rows,{name:'Total',total:true,cells:financeCells(financeRow(all))}]));parts.push(card);return parts;
 }
-function financeCollections(total,report){
-  const today=report.today,back=days=>{const date=new Date(`${today}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-days);return date.toISOString().slice(0,10);},since=(from,to)=>Object.entries(total.days).filter(([day])=>day>=from&&day<=to).reduce((sum,[,value])=>sum+value,0),start=`${Number(today.slice(0,4))-(Number(today.slice(5,7))<6?1:0)}-06`;
-  const tiles=financeTiles([['Today',since(today,today),''],['Yesterday',since(back(1),back(1)),''],['Last 7 days',since(back(6),today),''],['This month',since(`${today.slice(0,7)}-01`,today),financeMonthName(today.slice(0,7))]]);
-  const days=analyticsCard('Last 10 days'),chart=analyticsNode('div','an-weeks'),dates=Array.from({length:10},(_,index)=>back(9-index)),most=Math.max(1,...dates.map(day=>total.days[day]||0));
-  for(const day of dates){const value=total.days[day]||0,box=analyticsNode('div',day===today?'is-now':''),column=analyticsNode('span'),bar=analyticsNode('i');bar.style.height=`${Math.round(value*78/most)}%`;column.title=money(value);column.append(analyticsNode('b','',value?(value/100000).toFixed(1)+'L':'0'),bar);box.append(column,analyticsNode('small','',shortDayMonth(day)));chart.append(box);}
-  days.append(chart);
-  const months={},nameFor=key=>!key||key<`${Number(start.slice(0,4))}-01`?'~':key<start?'!':key;for(const [key,modes] of Object.entries(total.paidMonths)){const row=months[nameFor(key)]||(months[nameFor(key)]={});for(const [mode,value] of Object.entries(modes))row[mode]=(row[mode]||0)+value;}
-  const modes=Object.keys(PAY_MODES).filter(mode=>total.modes[mode]),cells=row=>[financeAmount(modes.reduce((sum,mode)=>sum+(row[mode]||0),0)),...modes.map(mode=>financeAmount(row[mode]||0))],card=analyticsCard('Money received each month');
-  card.append(financeTable(['Month','Total',...modes.map(mode=>PAY_MODES[mode])],[...Object.keys(months).sort().map(key=>({name:key==='~'?'Date not clear':key==='!'?'Before June':financeMonthName(key),cells:cells(months[key])})),{name:'Total',total:true,cells:cells(total.modes)}],'is-money'));
-  return [tiles,days,card];
+// What the money of each month was for: older fees, that month's own fee, or later fees.
+function financePurpose(total){
+  const months={};for(const type of Object.values(total.types))for(const [fee,paid] of Object.entries(type.flow||{}))for(const [when,value] of Object.entries(paid)){const row=months[when]||(months[when]={old:0,same:0,ahead:0});row[fee<when?'old':fee===when?'same':'ahead']+=value;}
+  return months;
+}
+const FINANCE_PURPOSE=[['old','Older dues'],['same','That month’s fee'],['ahead','Paid in advance']];
+function financeCollections(total,report,again){
+  const today=report.today,start=financeStart(today),now=today.slice(0,7),since=(from,to)=>Object.entries(total.days).filter(([day])=>day>=from&&day<=to).reduce((sum,[,value])=>sum+value,0),habits=financeHabits(total,today);
+  const before=(()=>{const [year,month]=now.split('-').map(Number);return month===1?`${year-1}-12`:`${year}-${String(month-1).padStart(2,'0')}`;})(),mine=since(`${now}-01`,today),same=since(`${before}-01`,financeLastDay(before,Number(today.slice(8)))),change=same?Math.round((mine-same)*100/same):NaN,day=since(today,today);
+  const parts=[financeTiles([['Today',day,habits.perDay?`A usual day is ${financeMoney(Math.round(habits.perDay))}`:''],['Yesterday',since(financeBack(today,1),financeBack(today,1)),financeDayName(financeBack(today,1))],['Last 7 days',since(financeBack(today,6),today),`${financeMoney(since(financeBack(today,13),financeBack(today,7)))} in the 7 days before`],['This month',mine,Number.isFinite(change)?`${change>=0?'▲':'▼'} ${Math.abs(change)}% against 1–${shortDayMonth(financeLastDay(before,Number(today.slice(8))))}`:financeMonthName(now),change<0?'red':'green']])];
+  // Each month as one bar in three parts.
+  const purpose=financePurpose(total),received=key=>Object.values(total.paidMonths[key]||{}).reduce((sum,value)=>sum+value,0),keys=Object.keys(total.paidMonths).filter(key=>key>=start&&key<=now).sort(),most=Math.max(1,...keys.map(received));
+  if(keys.length){
+    const card=analyticsCard('Each month: what was the money for?'),legend=analyticsNode('p','fin-key'),bars=analyticsNode('div','fin-bars is-stack');
+    for(const [key,label] of FINANCE_PURPOSE){const item=analyticsNode('span',`is-${key}`);item.append(analyticsNode('i'),document.createTextNode(label));legend.append(item);}
+    for(const key of keys){
+      const row=purpose[key]||{old:0,same:0,ahead:0},sum=received(key),line=analyticsNode('div'),track=analyticsNode('span','fin-track');
+      for(const [part,label] of FINANCE_PURPOSE){if(row[part]<=0)continue;const bar=analyticsNode('i',`is-${part}`,row[part]*100/most>=(window.innerWidth<760?18:7)?financeShort(row[part]):'');bar.style.width=`${row[part]*100/most}%`;bar.title=`${label}: ${money(row[part])}`;track.append(bar);}
+      const rest=sum-row.old-row.same-row.ahead;if(rest>=1){const bar=analyticsNode('i','is-rest');bar.style.width=`${rest*100/most}%`;bar.title=`Late fee or fee month not written: ${money(rest)}`;track.append(bar);}
+      const share=sum?row.old*100/sum:0;line.append(analyticsNode('span','',financeMonthName(key)),track,analyticsNode('b','',financeMoney(sum)),analyticsNode('small','',`${analyticsPercent(share)} old dues`));bars.append(line);
+    }
+    card.append(legend,bars);parts.push(card);
+  }
+  // A calendar of one month: the darker the day, the more money came.
+  const shown=keys.includes(financeCalendar)?financeCalendar:keys[keys.length-1]||now,calendar=analyticsCard('Day by day'),[year,month]=shown.split('-').map(Number),count=new Date(Date.UTC(year,month,0)).getUTCDate(),grid=analyticsNode('div','fin-calendar'),values=Array.from({length:count},(_,index)=>total.days[`${shown}-${String(index+1).padStart(2,'0')}`]||0),top=Math.max(1,...values);
+  calendar.append(financeChips(keys.map(key=>[key,financeShortMonth(key,start)]),shown,key=>{financeCalendar=key;again();},'Month'));
+  for(const name of FINANCE_DAYS)grid.append(analyticsNode('b','',name.slice(0,3)));for(let blank=financeWeekday(`${shown}-01`);blank>0;blank--)grid.append(analyticsNode('i'));
+  values.forEach((value,index)=>{const key=`${shown}-${String(index+1).padStart(2,'0')}`,box=analyticsNode('div',key===today?'is-today':key>today?'is-ahead':''),depth=Math.sqrt(value/top);box.title=`${financeDayName(key)}: ${money(value)}`;box.append(analyticsNode('small','',String(index+1)),analyticsNode('span','',value?financeShort(value):key>today?'':'–'));if(value){financeShade(box,depth);}grid.append(box);});
+  const highest=values.indexOf(Math.max(...values));calendar.append(grid);if(values[highest])calendar.append(analyticsNode('p','an-foot',`Best day: ${shortDayMonth(`${shown}-${String(highest+1).padStart(2,'0')}`)}, ${financeMoney(values[highest])}. ${values.filter(Boolean).length} days with money.`));
+  const week=analyticsCard('Which day brings most money?'),chart=analyticsNode('div','an-weeks'),high=Math.max(1,...habits.week);
+  habits.week.forEach((value,index)=>{const box=analyticsNode('div',value===high?'is-now':''),column=analyticsNode('span'),bar=analyticsNode('i');bar.style.height=`${Math.round(value*78/high)}%`;column.title=money(Math.round(value));column.append(analyticsNode('b','',financeShort(value)),bar);box.append(column,analyticsNode('small','',FINANCE_DAYS[index].slice(0,3)));chart.append(box);});week.append(chart,analyticsNode('p','an-foot','Average of each day since June.'));
+  // Parts of the month show when to expect money.
+  const halves=analyticsCard('Which part of the month?'),pieces=[[1,5],[6,10],[11,15],[16,20],[21,25],[26,31]],amounts=pieces.map(([from,to])=>Object.entries(total.days).filter(([day])=>day>=start&&Number(day.slice(8))>=from&&Number(day.slice(8))<=to).reduce((sum,[,value])=>sum+value,0)),peak=Math.max(1,...amounts),second=analyticsNode('div','an-weeks');
+  amounts.forEach((value,index)=>{const box=analyticsNode('div',value===peak?'is-now':''),column=analyticsNode('span'),bar=analyticsNode('i');bar.style.height=`${Math.round(value*78/peak)}%`;column.title=money(value);column.append(analyticsNode('b','',analyticsPercent(value*100/(habits.sum||1))),bar);box.append(column,analyticsNode('small','',pieces[index].join('–')));second.append(box);});halves.append(second,analyticsNode('p','an-foot','Share of all money since June, by date.'));
+  const pair=analyticsNode('div','fin-pair'),side=analyticsNode('div');side.append(week,halves);pair.append(calendar,side);parts.push(pair);
+  const months={},nameFor=key=>!key||key<`${Number(start.slice(0,4))}-01`?'~':key<start?'!':key,count2={};for(const [key,modes] of Object.entries(total.paidMonths)){const row=months[nameFor(key)]||(months[nameFor(key)]={});for(const [mode,value] of Object.entries(modes))row[mode]=(row[mode]||0)+value;}
+  for(const [key,value] of Object.entries(total.receipts))count2[nameFor(key)]=(count2[nameFor(key)]||0)+value;
+  const modes=Object.keys(PAY_MODES).filter(mode=>total.modes[mode]),cells=(row,receipts)=>{const sum=modes.reduce((all,mode)=>all+(row[mode]||0),0);return [financeAmount(sum),receipts?receipts.toLocaleString('en-IN'):'–',financeAmount(receipts?sum/receipts:0),...modes.map(mode=>financeAmount(row[mode]||0))];},card=analyticsCard('Money received each month'),used=modes.map(mode=>[PAY_MODES[mode],total.modes[mode]*100/(total.received||1)]).sort((x,y)=>y[1]-x[1]);
+  if(used.length)card.append(analyticsNode('p','fin-say',used.map(([label,share])=>`${label} ${analyticsPercent(share)}`).join(' · ')));
+  card.append(financeTable(['Month','Total','Receipts','One receipt',...modes.map(mode=>PAY_MODES[mode])],[...Object.keys(months).sort().map(key=>({name:key==='~'?'Date not clear':key==='!'?'Before June':financeMonthName(key),cells:cells(months[key],count2[key])})),{name:'Total',total:true,cells:cells(total.modes,Object.values(count2).reduce((sum,value)=>sum+value,0))}],'is-money'));parts.push(card);
+  return parts;
 }
 function financeConcession(groups){
   const known=groups.filter(item=>item.concession?.full),missing=groups.filter(item=>!item.concession?.full).map(item=>item.group),parts=[];
   if(known.length){
-    const total=financeSum(known).concession,cells=item=>[item.students?item.students.toLocaleString('en-IN'):'–',financeAmount(item.full),financeAmount(item.concession),financeAmount(item.full-item.concession),item.full&&item.concession?analyticsPercent(item.concession*100/item.full):'–',financeAmount(item.students?item.concession/item.students:0)];
-    parts.push(financeTiles([['Full fees',total.full,'Before concession'],['Concession',total.concession,`${analyticsPercent(total.concession*100/total.full)} of full fees`,'red'],['After concession',total.full-total.concession,''],['Students with concession',total.students.toLocaleString('en-IN'),total.students?`${financeMoney(total.concession/total.students)} each on average`:'']]));
-    const one=known.length===1,rows=one?known[0].classes.filter(item=>item.full).map(item=>({name:classLabel(item.name),...item,students:0})).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})):known.map(item=>({name:item.group,...item.concession})),labels=['Students','Full fees','Concession','After concession','Concession %','Average each'];
-    const card=analyticsCard(one?`${known[0].group}, by class`:'By school');card.append(financeTable([one?'Class':'School',...(one?labels.slice(1,5):labels)],[...rows.map(item=>({name:item.name,cells:one?cells(item).slice(1,5):cells(item)})),{name:'Total',total:true,cells:one?cells(total).slice(1,5):cells(total)}],'is-money'));parts.push(card);
-    for(const item of known)if(!item.concession.concession)parts.push(analyticsNode('p','an-foot',`${item.group}: no concession is written in the software.`));
+    const sum=financeSum(known),total=sum.concession,one=known.length===1,labels=['Students','Full fees','Concession','After concession','Concession %','Average each'],cells=item=>[item.students?item.students.toLocaleString('en-IN'):'–',financeAmount(item.full),financeAmount(item.concession),financeAmount(item.full-item.concession),item.full&&item.concession?analyticsPercent(item.concession*100/item.full):'–',financeAmount(item.students?item.concession/item.students:0)];
+    parts.push(financeTiles([['Full fees',total.full,'Before concession'],['Concession',total.concession,`${analyticsPercent(total.concession*100/total.full)} of full fees`,'red'],['After concession',total.full-total.concession,'What parents have to pay'],['Students with concession',total.students.toLocaleString('en-IN'),`${analyticsPercent(total.students*100/sum.students)} of students${total.students?`, ${financeMoney(Math.round(total.concession/total.students))} each`:''}`]]));
+    const table=(title,first,rows)=>{const card=analyticsCard(title);card.append(financeTable([first,...labels],[...rows.map(item=>({name:item.name,cells:cells(item)})),{name:'Total',total:true,cells:cells(total)}],'is-money'));return card;};
+    if(one)parts.push(table(`${known[0].group}, by class`,'Class',known[0].classes.filter(item=>item.full).map(item=>({...item,name:classLabel(item.name),students:item.withConcession||0})).sort((x,y)=>x.name.localeCompare(y.name,'en',{numeric:true}))));
+    else parts.push(table('By group','Group',known.map(item=>({name:item.group,...item.concession}))));
+    parts.push(table('By fee type','Fee type',Object.keys(FEE_TYPES).filter(type=>total.types?.[type]?.full).map(type=>({name:FEE_TYPES[type],...total.types[type]}))));
+    const none=known.filter(item=>!item.concession.concession).map(item=>item.group);if(none.length)parts.push(analyticsNode('p','an-foot',`${none.join(', ')}: no concession is written in the software.`));
   }
-  if(missing.length)parts.push(analyticsNode('p',known.length?'an-foot':'an-empty',`${missing.join(', ')}: SchoolKnot does not send the concession yet.`));
+  if(missing.length)parts.push(analyticsNode('p',known.length?'an-foot':'an-empty',`${missing.join(', ')}: the concession is being read from SchoolKnot. It shows here in about a minute.`));
   return parts;
 }
 function renderFinance(){
   const body=document.getElementById('financeBody'),report=financeReport;if(!body||!report)return;
-  const known=report.groups.filter(item=>item.group!==FINANCE_NO_CLASS),noClass=report.groups.find(item=>item.group===FINANCE_NO_CLASS),one=known.find(item=>item.group===financeGroup),groups=one?[one]:known,total=financeSum(groups),dash=analyticsNode('div','an-dash'),bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs'),pick=analyticsNode('select','an-pick');
-  menu.setAttribute('role','tablist');for(const [key,label] of [['OVER','Overview'],['TYPES','Fee types'],['MONTHS','Month by month'],['MONEY','Money received'],['LESS','Concession']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===financeTab));button.onclick=()=>{financeTab=key;renderFinance();body.scrollTop=0;};menu.append(button);}
+  const again=()=>{const top=body.scrollTop;renderFinance();body.scrollTop=top;},known=report.groups.filter(item=>item.group!==FINANCE_NO_CLASS),noClass=report.groups.find(item=>item.group===FINANCE_NO_CLASS),one=known.find(item=>item.group===financeGroup),groups=one?[one]:known,total=financeSum(groups),dash=analyticsNode('div','an-dash'),bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs'),pick=analyticsNode('select','an-pick');
+  menu.setAttribute('role','tablist');for(const [key,label] of [['OVER','Overview'],['MONTHS','Instalments'],['MONEY','Money received'],['TYPES','Fee types'],['LESS','Concession']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===financeTab));button.onclick=()=>{financeTab=key;renderFinance();body.scrollTop=0;};menu.append(button);}
   pick.setAttribute('aria-label','Choose school group');for(const [value,label] of [['ALL','All schools'],...known.map(item=>[item.group,item.group])]){const option=analyticsNode('option','',label);option.value=value;pick.append(option);}pick.value=one?one.group:'ALL';pick.onchange=()=>{financeGroup=pick.value;renderFinance();body.scrollTop=0;};bar.append(menu,pick);
-  dash.append(bar,...(financeTab==='TYPES'?financeFeeTypes(total):financeTab==='MONTHS'?financeMonths(total,renderFinance):financeTab==='MONEY'?financeCollections(total,report):financeTab==='LESS'?financeConcession(groups):financeOverview(total,groups,!one)));
+  dash.append(bar,...(financeTab==='TYPES'?financeFeeTypes(total):financeTab==='MONTHS'?financeMonths(total,groups,report.today,again):financeTab==='MONEY'?financeCollections(total,report,again):financeTab==='LESS'?financeConcession(groups):financeOverview(total,groups,!one,report.today)));
   if(!one&&noClass?.received&&['OVER','MONEY'].includes(financeTab))dash.append(analyticsNode('p','fin-note',`Not added above: ${financeMoney(noClass.received)} entered in SchoolKnot without a class or fee type.`));
   if(report.missing?.length)dash.append(analyticsNode('p','fin-note',`Not added: ${report.missing.join(', ')} could not be read now.`));
   if(report.asOf)dash.append(analyticsNode('p','an-foot',`Figures of ${shortDateTime(report.asOf)}. 1L = ₹1,00,000.`));
@@ -2563,8 +2678,13 @@ function renderFinance(){
 async function openFinance(){
   if(!sessionToken||isInChargeLogin())return;const modal=document.getElementById('financeModal'),body=document.getElementById('financeBody'),request=++financeRequest;
   modal.hidden=false;if(financeReport)renderFinance();else body.replaceChildren(analyticsNode('p','an-loading','Adding up the fees…'));
-  try{const result=await callApi('finance');if(request!==financeRequest||!sessionToken)return;if(!result.ok)throw new Error(result.error||'The figures could not be opened.');financeReport=result.data;renderFinance();}
+  try{const result=await callApi('finance');if(request!==financeRequest||!sessionToken)return;if(!result.ok)throw new Error(result.error||'The figures could not be opened.');financeReport=result.data;renderFinance();refreshConcessions(request);}
   catch(error){const message=safe(error.message||'The figures could not be opened.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}if(request!==financeRequest)return;if(financeReport)body.prepend(analyticsNode('p','analytics-refresh-status is-warning','Newer figures could not be opened. These are the last figures.'));else body.replaceChildren(analyticsNode('p','analytics-error',`${message} Close this and open Finance again.`));}
+}
+// Concessions are read again from SchoolKnot twice a day, after the page is open.
+async function refreshConcessions(request){
+  if(Date.now()-Date.parse(financeReport?.concessionsAt||0)<432e5||Date.now()-concessionAsked<6e5)return;concessionAsked=Date.now();
+  try{const read=await callApi('financeConcessions');if(!read.ok||!read.data?.refreshed||!sessionToken)return;const result=await callApi('finance');if(result.ok&&request===financeRequest&&sessionToken){const body=document.getElementById('financeBody'),top=body.scrollTop;financeReport=result.data;renderFinance();body.scrollTop=top;}}catch(ignored){/* The last concession figures stay. */}
 }
 function closeFinance(){financeRequest++;document.getElementById('financeModal').hidden=true;}
 function actionImageBlob(rows,title){
