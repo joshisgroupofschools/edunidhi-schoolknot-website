@@ -23,6 +23,8 @@ const tasks = [
   {id:'both-done', diary:true, task:{due:true,sent:true}},
   {id:'not-due', task:{due:false,sent:false}},
 ];
+vm.runInContext(`${source.match(/function matchesTodayWork\(student,selected\)\{[^\n]+\}/)[0]}; this.listed=matchesTodayWork`, context);
+assert.deepEqual(tasks.filter(student => context.listed(student, 'PARENT_MESSAGES_TODAY')).map(student => student.id), ['remaining-1','remaining-2','diary-left','message-left','both-done'], 'finished students stay in the opened list, below the ones left');
 const remaining = tasks.filter(student => context.matches(student, 'PARENT_MESSAGES_TODAY'));
 const completed = tasks.filter(student => context.matches(student, 'PARENT_MESSAGES_SENT_TODAY'));
 assert.deepEqual(remaining.map(student => student.id), ['remaining-1','remaining-2','diary-left','message-left'], 'a student stays until the message is sent and the diary is written');

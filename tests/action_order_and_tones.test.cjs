@@ -13,7 +13,7 @@ assert.equal(tone({till:'2026-12-29',d:'STOP'}),'tone-ended');assert.equal(tone(
 assert.equal(tone({d:'SEND',till:'2026-12-29'}),'tone-send');assert.equal(tone({d:'SEND',must:1}),'tone-must-send');assert.equal(tone({one:1,till:'2026-12-01'}),'tone-one-day');assert.equal(tone({clear:1}),'');
 for(const name of ['running','ending','one-day','ended','stop','send','must-send'])assert.match(html,new RegExp(`\\.tone-${name}\\{--tone:`));
 c.sortForWork('TODAY_ACTION_LIST','ALL');assert.equal(c.sortState.key,'permissionDate');c.sortForWork('COLLECT_BACK_CARD','TODAY_ACTION_LIST');assert.equal(c.sortState.key,'dueTillDate');
-assert.match(source,/match:student=>workQueueEligible\(student,category\)&&\(opened\.has/,'a marked student stays in the opened list');
+assert.match(source,/match:student=>opened\.has\(studentRevisionKey\(student\)\)\?matchesTodayWork\(student,category\):workQueueEligible/,'a marked student stays in the opened list');
 console.log('Action order, colours and card buttons passed.');
 // The whole row takes the colour, not only the Permission cell.
 assert.match(fs.readFileSync('app.js','utf8'),/if\(tone\)tr\.classList\.add\(tone\)/);assert.match(html,/tr\[class\*="tone-"\]>td\{background:var\(--tone\)/);

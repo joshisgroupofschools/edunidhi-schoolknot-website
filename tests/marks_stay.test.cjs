@@ -22,10 +22,13 @@ const cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,sta
   const taps=vm.createContext({WeakMap,Boolean,Date});vm.runInContext(`${cut('const lastTaps=','\n// The only buttons')}\nthis.second=secondTap;`,taps);
   const child={};assert.equal(taps.second(child,'Mark collected'),false);assert.equal(taps.second(child,'Mark collected'),true);assert.equal(taps.second(child,'Mark diary'),false,'a different button is a new tap');
   // A marked student keeps the same place until the list is opened again.
-  const finished=new Set(),place=vm.createContext({Map,String,document:{getElementById:()=>({value:'SSC 1-5'})},studentRevisionKey:item=>item.id,workItemDone:item=>finished.has(item.id)});
-  vm.runInContext(`${cut("let openedList=''",'\nfunction sortStudentList')}\nthis.done=finishedWhenOpened;this.reopen=()=>{openedList='';};`,place);
-  assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),false);finished.add('a');assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),false,'stays in place');
-  place.reopen();assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),true,'goes down when the list is opened again');
+  const finished=new Set(),place=vm.createContext({Map,String,document:{getElementById:()=>({value:'SSC 1-5'})},studentRevisionKey:item=>item.id,workItemDone:item=>finished.has(item.id),parentMessageTask:item=>({sent:item.sent}),diaryWritten:item=>item.diary});
+  vm.runInContext(`${cut('function workLeftOrder(','\nfunction sortStudentList')}\nthis.done=finishedWhenOpened;this.reopen=()=>{openedList='';};`,place);
+  assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),0);finished.add('a');assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),0,'stays in place');
+  place.reopen();assert.equal(place.done({id:'a'},'COLLECT_BACK_CARD'),3,'goes down when the list is opened again');
+  // Parent messages: both left, only the message left, only the diary left, both done.
+  assert.deepEqual([{id:'p'},{id:'q',diary:true},{id:'r',sent:true},{id:'s',sent:true,diary:true}].map(item=>place.done(item,'PARENT_MESSAGES_TODAY')),[0,1,2,3]);
+  const one={id:'t'};assert.equal(place.done(one,'PARENT_MESSAGES_TODAY'),0);one.sent=true;assert.equal(place.done(one,'PARENT_MESSAGES_TODAY'),0,'a tap does not move the row');
   assert.match(source,/function selectTodayWork\(category,keepOpen=false\)\{openedList='';/);
   // Every place that swaps the list keeps the rows being saved.
   assert.match(source,/keepStudentsBeingSaved\(result\.data\);data=result\.data/);assert.match(source,/keepStudentsBeingSaved\(fresh\.data,studentRevisionKey\(payload\)\);data=fresh\.data/);

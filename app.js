@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-check-first-3';
+const APP_BUILD='2026-12-31-messages-order';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1168,8 +1168,9 @@ function workTitle(category){if(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipVie
 function workQueueEligible(student,category){if(category==='BIOMETRIC_TO_ISSUE')return biometricCardWorkEligible(student);if(category==='PERMISSION_TO_ISSUE_PAID')return noSlipView()?permissionSlipPopulationEligible(student):slipWorkEligible(student);if(category==='TODAY_ACTION_LIST')return inchargeActionNeeded(student);if(category==='COLLECT_BACK_CARD')return cardToCollectBackEligible(student);if(category==='COLLECT_BACK_SLIP')return slipExpiredToCollect(student);if(category==='PARENT_MESSAGES_TODAY')return parentMessageToday(student);if(category==='PARENT_MESSAGES_SENT_TODAY')return parentMessageSentToday(student);if(category==='PERMISSION_GIVEN_TODAY')return permissionGivenToday(student)||oneDayPermissionActive(student);return todayWorkCategory(student)===category;}
 // A list shows everyone counted on its card; finished students are marked done.
 function workItemDone(student,category){if(category==='BIOMETRIC_TO_ISSUE')return !noCardView()&&cardAlreadyIssued(student);if(category==='COLLECT_BACK_CARD')return !cardToCollectBack(student);if(category==='PERMISSION_TO_ISSUE_PAID')return !permissionToIssueToday(student);return false;}
-function inchargeWorkStudents(category,source=allStudents()){const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');return source.filter(student=>studentMatchesAccessGroup(student,group)&&workQueueEligible(student,category));}
-function matchesTodayWork(student,selected){return selected==='ALL'||workQueueEligible(student,selected);}
+function inchargeWorkStudents(category,source=allStudents()){const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');return source.filter(student=>studentMatchesAccessGroup(student,group)&&matchesTodayWork(student,category));}
+// Messages finished today stay at the bottom of the list; the card counts only the ones left.
+function matchesTodayWork(student,selected){return selected==='ALL'||workQueueEligible(student,selected)||(selected==='PARENT_MESSAGES_TODAY'&&workQueueEligible(student,'PARENT_MESSAGES_SENT_TODAY'));}
 function noPaymentSincePermission(student){const expiry=effectivePermissionDate(student),events=(student.permissionHistory||[]).filter(item=>!['BULK','MANUAL_BULK'].includes(String(item.source||'').toUpperCase())&&toIsoDate(item.permissionDate)===expiry&&item.changedAt).sort((a,b)=>(parseDate(a.changedAt)?.getTime()||0)-(parseDate(b.changedAt)?.getTime()||0)),issuedAt=events.length?indiaDateKey(events[events.length-1].changedAt):automaticPermissionDueDate(student);if(!issuedAt)return totalPaid(student)<=0;const last=latestPayment(student);if(!last)return true;const lastPaidDay=indiaDateKey(last.date);return !lastPaidDay||lastPaidDay<issuedAt;}
 function paymentDay(student){const paid=parseDate(latestPayment(student)?.date);return paid?new Date(paid.getFullYear(),paid.getMonth(),paid.getDate(),12):null;}
 function paymentTimestamp(student){const timestamp=Number(latestPayment(student)?.paymentTimestampMs);if(Number.isFinite(timestamp)&&timestamp>0)return timestamp;return paymentDay(student)?.getTime()||0;}
@@ -1271,12 +1272,19 @@ function sortableValue(student,key){const last=latestPayment(student);const avai
 // Finished students go to the bottom when a list is opened. While it stays open
 // they keep their place: otherwise the next student slides under the same spot
 // and the mark looks undone.
+// Parent messages: message and diary left, then only the message, then only the
+// diary, then both done. In the other lists only finished ones go down.
+function workLeftOrder(student,work){
+  if(!String(work||'').startsWith('PARENT_MESSAGES'))return workItemDone(student,work)?3:0;
+  const task=parentMessageTask(student);if(!task)return 3;const diaryLeft=!diaryWritten(student,task);
+  return task.sent?(diaryLeft?2:3):diaryLeft?0:1;
+}
 let openedList='',doneWhenOpened=new Map();
 function finishedWhenOpened(student,work){
   const list=`${work}|${document.getElementById('groupFilter')?.value||''}`,key=studentRevisionKey(student);if(openedList!==list){openedList=list;doneWhenOpened=new Map();}
-  if(!doneWhenOpened.has(key))doneWhenOpened.set(key,workItemDone(student,work));return doneWhenOpened.get(key);
+  if(!doneWhenOpened.has(key))doneWhenOpened.set(key,workLeftOrder(student,work));return doneWhenOpened.get(key);
 }
-function sortStudentList(students){const direction=sortState.descending?-1:1,work=document.getElementById('permissionFilter')?.value,byChoice=work==='TODAY_ACTION_LIST'&&sortState.key==='permissionDate',prepared=students.map((student,index)=>({student,index,done:!byChoice&&finishedWhenOpened(student,work),value:sortableValue(student,sortState.key)}));prepared.sort((a,b)=>{if(a.done!==b.done)return a.done?1:-1;const comparison=typeof a.value==='number'&&typeof b.value==='number'?a.value-b.value:String(a.value).localeCompare(String(b.value),'en',{numeric:true});return comparison?direction*comparison:work==='TODAY_ACTION_LIST'?pastDueTotal(b.student)-pastDueTotal(a.student)||a.index-b.index:a.index-b.index;});return prepared.map(item=>item.student);}
+function sortStudentList(students){const direction=sortState.descending?-1:1,work=document.getElementById('permissionFilter')?.value,byChoice=work==='TODAY_ACTION_LIST'&&sortState.key==='permissionDate',prepared=students.map((student,index)=>({student,index,done:byChoice?0:finishedWhenOpened(student,work),value:sortableValue(student,sortState.key)}));prepared.sort((a,b)=>{if(a.done!==b.done)return a.done-b.done;const comparison=typeof a.value==='number'&&typeof b.value==='number'?a.value-b.value:String(a.value).localeCompare(String(b.value),'en',{numeric:true});return comparison?direction*comparison:work==='TODAY_ACTION_LIST'?pastDueTotal(b.student)-pastDueTotal(a.student)||a.index-b.index:a.index-b.index;});return prepared.map(item=>item.student);}
 // After a tap, keep the student in the same place so staff can see the change.
 function renderRowsInPlace(){renderRows({refreshCounts:false,reuseFiltered:['TODAY_ACTION_LIST','COLLECT_BACK_CARD','BIOMETRIC_TO_ISSUE','PERMISSION_TO_ISSUE_PAID'].includes(document.getElementById('permissionFilter').value)});}
 // A saved mark such as 2026-12-16 could come back as a long date text, and then
@@ -1372,8 +1380,8 @@ function openCardPart(category,part,text){
   const same=reportList?.part===part&&reportList.category===category;if(document.getElementById('permissionFilter').value!==category||reportList)selectTodayWork(category,true);
   if(document.getElementById('permissionFilter').value!==category)return;
   if(!same){
-    const fits=CARD_PARTS[part]||(student=>{const task=parentMessageTask(student);return Boolean(task?.due)&&task.category===part;}),opened=new Set(inchargeWorkStudents(category).filter(student=>fits(student,category)).map(studentRevisionKey)),title=document.querySelector(`[data-work-card="${category}"] strong`)?.textContent||'';
-    reportList={title:`${title} \u00b7 ${text}`,category,part,match:student=>workQueueEligible(student,category)&&(opened.has(studentRevisionKey(student))||fits(student,category))};
+    const fits=CARD_PARTS[part]||(student=>{const task=parentMessageTask(student);return Boolean(task?.due)&&task.category===part;}),opened=new Set(inchargeWorkStudents(category).filter(student=>workQueueEligible(student,category)&&fits(student,category)).map(studentRevisionKey)),title=document.querySelector(`[data-work-card="${category}"] strong`)?.textContent||'';
+    reportList={title:`${title} \u00b7 ${text}`,category,part,match:student=>opened.has(studentRevisionKey(student))?matchesTodayWork(student,category):workQueueEligible(student,category)&&fits(student,category)};
     renderRows({refreshCounts:false});
   }
   renderPermissionActions();
