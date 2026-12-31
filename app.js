@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-messages-order';
+const APP_BUILD='2026-12-31-direct-payments';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -143,7 +143,7 @@ function callApiPost(action,extraParams={},attempt=0){
   // The saved roster can require a cold Apps Script/Sheets read. A 12–15s
   // client timeout made a still-running dashboard request look like missing
   // saved data and immediately launched a duplicate plain-data request.
-  const timeoutMs=action==='liveChanges'?12000:action==='messageCheck'?20000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
+  const timeoutMs=action==='liveChanges'?12000:action==='messageCheck'?30000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
   return new Promise((resolve,reject)=>{let settled=false;const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);apiPostPending.delete(requestId);form.remove();frame.remove();error?reject(error):resolve(value);};apiPostPending.set(requestId,{finish,frame});const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.code='API_RESPONSE_TIMEOUT';error.outcomeUnknown=true;error.retryable=true;finish(error);},timeoutMs);document.body.append(frame,form);try{form.submit();}catch(error){error.code=error.code||'API_POST_SUBMIT_FAILED';error.outcomeUnknown=true;error.retryable=true;finish(error);}}).catch(error=>{if(error.retryable&&(action==='data'||action==='status')&&attempt<(action==='data'?1:2))return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApiPost(action,extraParams,attempt+1));throw error;});
 }
 // The page's own saves, by student. Another device's work on other students
@@ -1393,7 +1393,7 @@ function shareTodayWork(category){
   checkPaymentsFirst({title:'Checking payments first',ready:'The list is up to date.',button:'Share on WhatsApp',go:()=>shareCheckedWork(category)});
 }
 function shareCheckedWork(category){
-  const students=inchargeWorkStudents(category),whole=category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView());
+  const students=inchargeWorkStudents(category).filter(student=>!paidNotInList.has(studentRevisionKey(student))),whole=category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView());
   sendWorkList(category,whole?students:students.filter(student=>!workItemDone(student,category)));
 }
 // Management chooses a month and a percentage. In SEND, a student is bold when
@@ -1751,7 +1751,7 @@ function updateScheduleButton(){const button=document.getElementById('scheduleBu
 let quietPaymentAskedAt=0;
 function askForNewPayments(){
   if(!data||document.visibilityState!=='visible'||KTS_SCHOOLS.includes(currentAccessGroup())||loginPaymentDeltaInFlight||Date.now()-paymentCheckFailedAt<600000)return;
-  const checked=Date.parse(data.lastPaymentCheck||'')||0;const soon=sendingMessages();if(Date.now()-checked<(soon?75000:240000)||Date.now()-quietPaymentAskedAt<(soon?50000:170000))return;
+  const checked=Date.parse(data.lastPaymentCheck||'')||0;const soon=sendingMessages();if(Date.now()-checked<(soon?40000:60000)||Date.now()-quietPaymentAskedAt<50000)return;
   quietPaymentAskedAt=Date.now();callApi('paymentDelta',soon?{quiet:'yes',soon:'yes'}:{quiet:'yes'}).catch(()=>{});
 }
 // A check that found nothing new still moves the time in the header.
@@ -2031,12 +2031,12 @@ function askNewDate(student){openPermissionActions(student);status('Choose the n
 // Before a parent message opens, the server is asked until when payments are
 // known and whether this student has paid. Older than two minutes: SchoolKnot is
 // read again first. The message is then written from the new figures.
-const PAYMENT_KNOWN_FOR=120000,PAYMENT_KNOWN_IN_FULL_UPDATE=480000;
-let listConfirmedAt=0,messageCheckRun=0,lastMessageAt=0,paymentsKnown={at:0,revision:''};
+const PAYMENT_KNOWN_FOR=120000,PAYMENT_KNOWN_ON_PAGE=60000,PAYMENT_KNOWN_IN_FULL_UPDATE=480000;
+let listConfirmedAt=0,messageCheckRun=0,lastMessageAt=0,paymentsKnown={at:0,revision:''},paidNotInList=new Set();
 // The server said that this page's list holds every SchoolKnot payment until then,
 // and the live link said seconds ago that no newer list exists.
 function rememberPaymentsKnown(check){const age=Date.parse(check.serverTime)-Date.parse(check.checkedTill||check.lastPaymentCheck);if(age>=0&&!check.stale&&!check.dashboardStale&&String(check.revision||'')===String(data?.dashboardRevision||''))paymentsKnown={at:Date.now()-age,revision:String(check.revision)};}
-function pageHasNewestPayments(student){return Boolean(student)&&!KTS_SCHOOLS.includes(safe(student.group))&&Boolean(paymentsKnown.revision)&&paymentsKnown.revision===String(data?.dashboardRevision||'')&&!data?.dashboardStale&&Math.abs(Date.now()-paymentsKnown.at)<=PAYMENT_KNOWN_FOR&&Math.abs(Date.now()-listConfirmedAt)<=9000;}
+function pageHasNewestPayments(student){return Boolean(student)&&!KTS_SCHOOLS.includes(safe(student.group))&&Boolean(paymentsKnown.revision)&&paymentsKnown.revision===String(data?.dashboardRevision||'')&&!data?.dashboardStale&&Math.abs(Date.now()-paymentsKnown.at)<=PAYMENT_KNOWN_ON_PAGE&&Math.abs(Date.now()-listConfirmedAt)<=9000;}
 function sendingMessages(){return Date.now()-lastMessageAt<600000||(document.getElementById('permissionFilter')?.value||'').startsWith('PARENT_MESSAGES')&&Date.now()-lastActiveAt<IN_USE_FOR;}
 function closeMessageCheck(){messageCheckRun++;document.getElementById('messageCheckModal').hidden=true;}
 function showMessageCheck(title,note,button='',action=null){
@@ -2062,8 +2062,10 @@ async function newestPayments(student,isOpen){
       showMessageCheck(full?'Full update is running':'Checking payments first',full?'It takes up to 5 minutes. This message waits for it.':'Reading the newest payments from SchoolKnot. About 1 minute.');
       await messageCheckPause(3000);continue;
     }
-    if(!school)rememberPaymentsKnown(check);
+    // Paid while a full update runs: known, but not in anybody's list yet.
+    const unsaved=check.unsaved||[];paidNotInList=new Set(unsaved.map(studentRevisionKey));if(!school&&!unsaved.length)rememberPaymentsKnown(check);
     const behind=check.stale||check.revision!==String(data?.dashboardRevision||''),known=student&&latestPayment(findStudentAgain(student)||student);
+    if(check.paid?.unsaved&&String(known?.receiptNumber||'')!==check.paid.receipt)return {paid:check.paid};
     if(check.paid&&behind&&String(known?.receiptNumber||'')!==check.paid.receipt&&check.stale)return {paid:check.paid};
     if(!behind||check.stale)return {ok:true};
     // A newer list is ready: open it before writing the message.
