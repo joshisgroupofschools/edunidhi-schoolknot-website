@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
 const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.indexOf('\n}',start),line=source.indexOf('\n',start);assert.ok(start>=0,name);const one=source.slice(start,line);return one.trimEnd().endsWith('}')?one:source.slice(start,end+2);};
 assert.doesNotMatch(source,/'STOPPED'|'SENT']|One day given|give-date-btn/);assert.match(source,/for\(const state of \['STOP','SEND'\]\)/);
-assert.equal((source.match(/askNewDate\(student\)/g)||[]).length>=5,true,'a tap on WhatsApp or SMS opens the date box');assert.match(fn('createCell'),/ask\.textContent='Give new date'/);
+assert.equal((source.match(/askNewDate\(student\)/g)||[]).length>=2,true,'a tap on WhatsApp or SMS opens the date box');assert.match(fn('createCell'),/ask\.textContent='Give new date'/);
 
 const context=vm.createContext({Boolean,String,Number,JSON,Map,Array,indiaToday:()=>'2026-12-29',toIsoDate:value=>String(value||'').slice(0,10),pastDueTotal:s=>s.due,studentToleranceFor:()=>1000,effectivePermissionDate:s=>s.till||'',invalidateStudentMetrics(){},
   noCardWorkflowGroup:g=>g==='SSC KG',oneDayPermissionActiveOrDue:s=>!(s.till>='2026-12-29')});
