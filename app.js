@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-finance-soft';
+const APP_BUILD='2026-12-31-one-percentage';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -519,14 +519,14 @@ function permissionResults(students){const result={CLEAR:0,PART:0,UNPAID:0,total
 // Every group is measured against the best group, never the one just above.
 function groupStandings(){
   const own=isInChargeLogin()?currentAccessGroup():'',saved=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5&&!String(item.group).includes('+')).map(item=>({group:displayGroup(item.group),percentage:Number(item.percentage)||0}));
-  const loaded=(own?currentAccessGroups()||[own]:ALL_SCHOOL_GROUPS).filter(name=>Array.isArray(data?.groups?.[name])&&data.groups[name].length).map(name=>{const rows=data.groups[name];return {group:displayGroup(name),own:Boolean(own),percentage:Math.round(rows.filter(student=>feeClearanceEligible(student)).length*100/rows.length)};});
+  const loaded=(own?currentAccessGroups()||[own]:ALL_SCHOOL_GROUPS).filter(name=>Array.isArray(data?.groups?.[name])&&data.groups[name].length).map(name=>{const rows=data.groups[name];return {group:displayGroup(name),own:Boolean(own),percentage:Math.round(rows.filter(student=>countedClear(student)).length*100/rows.length)};});
   return [...(own?saved.filter(item=>!loaded.some(row=>row.group===item.group)):[]),...loaded].sort((a,b)=>b.percentage-a.percentage||a.group.localeCompare(b.group));
 }
 function bestGroupFacts(){
   const rows=groupStandings(),best=rows[0];if(rows.length<2||!best.percentage)return[];const facts=[];
   const add=text=>{factBars.set(text,Object.assign(rows.map(row=>[row.group,row.percentage]),{percent:true}));facts.push(text);};
-  for(const item of rows.filter(row=>row.own&&row.percentage<best.percentage))add(`${best.group} is best: ${best.percentage}% have no dues. ${item.group}: ${item.percentage}%.`);
-  if(!facts.length){const tied=rows.filter(row=>row.percentage===best.percentage);add(`${tied.map(row=>row.group).join(' and ')} ${tied.length>1?'are':'is'} best: ${best.percentage}% have no dues.`);}
+  for(const item of rows.filter(row=>row.own&&row.percentage<best.percentage))add(`${best.group} is best: ${best.percentage}% are clear. ${item.group}: ${item.percentage}%.`);
+  if(!facts.length){const tied=rows.filter(row=>row.percentage===best.percentage);add(`${tied.map(row=>row.group).join(' and ')} ${tied.length>1?'are':'is'} best: ${best.percentage}% are clear.`);}
   return facts;
 }
 // Of the permissions that are over, how many parents paid before the last date.
@@ -616,7 +616,7 @@ function showLoginStatsPreview(){
 }
 function renderLoginPreviewStat(){if(!loginStatsPreviewActive)return;const grid=document.getElementById('inchargeUpdateStats'),title=document.querySelector('.incharge-update-stats-title');if(loginStatsFactsSkipped){if(title)title.hidden=true;if(grid)grid.replaceChildren();return;}renderFeeInsightPanel(grid,title);}
 
-function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>feeClearanceEligible(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];loginFactItemsCache=null;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
+function primeInchargeStatsFromDeviceCache(){if(!isInChargeLogin())return;readDeviceCache(scopedDashboardCacheKey()).then(saved=>{if(!saved?.data)return;const group=currentAccessGroup(),allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(saved.data.groups?.[name])?saved.data.groups[name]:[]);if(!students.length)return;const current=students.filter(student=>countedClear(student)).length,derived={group,progressVersion:5,students:students.length,current,dueStudents:students.length-current,percentage:students.length?Math.round(current*100/students.length):0,lastSuccess:saved.data.lastSuccess||''},rest=(inchargeGroupProgress||[]).filter(item=>item.group!==group&&Number(item.progressVersion)>=5);inchargeGroupProgress=[...rest,derived];loginFactItemsCache=null;inchargeStatsSavedAt=Number(saved.savedAt)||0;renderUpdateMotivationStats();renderLoginPreviewStat();}).catch(()=>{});}
 // The collection, receipts, reports and accounts of Sri Gayatri are
 // the school's own fee software, shown inside this page. Both work on the same
 // records, so no receipt is copied or moved, and that software still opens alone. The Edunidhi login opens it: the
@@ -792,11 +792,11 @@ function showInchargeMotivation(){
   const group=isInChargeLogin()?currentAccessGroup():(document.getElementById('groupFilter')?.value||'All');
   const el=document.getElementById('inchargeMotivation'),inline=document.getElementById('inchargeMotivationInline');
   const allowed=currentAccessGroups()||[group],students=allowed.flatMap(name=>Array.isArray(data?.groups?.[name])?data.groups[name]:[]);if(group==='All'||!students.length){if(el)el.textContent='';if(inline)inline.textContent='';return;}
-  const cleared=students.filter(student=>feeClearanceEligible(student)).length;
+  const cleared=students.filter(student=>countedClear(student)).length;
   const percentage=students.length?Math.round(cleared*100/students.length):0;
   let peers=[];
   if(isInChargeLogin())peers=(inchargeGroupProgress||[]).filter(item=>Number(item.students)>0&&Number(item.progressVersion)>=5).map(item=>({group:item.group,percentage:Number(item.percentage)||0}));
-  else peers=ALL_SCHOOL_GROUPS.filter(name=>name!==group&&Array.isArray(data.groups?.[name])&&data.groups[name].length).map(name=>{const rows=data.groups[name],count=rows.filter(student=>feeClearanceEligible(student)).length;return {group:name,percentage:Math.round(count*100/rows.length)};});
+  else peers=ALL_SCHOOL_GROUPS.filter(name=>name!==group&&Array.isArray(data.groups?.[name])&&data.groups[name].length).map(name=>{const rows=data.groups[name],count=rows.filter(student=>countedClear(student)).length;return {group:name,percentage:Math.round(count*100/rows.length)};});
   const standings=[...peers.filter(item=>item.group!==group),{group,percentage}].sort((a,b)=>b.percentage-a.percentage);
   const best=standings[0],next=standings[1],tied=standings.filter(item=>item.percentage===percentage);
   const text=tied.length>1?`${tied.map(item=>item.group).join(' and ')} are tied: ${percentage}% of students are within the card limit.`:best?.group===group?(next?`${group} leads: ${percentage}% of students are within the card limit. Next is ${next.group} at ${next.percentage}%.`:`${group}: ${percentage}% of students are within the card limit.`):best?`${best.group} leads: ${best.percentage}% are within the card limit. ${group} has ${percentage}%.`:`${group}: ${percentage}% of students are within the card limit.`;
@@ -1026,6 +1026,9 @@ function temporaryAuthorizationActive(student,type){const item=student?.temporar
 // One day counts only when no later date is running.
 function oneDayPermissionActive(student){return (typeof temporaryAuthorizationActive==='function'&&temporaryAuthorizationActive(student,'ONE_DAY_PERMISSION'))&&student?.oneDayPermissionAuthorization?.commitmentConfirmed!==false&&pastDueTotal(student)>studentToleranceFor(student)&&!(effectivePermissionDate(student)>toIsoDate(indiaToday()));}
 function studentTier(student){let value=studentTierCache.get(student);if(value!==undefined)return value;const sendAfterExpiry=sendStands(student);if(pastDueTotal(student)<=studentToleranceFor(student))value=cardAlreadyIssued(student)?'CARD_ISSUED':'ID_CARD';else if(typeof oneDayPermissionActive==='function'&&oneDayPermissionActive(student))value=student.oneDayPermissionAuthorization?.originalAction==='SEND'?'SEND':'STOP';else if(permissionSlipEligible(student)||permissionIsActive(student))value='PERMISSION_SLIP';else value=sendAfterExpiry?'SEND':'STOP';studentTierCache.set(student,value);return value;}
+// Every percentage of clear students is counted like the first card: within the
+// tolerance, or allowed by the office to keep the card.
+function countedClear(student){return biometricCardWorkEligible(student);}
 function feeClearanceEligible(student){return pastDueTotal(student)<=studentToleranceFor(student);}
 function studentDueStatus(student){let value=studentDueStatusCache.get(student);if(value!==undefined)return value;const dueCents=Math.round(pastDueTotal(student)*100),toleranceCents=Math.round(studentToleranceFor(student)*100);value=dueCents===0?'NO_DUE':dueCents<=toleranceCents?'WITHIN_TOLERANCE':'DUE';studentDueStatusCache.set(student,value);return value;}
 function invalidateStudentMetrics(student){if(!student)return;pastDueTotalCache.delete(student);automaticPermissionDateCache.delete(student);studentTierCache.delete(student);studentDueStatusCache.delete(student);permissionRecordsCache.delete(student);}
@@ -2346,7 +2349,7 @@ function analyticsMonths(){const today=indiaToday(),count=(today.getMonth()+7)%1
 // Share of students who owe nothing up to and including each month.
 function clearByMonth(students,months){
   const owing=months.map(()=>0);
-  for(const student of students){if(feeClearanceEligible(student))continue;const amounts=pastDueMonthAmounts(student),first=months.findIndex(month=>Number(amounts[month.name]||0)>0);for(let index=first<0?months.length-1:first;index<months.length;index++)owing[index]++;}
+  for(const student of students){if(countedClear(student))continue;const amounts=pastDueMonthAmounts(student),first=months.findIndex(month=>Number(amounts[month.name]||0)>0);for(let index=first<0?months.length-1:first;index<months.length;index++)owing[index]++;}
   return owing.map(count=>students.length?(students.length-count)*100/students.length:NaN);
 }
 function clearByMonthSaved(cohort,months){
@@ -2359,7 +2362,7 @@ function analyticsRows(report,months){
   const series=(Array.isArray(report?.comparisonSeries)?report.comparisonSeries:[]).filter(item=>item&&typeof item==='object'),students=allStudents().filter(student=>ALL_SCHOOL_GROUPS.includes(displayGroup(student.group))),own=currentAccessGroup();
   return series.map(cohort=>{
     const mine=cohort.label==='Overall'||cohort.label===own?students:cohort.label==='Other groups'?[]:students.filter(student=>displayGroup(student.group)===cohort.label),total=mine.length||Number(cohort.feesClear?.students||0),weeks=Array.isArray(cohort.payingStudents?.weeks)?cohort.payingStudents.weeks:[],byMonth=mine.length?clearByMonth(mine,months):clearByMonthSaved(cohort,months);
-    return {cohort,label:cohort.label,name:cohort.label==='Overall'?'All groups':cohort.label,students:mine,total,clear:mine.length?mine.filter(feeClearanceEligible).length*100/mine.length:Number(cohort.feesClear?.percentage??NaN),week:total&&weeks.length?weeks[0]*100/total:NaN,before:total&&weeks.length>1?weeks[1]*100/total:NaN,old:months.length>1?100-byMonth[months.length-2]:0,byMonth};
+    return {cohort,label:cohort.label,name:cohort.label==='Overall'?'All groups':cohort.label,students:mine,total,clear:mine.length?mine.filter(countedClear).length*100/mine.length:Number(cohort.feesClear?.percentage??NaN),week:total&&weeks.length?weeks[0]*100/total:NaN,before:total&&weeks.length>1?weeks[1]*100/total:NaN,old:months.length>1?100-byMonth[months.length-2]:0,byMonth};
   }).filter(row=>row.total>0);
 }
 function analyticsTable(labels,rows,className=''){
@@ -2378,7 +2381,7 @@ function analyticsPairs(items,mine,others){
 function analyticsLegend(mine,others){const legend=analyticsNode('p','an-key');for(const [name,className] of [[mine,'is-mine'],[others,'is-other']]){const item=analyticsNode('span',className);item.append(analyticsNode('i'),document.createTextNode(name));legend.append(item);}return legend;}
 // The oldest month a student still owes, as a place in the list of months.
 const SMALL_BALANCE=3000;
-function firstOwedMonth(student,months){if(feeClearanceEligible(student))return -1;const amounts=pastDueMonthAmounts(student),first=months.findIndex(month=>Number(amounts[month.name]||0)>0);return first<0?months.length-1:first;}
+function firstOwedMonth(student,months){if(countedClear(student))return -1;const amounts=pastDueMonthAmounts(student),first=months.findIndex(month=>Number(amounts[month.name]||0)>0);return first<0?months.length-1:first;}
 // Ten people, in whole numbers, for each kind of student. A line opens its students.
 function analyticsPeople(shares,kinds){
   const counts=analyticsTens(shares),box=analyticsNode('div','an-ten'),row=analyticsNode('div','an-people'),key=analyticsNode('div','an-ten-key'),named=kinds.map(([tone,text,list],index)=>[tone,counts[index],text,list]).filter(([,count])=>count);
@@ -2427,7 +2430,7 @@ function analyticsStacks(rows,mine,monthName){
   return wrap;
 }
 function analyticsActions(chosen,months){
-  const actions=[],today=dayFromToday(0),students=chosen.students,name=index=>months[index].name[0]+months[index].name.slice(1).toLowerCase(),group=chosen.label,last=months.length-1,owes=student=>!feeClearanceEligible(student),till=student=>latestRecordedPermissionDate(student),paidOn=student=>toIsoDate(latestPayment(student)?.date),since=student=>firstOwedMonth(student,months);
+  const actions=[],today=dayFromToday(0),students=chosen.students,name=index=>months[index].name[0]+months[index].name.slice(1).toLowerCase(),group=chosen.label,last=months.length-1,owes=student=>!countedClear(student),till=student=>latestRecordedPermissionDate(student),paidOn=student=>toIsoDate(latestPayment(student)?.date),since=student=>firstOwedMonth(student,months);
   const pick=(match,text,todo,title,tone='')=>{const count=students.filter(match).length;if(count)actions.push({count,text,todo,tone,list:[title,group,match]});};
   // The newest dues come first: they are the easiest to finish and the next backlog.
   if(students.length&&last>=0){
@@ -2461,7 +2464,7 @@ function renderPaymentAnalytics(report){
     if(!groups.length){body.replaceChildren(analyticsNode('p','an-empty','The figures are getting ready. Please open this again in a minute.'));return;}
     const chosen=inCharge?groups.find(row=>row.label===own)||groups[0]:rows.find(row=>row.label===analyticsCohort)||overall||groups[0],ordered=[...groups,...(overall&&groups.length>1?[overall]:[])],dash=analyticsNode('div','an-dash');
     const monthTitle=month=>month?month.name[0]+month.name.slice(1).toLowerCase():'',classes=new Map();for(const student of chosen.students){const name=classLabel(student.className)||'No class',key=`${student.group}|${name}`;if(!classes.has(key))classes.set(key,{name,group:displayGroup(student.group),students:[]});classes.get(key).students.push(student);}
-    const classRows=[...classes.values()].map(raw=>{const school=/Kakatiya|Gayatri/i.exec(raw.group)?.[0],item=chosen===overall&&school?{...raw,name:`${raw.name} ${school}`}:raw;const values=clearByMonth(item.students,months);const members=new Set(item.students.map(student=>`${student.group}|${student.admission}`));return {...item,values,clear:values[values.length-1],list:[`${item.name} · fees not clear`,inCharge?own:item.group,student=>members.has(`${student.group}|${student.admission}`)&&!feeClearanceEligible(student)]};}).sort((a,b)=>b.clear-a.clear||a.name.localeCompare(b.name,'en',{numeric:true}));
+    const classRows=[...classes.values()].map(raw=>{const school=/Kakatiya|Gayatri/i.exec(raw.group)?.[0],item=chosen===overall&&school?{...raw,name:`${raw.name} ${school}`}:raw;const values=clearByMonth(item.students,months);const members=new Set(item.students.map(student=>`${student.group}|${student.admission}`));return {...item,values,clear:values[values.length-1],list:[`${item.name} · fees not clear`,inCharge?own:item.group,student=>members.has(`${student.group}|${student.admission}`)&&!countedClear(student)]};}).sort((a,b)=>b.clear-a.clear||a.name.localeCompare(b.name,'en',{numeric:true}));
     const monthName=monthTitle(months[months.length-1]),again=()=>{renderPaymentAnalytics(report);body.scrollTop=0;},choose=label=>{analyticsCohort=label;again();},actions=analyticsActions(chosen,months),tabs=[['OVER','Overview'],...(actions.length?[['TODO','What to do']]:[]),['GROUPS',inCharge?'My group and others':'Groups'],...(classRows.length?[['CLASSES','Classes']]:[]),['PAY','Days and payment mode']],tab=tabs.some(([key])=>key===analyticsTab)?analyticsTab:'OVER';
     const bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs');menu.setAttribute('role','tablist');tabs.forEach(([key,label])=>{const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===tab));button.onclick=()=>{analyticsTab=key;again();};menu.append(button);});bar.append(menu);
     if(!inCharge&&overall){const pick=analyticsNode('select','an-pick');pick.setAttribute('aria-label','Choose school group');[overall,...rows.filter(row=>row!==overall)].forEach(row=>{const option=analyticsNode('option','',row.name);option.value=row.label;pick.append(option);});pick.value=chosen.label;pick.onchange=()=>choose(pick.value);bar.append(pick);}

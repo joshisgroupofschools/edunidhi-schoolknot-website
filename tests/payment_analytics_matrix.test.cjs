@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
 const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.indexOf('\nfunction ',start+10);assert.ok(start>=0&&end>start,`${name} exists`);return source.slice(start,end);};
 let students=[],access='All Groups',today=new Date(2026,11,28,12);
-const context=vm.createContext({Object,Number,Math,String,Array,MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10'],currentAccessGroup:()=>access,indiaToday:()=>today,allStudents:()=>students,displayGroup:value=>value,feeClearanceEligible:student=>!Object.keys(student.months).length,pastDueMonthAmounts:student=>student.months});
+const context=vm.createContext({Object,Number,Math,String,Array,MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10'],currentAccessGroup:()=>access,indiaToday:()=>today,allStudents:()=>students,displayGroup:value=>value,feeClearanceEligible:student=>!Object.keys(student.months).length,countedClear:student=>!Object.keys(student.months).length,pastDueMonthAmounts:student=>student.months});
 vm.runInContext(['analyticsPercent','analyticsMonths','clearByMonth','clearByMonthSaved','analyticsRows'].map(fn).join('\n'),context);
 const plain=value=>JSON.parse(JSON.stringify(value)),keys=()=>plain(context.analyticsMonths()).map(month=>month.key);
 assert.deepEqual(keys(),['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12']);

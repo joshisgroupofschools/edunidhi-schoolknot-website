@@ -9,7 +9,7 @@ assert.match(motivation,/within the card limit/i);assert.doesNotMatch(motivation
 const store={};let paidToday=0;
 const context=vm.createContext({MONTH_ORDER:['JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH','APRIL','MAY'],Map,Set,Math,Number,Date,Array,Object,String,JSON,safe:value=>String(value??''),factBars:new Map(),inchargeGroupProgress:null,data:{groups:{}},login:false,isInChargeLogin(){return context.login;},ALL_SCHOOL_GROUPS:['SSC 1-5','CBSE 1-10','EUROKIDS'],currentAccessGroups:()=>null,currentAccessGroup:()=>'SSC 1-5',
   indiaToday:()=>new Date(2026,11,28,12),displayGroup:value=>value,parseDate:value=>value?new Date(`${String(value).slice(0,10)}T12:00:00`):null,indiaDateKey:value=>String(value||'').slice(0,10),dayFromToday:days=>new Date(Date.UTC(2026,11,28+days)).toISOString().slice(0,10),toIsoDate:value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value||'').slice(0,10),
-  feeClearanceEligible:student=>student.due<=100,analyticsMonths:()=>['OCTOBER','NOVEMBER','DECEMBER'].map(name=>({name})),pastDueTotal:student=>student.due,pastDueMonthAmounts:student=>student.months||{},monthAmounts:student=>student.months||{},UNSCHEDULED_MONTH:'UNSCHEDULED',MONTH_ORDER:['OCTOBER','NOVEMBER','DECEMBER','JANUARY'],latestPayment:student=>student.paid?{date:student.paid}:null,studentPayments:()=>[],paymentWeekFacts:()=>['Week fact'],
+  feeClearanceEligible:student=>student.due<=100,countedClear:student=>student.due<=100,analyticsMonths:()=>['OCTOBER','NOVEMBER','DECEMBER'].map(name=>({name})),pastDueTotal:student=>student.due,pastDueMonthAmounts:student=>student.months||{},monthAmounts:student=>student.months||{},UNSCHEDULED_MONTH:'UNSCHEDULED',MONTH_ORDER:['OCTOBER','NOVEMBER','DECEMBER','JANUARY'],latestPayment:student=>student.paid?{date:student.paid}:null,studentPayments:()=>[],paymentWeekFacts:()=>['Week fact'],
   localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}}});
 vm.runInContext(`${block('function firstPendingMonth(','\nfunction ')}
 ${block('function classLabel(','\n// One fact: numbers count up')}\nthis.api={classLabel,todayGoalFacts,dailyTarget,afterPermission,permissionResults,promiseFacts,easyWinFacts,pendingMonthFacts,motivationFacts,bestGroupFacts,saveFacts,savedFacts}`,context);
@@ -51,11 +51,11 @@ for(const fact of all){assert.ok(fact.length<=75,`read in five seconds: ${fact}`
 // Always against the best group, never against the one just above.
 const share=(group,clear)=>Array.from({length:100},(_,i)=>({group,due:i<clear?0:5000}));
 context.data.groups={'SSC 1-5':share('SSC 1-5',25),'CBSE 1-10':share('CBSE 1-10',23),EUROKIDS:share('EUROKIDS',49)};
-assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is best: 49% have no dues.']);
+assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is best: 49% are clear.']);
 context.login=true;context.currentAccessGroups=()=>['SSC 1-5'];context.data.groups={'SSC 1-5':share('SSC 1-5',25)};
 context.inchargeGroupProgress=[['CBSE 1-10',26],['EUROKIDS',49],['SSC 1-5',20]].map(([group,percentage])=>({group,percentage,students:100,progressVersion:5}));
-assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is best: 49% have no dues. SSC 1-5: 25%.']);
-context.data.groups={'SSC 1-5':share('SSC 1-5',60)};assert.match(api.bestGroupFacts()[0],/^SSC 1-5 is best: 60% have no dues\.$/);
+assert.deepEqual(plain(api.bestGroupFacts()),['EUROKIDS is best: 49% are clear. SSC 1-5: 25%.']);
+context.data.groups={'SSC 1-5':share('SSC 1-5',60)};assert.match(api.bestGroupFacts()[0],/^SSC 1-5 is best: 60% are clear\.$/);
 context.inchargeGroupProgress=null;assert.equal(api.bestGroupFacts().length,0,'nothing to compare with yet');context.login=false;context.data.groups={};
 assert.equal(api.motivationFacts([]).length,0);
 api.saveFacts(all);const saved=plain(api.savedFacts());assert.deepEqual(saved,all.filter(fact=>!/today|yesterday/i.test(fact)).slice(0,14),'the next login has the facts at once, but nothing about another day');assert.ok(saved.length);
