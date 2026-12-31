@@ -7,7 +7,7 @@ const fn=name=>{const start=source.indexOf(`function ${name}(`),end=source.index
 async function main(){
 const pending=[];const statuses=[];const studentWriteEpochs=new WeakMap();
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
-const context=vm.createContext({paymentDateGaveNoTime:()=>false,
+const context=vm.createContext({needsManagement:()=>false,paymentDateGaveNoTime:()=>false,
   WeakMap,Map,Date,Number,String,Boolean,Array,Object,Math,Promise,
   studentWriteEpochs,data:{workflowRevision:1},sessionToken:'session',
   requireFreshStudentData:()=>true,safe:value=>String(value??''),

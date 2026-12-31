@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-cash-accounts';
+const APP_BUILD='2026-12-31-accounts-dept',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -119,7 +119,7 @@ function syncManagementGroupSelect(){const select=document.getElementById('manag
 function updateActiveFilterSummary(){const target=document.getElementById('activeFilterSummary');if(target)target.textContent=[['groupFilter','All Groups'],['feeStatus','All Fee Statuses'],['monthFilter','All Months'],['paidFilter','All Paid Activity'],['permissionFilter','All Students']].map(([id,fallback])=>filterSummaryLabel(id,fallback)).filter((label,index)=>label!==['All Groups','All Fee Statuses','All Months','All Paid Activity','All Students'][index]).join(' · ')||'All students';}
 function selectManagementGroup(value){if(isInChargeLogin())return;closeSchoolAccounts();const source=document.getElementById('groupFilter');if(!source||!Array.from(source.options).some(option=>option.value===value))return;reportList=null;resetInchargeMonth();source.value=value;sessionStorage.setItem('edunidhi_selected_group_filter',value);const visible=document.getElementById('groupFilterVisible');if(visible)visible.value=value;filtersApplied=true;pendingLoginGroup='';rowLimit=100;monthGroupFilter='TILL';sortState={key:'dueTillDate',descending:true};sortForWork(document.getElementById('permissionFilter').value);filteredStudents=[];showInchargeMotivation();updateToleranceButton();updateActiveFilterSummary();refreshFilterCounts();renderRows({refreshCounts:false});}
 function prepareManagementLoginDefaults(){if(currentAccessGroup()!=='All Groups')return;sessionStorage.setItem('edunidhi_selected_group_filter','All');const group=document.getElementById('groupFilter');if(group)group.value='All';for(const [id,value] of [['feeStatus','ALL'],['monthFilter','All'],['dueFilter','ALL'],['paidFilter','ALL'],['permissionFilter','ALL']]){const field=document.getElementById(id);if(field)field.value=value;}filtersApplied=true;rowLimit=100;updateActiveFilterSummary();}
-function applyAccessVisibility(){const authenticated=Boolean(sessionStorage.getItem('edunidhi_session')),inCharge=isInChargeLogin(),menuButton=document.getElementById('headerMenuToggle'),groupField=document.getElementById('groupFilterField'),group=currentAccessGroup(),managementGroup=document.getElementById('managementGroupSelect');document.body.classList.toggle('incharge-mode',inCharge);document.body.classList.toggle('management-mode',authenticated&&!inCharge);if(menuButton)menuButton.hidden=!authenticated||inCharge;if(groupField)groupField.hidden=authenticated;if(managementGroup)managementGroup.hidden=!authenticated||inCharge;['filterButton','howToButton','scheduleButton','myGroupDataButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=inCharge;});['toleranceButton','sendBoldButton','bulkPermissionButton','loginAuditButton','paymentAnalyticsButton','financeButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=!authenticated||inCharge;});const update=document.getElementById('update'),logout=document.getElementById('logoutButton'),adminLogout=document.getElementById('adminLogoutButton'),work=document.getElementById('inchargeWork'),heading=document.getElementById('inchargeWorkHeading'),headerTitle=document.getElementById('workHeaderTitle');if(update){update.hidden=!authenticated;update.textContent='↻';update.setAttribute('aria-label',inCharge?'Update my school group data':'Update SchoolKnot data now');}if(logout)logout.hidden=!authenticated||!inCharge;if(adminLogout)adminLogout.hidden=!authenticated||inCharge;if(work)work.hidden=!authenticated;if(heading)heading.hidden=authenticated;if(headerTitle){headerTitle.hidden=!authenticated;setHeaderTitle(groupTitle(inCharge?group:document.getElementById('groupFilter')?.value==='All'?'All Groups':document.getElementById('groupFilter')?.value||'All Groups'));}if(inCharge){const source=document.getElementById('groupFilter'),visible=document.getElementById('groupFilterVisible');if(source)source.value=group;if(visible){if(!Array.from(visible.options).some(option=>option.value===group))visible.replaceChildren(new Option(groupTitle(group),group));visible.value=group;}}syncManagementGroupSelect();}
+function applyAccessVisibility(){const authenticated=Boolean(sessionStorage.getItem('edunidhi_session')),inCharge=isInChargeLogin(),menuButton=document.getElementById('headerMenuToggle'),groupField=document.getElementById('groupFilterField'),group=currentAccessGroup(),managementGroup=document.getElementById('managementGroupSelect');document.body.classList.toggle('incharge-mode',inCharge);document.body.classList.toggle('management-mode',authenticated&&!inCharge);if(menuButton)menuButton.hidden=!authenticated||inCharge;if(groupField)groupField.hidden=authenticated;if(managementGroup)managementGroup.hidden=!authenticated||inCharge;['filterButton','howToButton','scheduleButton','myGroupDataButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=inCharge;});['sendBoldButton','loginAuditButton','paymentAnalyticsButton','financeButton','moneyButton','readMeButton'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=!authenticated||inCharge;});const update=document.getElementById('update'),logout=document.getElementById('logoutButton'),adminLogout=document.getElementById('adminLogoutButton'),work=document.getElementById('inchargeWork'),heading=document.getElementById('inchargeWorkHeading'),headerTitle=document.getElementById('workHeaderTitle');if(update){update.hidden=!authenticated;update.textContent='↻';update.setAttribute('aria-label',inCharge?'Update my school group data':'Update SchoolKnot data now');}if(logout)logout.hidden=!authenticated||!inCharge;const staffReadMe=document.getElementById('staffReadMe');if(staffReadMe)staffReadMe.hidden=!authenticated||!inCharge;if(adminLogout)adminLogout.hidden=!authenticated||inCharge;if(work)work.hidden=!authenticated;if(heading)heading.hidden=authenticated;if(headerTitle){headerTitle.hidden=!authenticated;setHeaderTitle(groupTitle(inCharge?group:document.getElementById('groupFilter')?.value==='All'?'All Groups':document.getElementById('groupFilter')?.value||'All Groups'));}if(inCharge){const source=document.getElementById('groupFilter'),visible=document.getElementById('groupFilterVisible');if(source)source.value=group;if(visible){if(!Array.from(visible.options).some(option=>option.value===group))visible.replaceChildren(new Option(groupTitle(group),group));visible.value=group;}}syncManagementGroupSelect();}
 function scopedDashboardCacheKey(){return `${DATA_CACHE_KEY}:${currentAccessGroup()}`;}
 function scopedDashboardStorageKey(){return `edunidhi_saved_data_v2_${currentAccessGroup().replace(/[^A-Za-z0-9_-]/g,'_')}`;}
 function readLegacyDashboardCache(){const group=currentAccessGroup(),keys=[scopedDashboardStorageKey(),...(group==='All Groups'?['edunidhi_saved_data_v1','edunidhi_saved_data']:[])],candidates=keys.flatMap(key=>[localStorage.getItem(key),sessionStorage.getItem(key)]).map(value=>{try{return JSON.parse(value||'null');}catch(ignored){return null;}}).filter(value=>value?.data&&!value.data.financialDataUnavailable&&dashboardMatchesAccessGroup(value.data));return candidates.sort((a,b)=>Number(b.savedAt||0)-Number(a.savedAt||0))[0]||null;}
@@ -253,7 +253,7 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
       if(!snapshotChanged&&!serverSnapshotChanged&&(version.data.revision===data.dashboardRevision||appliedWorkflowChanges))return {ok:true,unchanged:true,revision:version.data.revision,workflowRevision:Number(data.workflowRevision||0),lastSuccess:version.data.lastSuccess||data.lastSuccess||'',lastPaymentCheck:version.data.lastPaymentCheck||data.lastPaymentCheck||''};
     }
   }
-  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(generation!==dataRequestGeneration)return {ok:false,stale:true};if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.data.workflowWritable=plain.workflowWritable===true;plain.data.ktsFeesTill=plain.ktsFeesTill||null;plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,dashboardWorkflowBase(plain,plain.data),plain.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};}return plain;};
+  const loadPlainDashboard=async()=>{const plain=await callApi('data');if(generation!==dataRequestGeneration)return {ok:false,stale:true};if(plain?.ok){if(!dashboardMatchesAccessGroup(plain.data))return {ok:false,error:'The saved dashboard does not match this passcode\'s school group. Sign in again.'};plain.data.workflowWritable=plain.workflowWritable===true;plain.data.ktsFeesTill=plain.ktsFeesTill||null;plain.data.permissionRequests=plain.permissionRequests||[];plain.workflowRevision=await reconcileDashboardWorkflowChanges(plain.data,dashboardWorkflowBase(plain,plain.data),plain.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};}return plain;};
   let result;
   try{result=await callApi('dashboard');}catch(error){if(generation!==dataRequestGeneration)return {ok:false,stale:true};try{return await loadPlainDashboard();}catch(ignored){throw error;}}if(generation!==dataRequestGeneration)return {ok:false,stale:true};
   if(result?.ok&&result.encoding==='gzip-base64'&&typeof result.payload==='string'){
@@ -265,7 +265,7 @@ async function fetchDashboardData({force=false,generation=dataRequestGeneration}
       const text=await new Response(stream).text();
       const dashboard=JSON.parse(text);
       if(!dashboardMatchesAccessGroup(dashboard))throw new Error('The saved dashboard does not match this passcode\'s school group. Sign in again.');
-      dashboard.workflowWritable=result.workflowWritable===true;if(Date.parse(result.lastPaymentCheck||'')>(Date.parse(dashboard.lastPaymentCheck||'')||0))dashboard.lastPaymentCheck=result.lastPaymentCheck;dashboard.ktsFeesTill=result.ktsFeesTill||null;const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
+      dashboard.workflowWritable=result.workflowWritable===true;if(Date.parse(result.lastPaymentCheck||'')>(Date.parse(dashboard.lastPaymentCheck||'')||0))dashboard.lastPaymentCheck=result.lastPaymentCheck;dashboard.ktsFeesTill=result.ktsFeesTill||null;dashboard.permissionRequests=result.permissionRequests||[];const workflowRevision=await reconcileDashboardWorkflowChanges(dashboard,dashboardWorkflowBase(result,dashboard),result.latestWorkflowRevision);if(generation!==dataRequestGeneration)return {ok:false,stale:true};
       return {ok:true,data:dashboard,revision:result.revision||'',workflowRevision};
     }catch(error){if(String(error?.message||'').includes('does not match this passcode')||String(error?.message||'').toLowerCase().includes('session expired'))throw error;return await loadPlainDashboard();}
   }
@@ -278,6 +278,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
   let appliedCount=0,unresolved=0;const byIdentity=new Map(),byAdmission=new Map();Object.entries(dashboard?.groups||{}).forEach(([groupName,group])=>{if(!Array.isArray(group))return;group.forEach(student=>{if(!student||typeof student!=='object'||!String(student.admission||'').trim())return;const groupKey=String(student.group||groupName).trim().toUpperCase(),admission=String(student.admission).trim(),identity=`${groupKey}|${admission}`;byIdentity.set(identity,student);const matches=byAdmission.get(admission)||[];matches.push(student);byAdmission.set(admission,matches);});});
   (Array.isArray(changes)?changes:[]).forEach(change=>{
     if(!change||typeof change!=='object')return;
+    if(change.type==='permissionRequest'){keepPermissionRequest(dashboard,change.request);appliedCount++;return;}
     if(change.type==='permissionBulk'){const items=(Array.isArray(change.items)?change.items:[]).filter(item=>item&&typeof item==='object').map(item=>({...item,type:'permission'}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
     if(change.type==='oneDayBulk'){const items=(Array.isArray(change.items)?change.items:[]).map(item=>({type:'temporaryAuthorization',group:change.group,admission:item.admission,updatedAt:change.updatedAt,authorization:{type:'ONE_DAY_PERMISSION',expiresOn:change.date,originalAction:item.originalAction,eventKey:item.eventKey,createdAt:change.updatedAt,updatedAt:change.updatedAt,revokedAt:'',commitmentConfirmed:true}}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
     const admission=String(change.admission||'').trim(),group=String(change.group||'').trim().toUpperCase(),matches=byAdmission.get(admission)||[],student=group?byIdentity.get(`${group}|${admission}`):matches.length===1?matches[0]:null;if(!student){unresolved++;return;}appliedCount++;
@@ -361,6 +362,8 @@ function receiveAuthResult(event){
   if(!result||result.type!=='edunidhi-auth-result'||!authChallenge||result.challenge!==authChallenge)return;
   authChallenge='';clearTimeout(authTimer);loginSubmitting=false;document.getElementById('loginPin').value='';document.getElementById('loginChallenge').value='';
   if(!result.ok){pinDigits='';renderPin();document.getElementById('pinError').textContent=safe(result.error||'That passcode was not accepted.');return;}
+  spentBreak=true;
+  if(result.group===ACCOUNTS_LOGIN){openDesk(safe(result.token),Date.now()+Math.max(1,Math.min(Number(result.expiresIn)||43200,43200))*1000);return;}
   loginPaymentDeltaStarted=false;loginPaymentDeltaBusyRetries=0;clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=null;staleDashboardRetryCount=0;clearTimeout(staleDashboardRetryTimer);staleDashboardRetryTimer=null;
   sessionToken=safe(result.token);loginBootstrapRefreshAttempted=false;initialDashboardRetryCount=0;sessionStorage.setItem('edunidhi_session',sessionToken);
   const accessGroup=safe(result.group||'All Groups'),previousGroup=safe(data?.accessGroup||currentAccessGroup());
@@ -373,6 +376,7 @@ function receiveAuthResult(event){
 window.addEventListener('message',receiveAuthResult);
 
 function lockWebsite(message=''){
+  if(deskToken){closeDesk(message);return;}
   const tokenToRevoke=sessionToken||sessionStorage.getItem('edunidhi_session')||'';const spent=timeSpentToSend()[0];if(tokenToRevoke)callApi('logout',spent?.payload||{}).then(result=>{if(result?.spentSaved)spent.saved();}).catch(()=>{});document.getElementById('idleModal').hidden=true;
   clearTimeout(sessionTimer);sessionTimer=null;
   clearTimeout(loginPaymentDeltaTimer);loginPaymentDeltaTimer=null;loginPaymentDeltaInFlight=false;loginPaymentDeltaStarted=false;paymentDashboardRefreshPending=false;dashboardVersionVerificationAfterPayment=false;loginStatsAwaitingDashboard=false;
@@ -476,8 +480,16 @@ function paymentWeekFacts(cohort){
 }
 // The saved payment report for the whole login, loaded quietly after the list.
 let factReport=null,factReportKey='';
-function factCohort(group='All'){if(!factReport)return null;const series=Array.isArray(factReport.comparisonSeries)?factReport.comparisonSeries:[];if(!series.length)return factReport;const found=series.find(item=>item.label===(group==='All'?'Overall':group))||(group==='All'?series.find(item=>item.label===currentAccessGroup()):null);return found?{...found,reconciliation:factReport.reconciliation}:null;}
-function useFactReport(report){factReport=report;todayInsightFacts=null;loginFactItemsCache=null;renderTodayWorkInsight();}
+function factCohort(group='All'){if(!factReport)return null;const series=Array.isArray(factReport.comparisonSeries)?factReport.comparisonSeries:[];if(!series.length)return factReport;const found=series.find(item=>item.label===(group==='All'?'Overall':group))||(group==='All'?series.find(item=>item.label===currentAccessGroup()):null);return found?{...found,reconciliation:factReport.reconciliation}:group===COMBINED_GROUP?joinCohorts(series):null;}
+// SSC&CBSE 1-10 is one group in every list, added up from its three groups.
+function joinCohorts(series){
+  const members=groupMembers(COMBINED_GROUP),list=members.map(name=>series.find(item=>item.label===name));if(list.some(item=>!item))return null;
+  const sum=pick=>list.reduce((total,item)=>total+(Number(pick(item))||0),0),lines=(field,key,value)=>{const found=new Map();for(const item of list)for(const line of Array.isArray(item[field])?item[field]:[])if(line)found.set(line[key],(found.get(line[key])||0)+(Number(line[value])||0));return [...found].map(([name,total])=>({[key]:name,[value]:total}));},steps=field=>Array.from({length:Math.max(0,...list.map(item=>item.payingStudents?.[field]?.length||0))},(_,index)=>sum(item=>item.payingStudents?.[field]?.[index]));
+  const students=sum(item=>item.feesClear?.students),clear=sum(item=>item.feesClear?.clear);
+  return {label:COMBINED_GROUP,groups:members,students:sum(item=>item.students),feesClear:students?{students,clear,percentage:Math.round(clear*1000/students)/10}:null,days:lines('days','day','receipts'),weekdays:lines('weekdays','day','receipts'),modes:lines('modes','mode','receipts'),outstandingByMonth:lines('outstandingByMonth','month','students').sort((a,b)=>String(a.month).localeCompare(String(b.month))),
+    timingReceipts:sum(item=>item.timingReceipts),paymentTiming:Object.fromEntries(['early','onTime','late','matchedAllocations','lateDaysTotal'].map(field=>[field,sum(item=>item.paymentTiming?.[field])])),payingStudents:{until:list[0].payingStudents?.until,weeks:steps('weeks'),days:steps('days')}};
+}
+function useFactReport(report){factReport=report;todayInsightFacts=null;loginFactItemsCache=null;renderTodayWorkInsight();renderPraise();}
 function loadFactReport(){
   if(!data||data.financialDataUnavailable||!sessionToken)return;const group=currentAccessGroup(),key=`${group}|${data.lastSuccess||''}|${data.lastPaymentCheck||''}`;if(factReportKey===key)return;factReportKey=key;
   // Wait for the list and its first saves to settle; this is only extra detail.
@@ -494,18 +506,30 @@ function classLabel(name){const text=safe(name).replace(/\s*\[[^\]]*\]/g,'').rep
 const YEARLY_HOLIDAYS=['01-26','08-15','10-02','12-25','12-26'];
 const DATED_HOLIDAYS=['2027-01-14','2027-01-15','2027-03-06','2027-03-10','2027-03-11','2027-03-23','2027-03-26','2027-04-05','2027-04-07','2027-04-14','2027-04-15','2027-05-17','2027-06-16','2027-08-02','2027-08-26','2027-09-04','2027-10-07','2027-10-09','2027-10-29'];
 function schoolHoliday(date){const iso=toIsoDate(date);return date.getDay()===0||YEARLY_HOLIDAYS.includes(iso.slice(5))||DATED_HOLIDAYS.includes(iso);}
-function dailyTarget(students){
-  const today=indiaToday(),last=new Date(today.getTime());if(today.getDate()>10)last.setMonth(last.getMonth()+1,10);else last.setDate(10);
+function dailyTarget(students,today=indiaToday()){
+  const last=new Date(today.getTime());if(today.getDate()>10)last.setMonth(last.getMonth()+1,10);else last.setDate(10);
   let days=0;for(const day=new Date(today.getTime());day.getTime()<=last.getTime();day.setDate(day.getDate()+1))if(!schoolHoliday(day))days++;
   // Whoever paid and became clear today was part of today's target.
-  const iso=toIsoDate(today),paidToday=student=>toIsoDate(latestPayment(student)?.date)===iso,owing=students.filter(student=>!feeClearanceEligible(student)).length,start=owing+students.filter(student=>feeClearanceEligible(student)&&paidToday(student)).length;
+  const iso=toIsoDate(today),paidOn=student=>toIsoDate(latestPayment(student)?.date),paidToday=student=>paidOn(student)===iso,owing=students.filter(student=>!feeClearanceEligible(student)).length,start=owing+students.filter(student=>feeClearanceEligible(student)&&paidOn(student)>=iso).length;
   return {owing,days,last:toIsoDate(last),target:days?Math.ceil(start/days):0,paid:students.filter(paidToday).length};
 }
-function todayGoalFacts(students){
+// Every second line: who paid on the last school day, who paid today, and how
+// many must still pay today. The target counts working days till the 10th.
+function lastSchoolDay(from=indiaToday()){const day=new Date(from.getTime());do day.setDate(day.getDate()-1);while(schoolHoliday(day));const iso=toIsoDate(day),before=new Date(from.getTime());before.setDate(before.getDate()-1);return {iso,title:iso===toIsoDate(before)?'Yesterday':['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day.getDay()]};}
+// The report counts every payment of the last 28 days; the list knows only the
+// last payment of each student, so the bigger of the two is the full number.
+function dayCount(cohort,iso){const paying=cohort?.payingStudents,back=Math.round((Date.parse(`${paying?.until}T00:00:00Z`)-Date.parse(`${iso}T00:00:00Z`))/86400000),count=Array.isArray(paying?.days)?paying.days[back]:undefined;return back>=0&&Number.isFinite(Number(count))&&count!==undefined?Number(count):NaN;}
+function paidOnDay(students,cohort,iso){const listed=students.filter(student=>toIsoDate(latestPayment(student)?.date)===iso).length,saved=dayCount(cohort,iso);return Number.isFinite(saved)?Math.max(listed,saved):listed;}
+// The average of the working days before a day, from the report only.
+function usualDay(cohort,iso,count=6){
+  const values=[],day=parseDate(iso);if(!day)return NaN;for(let step=0;step<27&&values.length<count;step++){day.setDate(day.getDate()-1);if(schoolHoliday(day))continue;const value=dayCount(cohort,toIsoDate(day));if(!Number.isFinite(value))break;values.push(value);}
+  return values.length>=4?values.reduce((sum,value)=>sum+value,0)/values.length:NaN;
+}
+function todayGoalFacts(students,cohort){
   if(schoolHoliday(indiaToday()))return[];const {owing,target,paid}=dailyTarget(students);if(!owing||!target)return[];
-  const number=value=>value.toLocaleString('en-IN');
-  const text=`Collect fees from ${number(target)} student${target===1?'':'s'} today.${!paid?'':paid>=target?` ${number(paid)} paid. Done!`:` ${number(paid)} paid, ${number(target-paid)} left.`}`;
-  factBars.set(text,[['To collect',target],['Paid today',paid]]);return [text];
+  const number=value=>value.toLocaleString('en-IN'),last=lastSchoolDay(),before=paidOnDay(students,cohort,last.iso),left=Math.max(0,target-paid);
+  const text=`${last.title} ${number(before)} paid. Today ${number(paid)} paid. ${left?`${number(left)} more must pay today.`:'Today\u2019s target is done!'}`;
+  factBars.set(text,Object.assign([[last.title,before],['Today',paid],['Must still pay',left]],{today:true}));return [text];
 }
 // What happened after parents were given time. Only permissions whose date is
 // over count, and only the last one of each student in the last 60 days.
@@ -547,38 +571,53 @@ function owedSince(students,months){
   return counts;
 }
 function pendingMonthFacts(students){
-  const months=analyticsMonths(),last=months.length-1;if(last<2)return[];
-  const [now,before,older]=owedSince(students,months),name=index=>months[index].name[0]+months[index].name.slice(1).toLowerCase(),who=count=>`${count.toLocaleString('en-IN')} ${count===1?'student has':'students have'}`,facts=[];
-  if(now)facts.push(`${who(now)} only ${name(last)} pending.`);
-  if(before)facts.push(`${who(before)} pending only from ${name(last-1)}.`);
-  if(older)facts.push(`${who(older)} fees pending from before ${name(last-1)}.`);
+  const months=analyticsMonths();if(months.length<3)return[];
+  const counts=owedSince(students,months),who=count=>`${count.toLocaleString('en-IN')} ${count===1?'student':'students'}`,facts=[],add=(count,text)=>{if(!count)return;factBars.set(text,[['1 month due',counts[0]],['2 months due',counts[1]],['3 or more',counts[2]]]);facts.push(text);};
+  add(counts[0],`${who(counts[0])} ${counts[0]===1?'has':'have'} to pay only one month to be clear.`);
+  add(counts[1],`${who(counts[1])} ${counts[1]===1?'owes':'owe'} 2 months. Call before it becomes 3.`);
+  add(counts[2],`${who(counts[2])} ${counts[2]===1?'owes':'owe'} 3 months or more. Speak to the parents.`);
   return facts;
 }
 function easyWinFacts(students){
-  const facts=[],number=value=>value.toLocaleString('en-IN'),day=back=>{const date=indiaToday();date.setDate(date.getDate()-back);return toIsoDate(date);},today=day(0),yesterday=day(1),weekStart=day(6);
-  let paidToday=0,paidYesterday=0,cleared=0;
-  for(const student of students){
-    const paid=toIsoDate(latestPayment(student)?.date),ok=feeClearanceEligible(student);
-    if(ok&&paid&&paid>=weekStart&&paid<=today)cleared++;
-    if(paid&&paid===today)paidToday++;else if(paid&&paid===yesterday)paidYesterday++;
-  }
-  if(cleared)facts.push(`${number(cleared)} ${cleared===1?'student':'students'} paid all pending fees in the last 7 days.`);
-  if(parseDate(yesterday).getDay()===0)paidYesterday=0; // the office is closed on Sunday
-  if(paidToday||paidYesterday)facts.push([paidToday?`${number(paidToday)} ${paidToday===1?'student':'students'} paid today.`:'',paidYesterday?`${number(paidYesterday)} ${paidToday?'':paidYesterday===1?'student ':'students '}paid yesterday.`:''].filter(Boolean).join(' '));
+  const today=dayFromToday(0),weekStart=dayFromToday(-6),cleared=students.filter(student=>{const paid=toIsoDate(latestPayment(student)?.date);return feeClearanceEligible(student)&&paid>=weekStart&&paid<=today;}).length;
+  return cleared?[`${cleared.toLocaleString('en-IN')} ${cleared===1?'student':'students'} paid all pending fees in the last 7 days.`]:[];
+}
+// Short lines that tell staff what to do next. Each is left out when it is zero.
+function followUpFacts(students,cohort){
+  const facts=[],number=value=>value.toLocaleString('en-IN'),who=count=>`${number(count)} ${count===1?'student':'students'}`,today=dayFromToday(0),owing=students.filter(student=>!feeClearanceEligible(student)),till=student=>effectivePermissionDate(student),paidOn=student=>toIsoDate(latestPayment(student)?.date),count=match=>owing.filter(match).length,add=(value,text,bars,percent=false)=>{if(!value)return;if(bars)factBars.set(text,Object.assign(bars,{percent}));facts.push(text);};
+  const clear=students.length-owing.length,tens=Math.floor(clear*10/students.length);add(tens,`${tens} out of 10 students have paid till now.`,[['Paid',clear],['Not paid',owing.length]]);
+  const tomorrow=count(student=>till(student)===dayFromToday(1));add(tomorrow,`${who(tomorrow)}: permission ends tomorrow. Remind them today.`);
+  const over=count(student=>till(student)&&till(student)<today);add(over,`${who(over)} crossed the date they gave. Call them first.`);
+  const last=lastSchoolDay(),usual=usualDay(cohort,last.iso),before=paidOnDay(students,cohort,last.iso);if(usual>=1)add(before,`On a usual day ${number(Math.round(usual))} pay. ${last.title==='Yesterday'?'Yesterday':`On ${last.title}`} ${number(before)} paid.`,[['Usual day',Math.round(usual)],[last.title,before]]);
+  const families=new Set();for(const student of owing){const children=familyOf(student).filter(child=>!feeClearanceEligible(child));if(children.length>1)families.add(children.map(child=>`${child.group}|${child.admission}`).sort().join());}add(families.size,`${number(families.size)} ${families.size===1?'family has':'families have'} 2 or more children with dues. One call is enough.`);
+  const target=dailyTarget(students);if(target.days>1&&target.target)add(owing.length,`If ${number(target.target)} pay each day, all are clear by ${shortDayMonth(target.last)}.`);
+  const noDate=count(student=>!latestRecordedPermissionDate(student));add(noDate,`${who(noDate)} owe but gave no date. Ask for a date.`);
+  const part=count(student=>paidOn(student)>=dayFromToday(-6)&&paidOn(student)<=today);add(part,`${who(part)} paid only a part this week. Ask for the rest.`);
+  const month=today.slice(0,7),thisMonth=students.filter(student=>paidOn(student).slice(0,7)===month).length;add(thisMonth,`${who(thisMonth)} paid this month. ${who(students.length-thisMonth)} did not.`,[['Paid',thisMonth],['Did not pay',students.length-thisMonth]]);
+  const never=count(student=>!latestPayment(student)&&!(Number(student.totalPaid)>0));add(never,`${who(never)} paid nothing this year. Meet the parents.`);
+  const sent=students.filter(parentMessageSentToday).length,left=students.filter(parentMessageToday).length;add(sent+left,left?sent?`${number(sent)} of ${number(sent+left)} parent messages are done today.`:`${number(left)} parent messages to finish today.`:`All ${number(sent)} parent messages are done today!`,[['Done',sent],['Left',left]]);
+  const classes=new Map();for(const student of students){const key=`${student.group}|${student.className}`;classes.set(key,(classes.get(key)??true)&&feeClearanceEligible(student));}const full=[...classes.values()].filter(Boolean).length;add(full,`${number(full)} ${full===1?'class has':'classes have'} no student with dues.`);
+  const often=count(student=>permissionRecords(student).length>=3);add(often,`${who(often)} got time 3 times or more. Ask for a payment now.`);
+  add(target.days,`${number(target.days)} working ${target.days===1?'day is':'days are'} left till ${shortDayMonth(target.last)}.`);
+  const timing=cohort?.paymentTiming,lines=Number(timing?.matchedAllocations||0),late=lines?Math.round(Number(timing.lateDaysTotal||0)/lines):0;add(late>0&&late,`Fees come ${late} ${late===1?'day':'days'} late on average.`);
+  const ending=count(student=>till(student)===today);add(ending,`${who(ending)}: permission ends today.`);
+  const after=permissionResults(students);if(after.total>=5)add(after.CLEAR,`After permission, ${number(after.CLEAR)} of ${number(after.total)} paid fully.`,[['Paid fully',after.CLEAR],['Paid a part',after.PART],['Did not pay',after.UNPAID]]);
   return facts;
 }
+const FACT_START=Math.floor(Math.random()*24);
 function motivationFacts(students,cohort=null){
   if(!students.length)return[];
-  const goal=todayGoalFacts(students)[0],pools=[pendingMonthFacts(students),easyWinFacts(students),bestGroupFacts(),promiseFacts(students),paymentWeekFacts(cohort)],mixed=[];
+  const goal=todayGoalFacts(students,cohort)[0],pools=[followUpFacts(students,cohort),pendingMonthFacts(students),bestGroupFacts(),paymentWeekFacts(cohort),easyWinFacts(students),promiseFacts(students)],mixed=[];
   for(let index=0;pools.some(pool=>index<pool.length);index++)pools.forEach(pool=>{if(index<pool.length)mixed.push(pool[index]);});
-  // Today's target comes first, then only after every other line was shown.
-  const facts=[...new Set(mixed)];return goal?[goal,...facts]:facts;
+  // Each opening starts at another line, so the same ones do not always come first.
+  const facts=[...new Set(mixed)],start=facts.length?FACT_START%facts.length:0,turned=[...facts.slice(start),...facts.slice(0,start)];
+  return goal?(turned.length?turned.flatMap(text=>[goal,text]):[goal]):turned;
 }
 // The last facts are kept on the device, so the next login shows them at once.
 // Lines about today are left out: they would be wrong by then.
 let loginFactsSavedAt=0;
-function savedFactsKey(){return `edunidhi-motivation-v10:${currentAccessGroup()}`;}
-function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.filter(text=>!/today|yesterday/i.test(text)).slice(0,14).map(text=>({text,bars:factBars.get(text)||null,percent:Boolean(factBars.get(text)?.percent)}))}));}catch(ignored){}}
+function savedFactsKey(){return `edunidhi-motivation-v11:${currentAccessGroup()}`;}
+function saveFacts(facts){try{localStorage.setItem(savedFactsKey(),JSON.stringify({savedAt:Date.now(),facts:facts.filter(text=>!/today|yesterday|tomorrow|usual day|working day/i.test(text)).slice(0,24).map(text=>({text,bars:factBars.get(text)||null,percent:Boolean(factBars.get(text)?.percent)}))}));}catch(ignored){}}
 function savedFacts(){
   try{const saved=JSON.parse(localStorage.getItem(savedFactsKey())||'null');if(!Array.isArray(saved?.facts)||Date.now()-Number(saved.savedAt)>3*86400000)return[];loginFactsSavedAt=Number(saved.savedAt)||0;return saved.facts.map(item=>{if(item.bars)factBars.set(item.text,Object.assign(item.bars,{percent:Boolean(item.percent)}));return String(item.text);});}catch(ignored){return[];}
 }
@@ -587,7 +626,7 @@ function paintFact(host,text){
   host.replaceChildren();const line=document.createElement('span');line.className='fact-line';host.append(line);const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,numbers=[];
   // Only whole numbers stand out, not dates ("23 Dec") or names ("SSC 1-5").
   const words=String(text).split(' ');words.forEach((word,index)=>{const parts=word.match(/^(\(?)(\d+(?:,\d+)*%?)([).,]*)$/),gap=index?' ':'';if(!parts||/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(words[index+1]||'')||/^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|day)$/.test(words[index-1]||'')){line.append(gap+word);return;}const number=document.createElement('b');number.className='fact-number';number.textContent=parts[2];line.append(gap+parts[1],number,parts[3]);numbers.push([number,parts[2]]);});
-  const bars=factBars.get(text);if(bars){const percent=Boolean(bars.percent),most=Math.max(1,...bars.map(bar=>bar[1])),chart=document.createElement('span');chart.className=bars.length>2?'fact-bars is-list':'fact-bars';bars.forEach(([label,value])=>{const row=document.createElement('span'),name=document.createElement('small'),track=document.createElement('i'),amount=document.createElement('b');row.className='fact-bar';amount.textContent=`${Number(value).toLocaleString('en-IN')}${percent?'%':''}`;name.textContent=label;track.style.setProperty('--share',`${Math.max(3,Math.round(value*100/most))}%`);row.append(name,track,amount);chart.append(row);});host.append(chart);}
+  const bars=factBars.get(text);if(bars){const percent=Boolean(bars.percent),most=Math.max(1,...bars.map(bar=>bar[1])),chart=document.createElement('span');chart.className=`fact-bars${bars.length>2?' is-list':''}${bars.today?' is-today':''}`;bars.forEach(([label,value])=>{const row=document.createElement('span'),name=document.createElement('small'),track=document.createElement('i'),amount=document.createElement('b');row.className='fact-bar';amount.textContent=`${Number(value).toLocaleString('en-IN')}${percent?'%':''}`;name.textContent=label;track.style.setProperty('--share',`${Math.max(3,Math.round(value*100/most))}%`);row.append(name,track,amount);chart.append(row);});host.append(chart);}
   if(still||!numbers.length)return;const started=performance.now(),step=now=>{const share=Math.min(1,(now-started)/700),eased=1-Math.pow(1-share,3);numbers.forEach(([node,part])=>{const value=Number(part.replace(/[,%]/g,''));node.textContent=share===1?part:`${Math.round(value*eased).toLocaleString('en-IN')}${part.endsWith('%')?'%':''}`;});if(share<1&&host.isConnected)requestAnimationFrame(step);};requestAnimationFrame(step);
 }
 function feeInsightItems(){
@@ -625,7 +664,7 @@ const ACCOUNTS_GROUP='Sri Gayatri School',ACCOUNTS_PAGE='../kts/?embed=1';
 // Students is this page's own list. Each school opens for management and
 // for its own login. Both see the same pages.
 const ACCOUNT_SCHOOLS={
-  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','School expenses']]},
+  'Sri Gayatri School':{id:'SRI_GAYATRI',session:'kts_session_edunidhi',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['ANALYTICS','Reports'],['SCHOOL_ACCOUNTS','Cash accounts']]},
   'Kakatiya School':{id:'KAKATIYA',session:'kts_session_edunidhi_kakatiya',pages:[['','Students'],['RECEIPTS','Receipts'],['LINK_PAYMENTS','Online payments'],['CASH_EXPENSES','Cash accounts'],['ANALYTICS','Reports']]}
 };
 let accountsGroup=ACCOUNTS_GROUP;
@@ -665,12 +704,12 @@ function toggleSchoolMore(){
   const group=document.getElementById('schoolTabs').dataset.group;if(accountsMode!=='page')useAccountsOf(group);
   const items=[...(ACCOUNT_SCHOOLS[group].less||[]).map(([view,label])=>[label,()=>openSchoolPage(view,group)]),['Add student',()=>openSchoolForm('ADD_STUDENT')],['Payment analytics',()=>openPaymentAnalytics()],...(group==='Kakatiya School'?[['Class fees',()=>openSchoolForm('CLASS_MASTER')]]:[]),['School settings',()=>openSchoolForm('SCHOOL_SETTINGS')]];
   // On a computer the header has one row, so the management tools are here too. A phone has them under MENU.
-  if(!isInChargeLogin()&&window.innerWidth>760){items.splice(items.findIndex(item=>item[0]==='Payment analytics'),1);items.push(null,...toolItems(['financeButton','paymentAnalyticsButton','bulkPermissionButton','toleranceButton','sendBoldButton','loginAuditButton']));}
+  if(!isInChargeLogin()&&window.innerWidth>760){items.splice(items.findIndex(item=>item[0]==='Payment analytics'),1);items.push(null,...toolItems(['financeButton','paymentAnalyticsButton','sendBoldButton','moneyButton','loginAuditButton','readMeButton']));}
   showMoreMenu(button,items);
 }
 function toolItems(ids){return ids.map(id=>{const tool=document.getElementById(id);return [tool.textContent,()=>tool.click(),tool.disabled];});}
 // The tools that are set once and seldom changed.
-const TOOLS_MOVED_TO_MORE=['toleranceButton','sendBoldButton','loginAuditButton'];
+const TOOLS_MOVED_TO_MORE=['moneyButton','loginAuditButton','readMeButton'];
 function toggleToolsMore(button){const menu=document.getElementById('schoolMore');if(!menu.hidden){closeSchoolMore();return;}showMoreMenu(button,toolItems(TOOLS_MOVED_TO_MORE.filter(id=>document.getElementById(id).classList.contains('less-used'))));}
 // Every tool stays in the header. Only what does not fit goes under More.
 function fitHeaderTools(){
@@ -680,7 +719,7 @@ function fitHeaderTools(){
   tools.forEach(tool=>tool.classList.remove('less-used'));more.classList.remove('is-needed');
   if(!crowded())return;more.classList.add('is-needed');for(const tool of [...tools].reverse()){tool.classList.add('less-used');if(!crowded())return;}
 }
-if(typeof ResizeObserver==='function'){let fitting=0;const watch=new ResizeObserver(()=>{cancelAnimationFrame(fitting);fitting=requestAnimationFrame(fitHeaderTools);});for(const item of [document.querySelector('header .top'),document.getElementById('statusPill'),document.getElementById('toleranceButton')])if(item)watch.observe(item);}
+if(typeof ResizeObserver==='function'){let fitting=0;const watch=new ResizeObserver(()=>{cancelAnimationFrame(fitting);fitting=requestAnimationFrame(fitHeaderTools);});for(const item of [document.querySelector('header .top'),document.getElementById('statusPill')])if(item)watch.observe(item);}
 function showMoreMenu(button,items){
   const menu=document.getElementById('schoolMore');
   menu.replaceChildren(...items.map(item=>{if(!item)return document.createElement('hr');const entry=document.createElement('button');entry.type='button';entry.setAttribute('role','menuitem');entry.textContent=item[0];entry.disabled=Boolean(item[2]);entry.onclick=()=>{closeSchoolMore();item[1]();};return entry;}));
@@ -891,6 +930,7 @@ function acceptLogin(){
   // Never accept session tokens from URL fragments. Older login links used
   // that handoff and could leave a bearer session visible in the address bar.
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  if(resumeDesk())return;
   sessionToken=sessionStorage.getItem('edunidhi_session')||'';
   pendingLoginGroup=sessionStorage.getItem('edunidhi_login_group')||'';
   const expiresAt=Number(sessionStorage.getItem('edunidhi_session_expires_at')||0);
@@ -1211,7 +1251,7 @@ function inchargeMotivationFacts(){const selected=document.getElementById('group
 function renderTodayWorkInsight(){const details=document.getElementById('todayWorkInsight'),text=document.getElementById('todayWorkInsightText');if(!details||!text||!data)return;const facts=todayInsightFacts||(todayInsightFacts=inchargeMotivationFacts());details.hidden=!facts.length;if(!facts.length){text.textContent='';return;}todayWorkInsightIndex%=facts.length;const fact=facts[todayWorkInsightIndex];if(text.dataset.fact!==fact){text.dataset.fact=fact;paintFact(text,fact);text.classList.remove('fact-in');void text.offsetWidth;text.classList.add('fact-in');}if(!todayInsightTimer)restartTodayInsightTimer();}
 function restartTodayInsightTimer(){clearInterval(todayInsightTimer);todayInsightTimer=setInterval(()=>{const details=document.getElementById('todayWorkInsight');if(!data||document.hidden||!details||details.hidden||loginStatsPreviewActive)return;todayWorkInsightIndex++;renderTodayWorkInsight();},5000);}
 function renderPermissionActions(){
-  if(!data)return;
+  if(!data)return;renderApprovalBar();
   initInchargeMonthControl();
   const select=document.getElementById('permissionFilter'),old=select.value;
   if(data.financialDataUnavailable){
@@ -1316,10 +1356,8 @@ function renderData({deferCounts=false}={}){readSavedMarks(data);
   notice.textContent=warningParts.join(' ' )||(demoOnly?'One SchoolKnot record is classed Demo. It remains visible in All Groups and is not counted in a school group.':unmapped?`${unmapped} SchoolKnot records could not be matched to a school group. They remain visible in All Groups and under Unmapped.`:'');
   notice.hidden=!unmapped&&!permissionConflicts&&!unscopedReceipts&&!data.financialDataUnavailable;
   document.getElementById('paymentAnalyticsButton').disabled=Boolean(data.financialDataUnavailable);
-  document.getElementById('bulkPermissionButton').disabled=Boolean(data.financialDataUnavailable);
-  document.getElementById('toleranceButton').disabled=Boolean(data.financialDataUnavailable)||currentAccessGroup()!=='All Groups';
   if(isInChargeLogin()&&!filtersApplied){document.getElementById('feeStatus').value='ALL';document.getElementById('monthFilter').value='All';document.getElementById('dueFilter').value='ALL';document.getElementById('paidFilter').value='ALL';document.getElementById('permissionFilter').value=currentAccessGroup()===COMBINED_GROUP?'ALL':'BIOMETRIC_TO_ISSUE';filtersApplied=true;rowLimit=100;}
-  if(deferCounts){try{renderPermissionActions();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] initial work-card render failed`,error);}}renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;document.getElementById('toleranceButton').disabled=Boolean(data.financialDataUnavailable)||currentAccessGroup()!=='All Groups';
+  if(deferCounts){try{renderPermissionActions();}catch(error){console.error(`[Edunidhi ${APP_BUILD}] initial work-card render failed`,error);}}renderRows({refreshCounts:!deferCounts});if(deferCounts)queueFilterCountRefresh();document.getElementById('update').disabled=false;
   startBackgroundRefreshMonitor();
   if(!filtersApplied&&!isInChargeLogin())openFilters();
 }
@@ -1589,6 +1627,7 @@ function sendCardException(student,action,payload,saved,done,failed){
 }
 function saveCardHoldAuthorization(){
   const student=cardHoldStudent,date=document.getElementById('cardHoldDate').value;if(!student||!requireFreshStudentData())return;if(!date||date<localIsoToday()){setCardHoldNote('Choose today or a later date.');return;}
+  if(needsManagement(student,date)){askManagement(student,'saveTemporaryAuthorization',{type:'MUST_HOLD_CARD'},date,closeCardHoldDialog);return;}
   const at=new Date().toISOString(),send=sendCardException(student,'saveTemporaryAuthorization',{date},reply=>{
     const {permission,...item}=reply;setCardException(student,item);if(!permission?.permissionDate)return;const entry=(student.permissionHistory||[]).find(line=>line.changedAt===at);if(entry)entry.changedAt=permission.updatedAt;student.permissionDate=permission.permissionDate;student.permissionDateSource=permission.permissionDateSource||'INDIVIDUAL';student.permissionDateUpdatedAt=permission.updatedAt;
   },['Exception saved',`${safe(student.name)} can have the card till ${formatPermissionDisplayDate(date)}. Permission till is the same date.`],'Exception not saved');
@@ -1614,6 +1653,7 @@ function savePermissionDate(student,input){
   const date=input.value,partialReview=Boolean(student.partialPaymentEventKey&&partDateNeeded(student)),writeEpoch=nextStudentWriteEpoch(student,'permission'),previousDate=String(student.permissionDate||''),previousSource=student.permissionDateSource,previousUpdatedAt=student.permissionDateUpdatedAt,previousHistory=(student.permissionHistory||[]).slice(),previousReviewDate=student.partialPaymentReviewDate,previousReviewPending=student.partialPaymentReviewPending,optimisticAt=new Date().toISOString();
   if(partialReview&&!date){input.disabled=false;status('Choose a permission date','Select the date requested by the parent, then save the review.',true);return;}
   if((partialReview||paymentDateGaveNoTime(student))&&date&&date<=localIsoToday()){input.disabled=false;status('Choose a later date','This parent has just paid. Give a date after today.',true);return;}
+  if(needsManagement(student,date)){askManagement(student,partialReview?'reviewPartialPayment':'savePermission',partialReview?{paymentKey:student.partialPaymentEventKey}:{},date,closePermissionActions);input.disabled=false;return;}
   const previousConflict=student.permissionRecordConflict;student.permissionRecordConflict=false;student.permissionDate=date;student.permissionDateSource='INDIVIDUAL';student.permissionDateUpdatedAt=optimisticAt;if(partialReview){student.partialPaymentReviewDate=date;student.partialPaymentReviewPending=false;}
   if(date&&(date!==previousDate||String(previousSource||'').toUpperCase()==='BULK'))student.permissionHistory=previousHistory.concat([{changedAt:optimisticAt,previousDate,permissionDate:date,source:'MANUAL'}]);
   delete student.permissionWorkNoPaymentKey;invalidateStudentMetrics(student);closePermissionActions();renderRows({refreshCounts:true});
@@ -1705,7 +1745,7 @@ function changeToleranceType(){const type=document.getElementById('toleranceType
 function toggleToleranceUnit(){const type=document.getElementById('toleranceType').value,input=document.getElementById('toleranceValue'),unit=document.getElementById('toleranceUnit'),hint=document.getElementById('toleranceHint'),monthField=document.getElementById('toleranceMonthField'),valueLabel=document.getElementById('toleranceValueLabel'),percent=type==='percentage'||type==='monthPercentage';if(monthField)monthField.hidden=type!=='monthPercentage';input.max=percent?'100':'1000000';input.step='0.01';unit.textContent=percent?'%':'₹';if(valueLabel)valueLabel.textContent=percent?'Allowed percentage':'Allowed amount';hint.textContent=type==='monthPercentage'?'Student gets a card if the fee due is not more than this percentage of that month’s unpaid fee.':type==='percentage'?'Student gets a card if the fee due is not more than this percentage of the fee till today.':'Student gets a card if the fee due is not more than this amount.';}
 function closeTolerance(){document.getElementById('toleranceModal').hidden=true;}
 function saveIdCardTolerance(event){event.preventDefault();const type=document.getElementById('toleranceType').value,value=Number(document.getElementById('toleranceValue').value),month=document.getElementById('toleranceMonth')?.value||defaultWorkMonth(),group=document.getElementById('toleranceGroup')?.value||'All Groups';if(!Number.isFinite(value)||value<0||(['percentage','monthPercentage'].includes(type)&&value>100)||(type==='amount'&&value>1000000)){window.alert(['percentage','monthPercentage'].includes(type)?'Enter a percentage from 0 to 100.':'Enter an amount from ₹0 to ₹10,00,000.');return;}const button=document.getElementById('saveTolerance');dataRequestGeneration++;button.disabled=true;button.textContent='Saving...';setToleranceResult('');callApi('saveTolerance',{type,value:String(value),month,group}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save the tolerance.');const saved=result.data||{},settings=type==='percentage'||type==='monthPercentage'?{type,percent:Number(saved.percent??value),month:type==='monthPercentage'?(saved.month||month):'',cents:0}:{type,cents:Number(saved.idCardToleranceCents??Math.round(value*100)),percent:0,month:''};if(group==='All Groups'){data.idCardToleranceType=type;if(type==='percentage'||type==='monthPercentage')data.idCardTolerancePercent=settings.percent;if(type==='monthPercentage')data.idCardToleranceMonth=settings.month;if(type==='amount')data.idCardToleranceCents=settings.cents;}else{data.idCardToleranceByGroup=data.idCardToleranceByGroup||{};data.idCardToleranceByGroup[group]=settings;}allStudents().forEach(invalidateStudentMetrics);cacheCurrentData();renderRows();renderPermissionActions();renderUpdateMotivationStats();updateToleranceButton();const text=`${group==='All Groups'?'Groups without their own tolerance':group}: ${toleranceText(settings)}`;setToleranceResult(`✓ Saved. ${text}`);renderToleranceList(group);status('Tolerance saved',text);}).catch(error=>{const message=publicActionError(error);if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}setToleranceResult(`Not saved. ${message}`,true);status('Tolerance not saved',message,true);}).finally(()=>{button.disabled=false;button.textContent='Save tolerance';});}
-function updateToleranceButton(){const button=document.getElementById('toleranceButton'),selected=document.getElementById('groupFilter')?.value||'All',group=selected==='All'?'All Groups':selected,type=studentToleranceType(group);if(button){const multiGroup=selected==='All'||selected===COMBINED_GROUP||(isInChargeLogin()&&(currentAccessGroups()||[]).length>1);button.textContent=multiGroup?'Tolerance':type==='monthPercentage'?`Tolerance ${safe(toleranceSettingsFor(group).month||defaultWorkMonth()).slice(0,3)} ${studentTolerancePercent(group)}%`:type==='percentage'?`Tolerance ${studentTolerancePercent(group)}%`:`Tolerance ${money(studentTolerance(group))}`;button.title=multiGroup?'View tolerance settings for each school group.':`Tolerance for ${group}`;button.disabled=!data||Boolean(data.financialDataUnavailable);}const bold=document.getElementById('sendBoldButton');if(bold)bold.disabled=!data||currentAccessGroup()!=='All Groups'||Boolean(data.financialDataUnavailable);const bulk=document.getElementById('bulkPermissionButton');if(bulk)bulk.disabled=!data||currentAccessGroup()!=='All Groups'||Boolean(data.financialDataUnavailable);}
+function updateToleranceButton(){const bold=document.getElementById('sendBoldButton');if(bold)bold.disabled=!data||currentAccessGroup()!=='All Groups'||Boolean(data.financialDataUnavailable);}
 function bulkPermissionCandidates(){if(!data)return [];const criteria=document.getElementById('bulkPermissionCriteria').value,month=document.getElementById('bulkPermissionMonth').value,group=document.getElementById('bulkPermissionGroup')?.value||'All Groups',max=Number(document.getElementById('bulkPermissionMaxDue').value||0);return allStudents().filter(student=>{if(group!=='All Groups'&&!studentMatchesAccessGroup(student,group))return false;const components=studentComponents(student).filter(item=>Number(item.amount||0)>0),total=components.reduce((sum,item)=>sum+Number(item.amount||0),0);if(!components.length)return false;if(criteria==='MAX_DUE')return max>0&&total<=max;
   if(criteria==='ACTION_LIST')return inchargeActionNeeded(student);
   // Use the exact same definition as the month bifurcation report: the
@@ -1830,17 +1870,21 @@ for(const kind of ['pointerdown','keydown','wheel','touchstart'])document.addEve
 // A page nobody touches for 30 minutes signs off. Two minutes before that, a
 // page that is on the screen asks first.
 const IDLE_END=30*60000,IDLE_ASK=28*60000,IN_USE_FOR=5*60000,IDLE_MESSAGE='Signed off after 30 minutes without use. Enter the passcode again.';
-let lastActiveAt=Date.now(),activeSavedAt=0,idleClock=null,spentTickAt=Date.now(),spentSentAt=Date.now(),spentMemory=null;
+let lastActiveAt=Date.now(),activeSavedAt=0,idleClock=null,spentBreak=false,spentSentAt=Date.now(),spentMemory=null;
 function savedActiveAt(){const saved=Number(sessionStorage.getItem('edunidhi_active_at')||0);return saved>0?saved:Date.now();}
 function idleAsking(){return !document.getElementById('idleModal').hidden;}
 function keepSignedIn(){lastActiveAt=Date.now();activeSavedAt=lastActiveAt;sessionStorage.setItem('edunidhi_active_at',String(lastActiveAt));clearInterval(idleClock);idleClock=null;document.getElementById('idleModal').hidden=true;}
+// The Accounts Dept has its own sign-in, apart from the student pages.
+let deskToken='';
+function signedToken(){return sessionToken||deskToken;}
+function signedGroup(){return deskToken?ACCOUNTS_LOGIN:currentAccessGroup();}
 function staffActive(){
   // Waking a sleeping phone or computer is not use: look at the clock first.
-  if(sessionToken&&Date.now()-lastActiveAt>=IDLE_END){checkIdle();return;}
+  if(signedToken()&&Date.now()-lastActiveAt>=IDLE_END){checkIdle();return;}
   if(idleAsking())return;lastActiveAt=Date.now();if(lastActiveAt-activeSavedAt>10000){activeSavedAt=lastActiveAt;sessionStorage.setItem('edunidhi_active_at',String(lastActiveAt));}
 }
 function checkIdle(){
-  if(!sessionToken)return;const idle=Date.now()-lastActiveAt;
+  if(!signedToken())return;const idle=Date.now()-lastActiveAt;
   if(idle>=IDLE_END){if(studentWriteQueue.size)return;clearInterval(idleClock);idleClock=null;lockWebsite(IDLE_MESSAGE);return;}
   if(idle<IDLE_ASK||document.hidden)return;
   const left=Math.ceil((IDLE_END-idle)/1000);document.getElementById('idleLeft').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
@@ -1856,27 +1900,28 @@ watchStaff(document);
 // The fees pages open in a frame of their own; work there counts too.
 const watchedFrames=new WeakSet();
 function watchAccountsFrame(){try{const page=document.querySelector('#schoolAccounts iframe')?.contentDocument;if(page&&!watchedFrames.has(page)){watchedFrames.add(page);watchStaff(page);}}catch{}}
-// Time spent: only while the page is on the screen and was touched in the last
-// five minutes. Each device keeps its own total for the day and sends the total,
-// so a lost or repeated message never counts twice.
+// Time spent: from one touch to the next. A break longer than 30 minutes is left
+// out, like the sign off. Each device keeps its own total for the day and sends
+// the total, so a lost or repeated message never counts twice.
 function spentBook(){let book=spentMemory;try{book=JSON.parse(localStorage.getItem('edunidhi_time_spent')||'null')||book;}catch{}if(!book?.device||!book.days)book={device:Array.from(crypto.getRandomValues(new Uint8Array(6)),value=>(value%36).toString(36)).join(''),days:{}};return book;}
 function saveSpentBook(book){spentMemory=book;try{localStorage.setItem('edunidhi_time_spent',JSON.stringify(book));}catch{}}
-function countTimeSpent(leaving=false){
-  const now=Date.now(),gap=Math.min(now-spentTickAt,20000);spentTickAt=now;if(gap<=0||!sessionToken||idleAsking()||(document.hidden&&!leaving)||now-lastActiveAt>IN_USE_FOR)return;
-  const book=spentBook(),day=indiaTodayKey(),key=`${day}|${currentAccessGroup()}`,oldest=new Date(now-2*86400000).toISOString().slice(0,10);for(const old of Object.keys(book.days))if(old.slice(0,10)<oldest)delete book.days[old];
-  const entry=book.days[key]||(book.days[key]={ms:0,first:now,sent:0});entry.ms+=gap;saveSpentBook(book);
+function countTimeSpent(){
+  if(!signedToken())return;const at=lastActiveAt,book=spentBook(),day=indiaTodayKey(),key=`${day}|${signedGroup()}`,oldest=new Date(Date.now()-2*86400000).toISOString().slice(0,10);
+  for(const old of Object.keys(book.days))if(old.slice(0,10)<oldest)delete book.days[old];
+  if(at<Date.parse(`${day}T00:00:00+05:30`))return;
+  const entry=book.days[key]||(book.days[key]={ms:0,first:at,last:at,sent:0}),gap=at-Number(entry.last||at);if(!spentBreak&&gap>0&&gap<=IDLE_END)entry.ms+=gap;spentBreak=false;if(gap>0||!entry.last)entry.last=at;saveSpentBook(book);
 }
 function timeSpentToSend(){
-  if(!sessionToken)return [];const book=spentBook(),group=currentAccessGroup();
+  if(!signedToken())return [];const book=spentBook(),group=signedGroup();
   return Object.entries(book.days).filter(([key,entry])=>key.slice(11)===group&&Math.floor(entry.ms/1000)>entry.sent).sort(([a],[b])=>b.localeCompare(a)).map(([key,entry])=>{const seconds=Math.floor(entry.ms/1000);
-    return {payload:{day:key.slice(0,10),seconds:String(seconds),first:String(entry.first),device:book.device,kind:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'},saved(){const latest=spentBook();if(latest.days[key]){latest.days[key].sent=Math.max(latest.days[key].sent,seconds);saveSpentBook(latest);}}};});
+    return {payload:{day:key.slice(0,10),seconds:String(seconds),first:String(entry.first),last:String(entry.last||''),device:book.device,kind:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'},saved(){const latest=spentBook();if(latest.days[key]){latest.days[key].sent=Math.max(latest.days[key].sent,seconds);saveSpentBook(latest);}}};});
 }
 // This device knows its own time best; the table need not wait for the sending.
-function withOwnTime(spent){const book=spentBook(),group=currentAccessGroup(),rows=spent.slice();for(const [key,entry] of Object.entries(book.days)){const day=key.slice(0,10),seconds=Math.floor(entry.ms/1000);if(key.slice(11)!==group||seconds<1)continue;const at=rows.findIndex(item=>item.day===day&&item.device===book.device&&item.group===group),own=at<0?null:rows[at];if(own&&own.seconds>=seconds)continue;const row={day,device:book.device,group,kind:own?.kind||(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'),seconds,first:own?.first||entry.first,last:day===indiaTodayKey()?Date.now():own?.last||entry.first+entry.ms};if(own)rows[at]=row;else rows.push(row);}return rows;}
-function sendTimeSpent(){spentSentAt=Date.now();for(const item of timeSpentToSend())callApi('timeSpent',item.payload).then(result=>{if(result?.ok)item.saved();}).catch(()=>{});}
+function withOwnTime(spent){const book=spentBook(),group=signedGroup(),rows=spent.slice();for(const [key,entry] of Object.entries(book.days)){const day=key.slice(0,10),seconds=Math.floor(entry.ms/1000);if(key.slice(11)!==group||seconds<1)continue;const at=rows.findIndex(item=>item.day===day&&item.device===book.device&&item.group===group),own=at<0?null:rows[at];if(own&&own.seconds>=seconds)continue;const row={day,device:book.device,group,kind:own?.kind||(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'PHONE':'COMPUTER'),seconds,first:own?.first||entry.first,last:entry.last||own?.last||entry.first+entry.ms};if(own)rows[at]=row;else rows.push(row);}return rows;}
+function sendTimeSpent(){spentSentAt=Date.now();for(const item of timeSpentToSend())callApi('timeSpent',{...item.payload,token:signedToken()}).then(result=>{if(result?.ok)item.saved();}).catch(()=>{});}
 setInterval(()=>{watchAccountsFrame();checkIdle();countTimeSpent();if(Date.now()-spentSentAt>180000&&!document.hidden)sendTimeSpent();},15000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){countTimeSpent(true);sendTimeSpent();return;}spentTickAt=Date.now();checkIdle();});window.addEventListener('pageshow',()=>checkIdle());
-function pageIsBusy(){return Boolean(pinDigits||loginSubmitting||loginRefreshInProgress||pollTimer||accountsMode||studentWriteQueue.size||document.querySelector('.modal:not([hidden])')||(!document.hidden&&Date.now()-lastTouchAt<120000));}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){countTimeSpent();sendTimeSpent();return;}checkIdle();});window.addEventListener('pageshow',()=>checkIdle());
+function pageIsBusy(){return Boolean(moneyWork.busy||moneyWork.ticked.size||pinDigits||loginSubmitting||loginRefreshInProgress||pollTimer||accountsMode||studentWriteQueue.size||document.querySelector('.modal:not([hidden])')||(!document.hidden&&Date.now()-lastTouchAt<120000));}
 function openNewBuild(){
   if(!newBuildReady||pageIsBusy())return;
   // Once for each version, so an old copy from the network can never cause a loop.
@@ -1933,7 +1978,7 @@ function createCell(key,student){
    else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Past-due fees through the selected date. Late fees are not included.';}
    else if(key==='permissionDate'&&data?.financialDataUnavailable){td.className='permission-cell permission-record-conflict';td.textContent='PLEASE WAIT';td.title='Please wait for the full list to open before changing this.';}
    else if(key==='permissionDate'&&student.permissionRecordConflict){td.className='permission-cell permission-record-conflict';const value=document.createElement('span');value.className='permission-date-text';value.textContent='CHECK RECORD';td.title='Two different permission dates are saved. No permission date was selected. Tap to save the correct date; the old dates stay in the history.';td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',`Permission dates need checking for ${safe(student.name)}. Tap to save the correct date.`);td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);}
-   else if(key==='permissionDate'){const tone=permissionTone(student),iso=effectivePermissionDate(student),explicitDate=toIsoDate(student.permissionDate),isAuto=!explicitDate&&Boolean(iso),eligibleForCard=pastDueTotal(student)<=studentToleranceFor(student),noCard=noCardWorkflowGroup(student.group),cardIssued=!noCard&&(student.cardStatus==='ISSUED'||student.manualActionState==='CARD_ISSUED'),decided=actionDecision(student),actionLabel=decided==='SEND'||decided==='STOP'?decided:'',today=toIsoDate(indiaToday());td.className='permission-cell permission-cell-button';td.classList.add(tone||(eligibleForCard?(cardIssued?'card-issued-cell':'card-issue-cell'):'permission-none'));const value=document.createElement('span');value.className='permission-date-text';const workFilter=document.getElementById('permissionFilter').value;if(workFilter==='TODAY_ACTION_LIST'){const decision=decided,action=document.createElement('strong'),date=document.createElement('small');value.classList.add('permission-action-label');action.textContent=decision==='ONE_DAY'?'ONE DAY PERMISSION':decision==='SEND'&&boldInSendList(student)?'MUST SEND':decision||'STOP';date.textContent=decision==='ONE_DAY'?'Today only':iso?`${iso<today?'Ended ':''}${formatPermissionDisplayDate(iso)}`:'No permission given';value.replaceChildren(action,date);}else if(newDateNeeded(student)){const ask=document.createElement('strong'),old=document.createElement('small');ask.textContent='Give new date';old.textContent=iso?`Ended ${formatPermissionDisplayDate(iso)}`:'';value.classList.add('permission-action-label');value.replaceChildren(ask,old);}else if(workFilter.startsWith('PARENT_MESSAGES')&&(iso||messageTillDate(student))){value.textContent=formatPermissionDisplayDate(messageTillDate(student)||iso);}else if(eligibleForCard)value.textContent=noCard?'NO DUE':cardIssued?'CARD ISSUED':'ISSUE CARD';else{value.classList.add('permission-action-label');value.replaceChildren(...permissionSummary(student).map((text,index)=>analyticsNode(index?'small':'strong','',text)));}td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',eligibleForCard?`${noCard?'No due':cardIssued?'Card issued':'Issue card'} for ${safe(student.name)}`:actionLabel?`${actionLabel} for ${safe(student.name)}. Click to change.`:`Change permission date for ${safe(student.name)}`);td.title=eligibleForCard?(noCard?'No due, or the due is within tolerance.':cardIssued?'Biometric card marked as issued. Click to review or undo.':'No due or due is within tolerance. Click to mark the biometric card as issued.'):(actionLabel?`Current action: ${actionLabel}. Click to change the permission date.`:noCard?'Click to give or change the permission date.':isAuto?'Automatic default: 10 days after the latest effective SchoolKnot due date. Click to give another date.':'Click to set the permission date');td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);if(smallDue(student)){const note=document.createElement('small');note.className='small-due-note';note.textContent=`Small due · till ${shortDayMonth(iso)}`;td.append(note);}if(workFilter.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student),reason=document.createElement('small');reason.className='work-reason';reason.textContent=`${(task?.label||'').replace(/^Permission ([a-z])/,(all,letter)=>letter.toUpperCase())}${[student.phone,student.fatherMobile,student.motherMobile].some(normalizedIndianMobile)?'':' · No phone number'}`;if(task)td.append(reason);}if(workFilter==='EXPIRED_YESTERDAY'){const records=permissionRecords(student),uniqueDates=[...new Map(records.map(item=>[formatPermissionShortDate(item.date),item])).values()],summary=document.createElement('small');summary.className='permission-history-summary';summary.textContent=`${uniqueDates.length} permission${uniqueDates.length===1?'':'s'} \u00b7 ${uniqueDates.map(item=>formatPermissionShortDate(item.date)).join(', ')}`;summary.title=uniqueDates.map(item=>formatPermissionDisplayDate(item.date)).join(', ');td.append(summary);}}
+   else if(key==='permissionDate'){const tone=permissionTone(student),iso=effectivePermissionDate(student),explicitDate=toIsoDate(student.permissionDate),isAuto=!explicitDate&&Boolean(iso),eligibleForCard=pastDueTotal(student)<=studentToleranceFor(student),noCard=noCardWorkflowGroup(student.group),cardIssued=!noCard&&(student.cardStatus==='ISSUED'||student.manualActionState==='CARD_ISSUED'),decided=actionDecision(student),actionLabel=decided==='SEND'||decided==='STOP'?decided:'',today=toIsoDate(indiaToday());td.className='permission-cell permission-cell-button';td.classList.add(tone||(eligibleForCard?(cardIssued?'card-issued-cell':'card-issue-cell'):'permission-none'));const value=document.createElement('span');value.className='permission-date-text';const workFilter=document.getElementById('permissionFilter').value;if(workFilter==='TODAY_ACTION_LIST'){const decision=decided,action=document.createElement('strong'),date=document.createElement('small');value.classList.add('permission-action-label');action.textContent=decision==='ONE_DAY'?'ONE DAY PERMISSION':decision==='SEND'&&boldInSendList(student)?'MUST SEND':decision||'STOP';date.textContent=decision==='ONE_DAY'?'Today only':iso?`${iso<today?'Ended ':''}${formatPermissionDisplayDate(iso)}`:'No permission given';value.replaceChildren(action,date);}else if(newDateNeeded(student)){const ask=document.createElement('strong'),old=document.createElement('small');ask.textContent='Give new date';old.textContent=iso?`Ended ${formatPermissionDisplayDate(iso)}`:'';value.classList.add('permission-action-label');value.replaceChildren(ask,old);}else if(workFilter.startsWith('PARENT_MESSAGES')&&(iso||messageTillDate(student))){value.textContent=formatPermissionDisplayDate(messageTillDate(student)||iso);}else if(eligibleForCard)value.textContent=noCard?'NO DUE':cardIssued?'CARD ISSUED':'ISSUE CARD';else{value.classList.add('permission-action-label');value.replaceChildren(...permissionSummary(student).map((text,index)=>analyticsNode(index?'small':'strong','',text)));}td.setAttribute('role','button');td.tabIndex=0;td.setAttribute('aria-label',eligibleForCard?`${noCard?'No due':cardIssued?'Card issued':'Issue card'} for ${safe(student.name)}`:actionLabel?`${actionLabel} for ${safe(student.name)}. Click to change.`:`Change permission date for ${safe(student.name)}`);td.title=eligibleForCard?(noCard?'No due, or the due is within tolerance.':cardIssued?'Biometric card marked as issued. Click to review or undo.':'No due or due is within tolerance. Click to mark the biometric card as issued.'):(actionLabel?`Current action: ${actionLabel}. Click to change the permission date.`:noCard?'Click to give or change the permission date.':isAuto?'Automatic default: 10 days after the latest effective SchoolKnot due date. Click to give another date.':'Click to set the permission date');td.onclick=()=>openPermissionActions(student);td.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPermissionActions(student);}};td.append(value);const asked=permissionRequestNote(student);if(asked){const note=document.createElement('small');note.className='small-due-note asked-note';note.textContent=asked;td.append(note);}if(smallDue(student)){const note=document.createElement('small');note.className='small-due-note';note.textContent=`Small due · till ${shortDayMonth(iso)}`;td.append(note);}if(workFilter.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student),reason=document.createElement('small');reason.className='work-reason';reason.textContent=`${(task?.label||'').replace(/^Permission ([a-z])/,(all,letter)=>letter.toUpperCase())}${[student.phone,student.fatherMobile,student.motherMobile].some(normalizedIndianMobile)?'':' · No phone number'}`;if(task)td.append(reason);}if(workFilter==='EXPIRED_YESTERDAY'){const records=permissionRecords(student),uniqueDates=[...new Map(records.map(item=>[formatPermissionShortDate(item.date),item])).values()],summary=document.createElement('small');summary.className='permission-history-summary';summary.textContent=`${uniqueDates.length} permission${uniqueDates.length===1?'':'s'} \u00b7 ${uniqueDates.map(item=>formatPermissionShortDate(item.date)).join(', ')}`;summary.title=uniqueDates.map(item=>formatPermissionDisplayDate(item.date)).join(', ');td.append(summary);}}
   else if(key==='actions'){td.className='actions-cell';td.append(addSettingsAction(student,buildActions(student)));}
   return td;
 }
@@ -2287,15 +2332,15 @@ function spentText(seconds){const minutes=Math.round(seconds/60);return minutes<
 function spentClock(value){return new Date(Number(value)).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});}
 // Time in use for one login on one day, then each phone or computer.
 function spentParts(items,ownDevice=''){
-  if(!items.length)return [];const lines=items.slice().sort((a,b)=>b.seconds-a.seconds).map(item=>analyticsNode('small','spent-device',`${item.device===ownDevice?'This ':''}${item.kind==='PHONE'?(item.device===ownDevice?'phone':'Phone'):(item.device===ownDevice?'computer':'Computer')} \u00b7 ${spentText(item.seconds)} \u00b7 ${spentClock(item.first)} to ${spentClock(item.last)}`)),total=analyticsNode('strong','spent-total',spentText(items.reduce((sum,item)=>sum+item.seconds,0)));
-  if(lines.length===1)return [total,lines[0]];const fold=analyticsNode('details','audit-times spent-devices');fold.append(analyticsNode('summary','',`${lines.length} devices`),...lines);return [total,fold];
+  if(!items.length)return [];const lines=items.slice().sort((a,b)=>b.seconds-a.seconds).map(item=>analyticsNode('small','spent-device',`${item.device===ownDevice?'This ':''}${item.kind==='PHONE'?(item.device===ownDevice?'phone':'Phone'):(item.device===ownDevice?'computer':'Computer')} \u00b7 ${spentText(item.seconds)} \u00b7 ${spentClock(item.first)} to ${spentClock(item.last)}`)),first=Math.min(...items.map(item=>Number(item.first)||Infinity)),last=Math.max(...items.map(item=>Number(item.last)||0)),total=analyticsNode('strong','spent-total',spentText(Math.min(items.reduce((sum,item)=>sum+item.seconds,0),Math.max(60,(last-first)/1000))));
+  if(lines.length===1)return [total,lines[0]];const fold=analyticsNode('details','audit-times spent-devices');fold.append(analyticsNode('summary','',`${lines.length} devices`),...lines);return [total,analyticsNode('small','spent-device',`${spentClock(first)} to ${spentClock(last)}`),fold];
 }
 function loginAuditTable(entries,today=indiaTodayKey(),spent=null,ownDevice=''){
   const allowed=isInChargeLogin()?new Set([currentAccessGroup()]):null,named=entries.map(entry=>({...entry,group:entry.group==='All'||!entry.group?'All Groups':entry.group}));
   const known=['All Groups',...ALL_SCHOOL_GROUPS,COMBINED_GROUP].filter(group=>!allowed||allowed.has(group)),rows=[...known,...[...new Set(named.map(entry=>entry.group))].filter(group=>!known.includes(group)&&(!allowed||allowed.has(group)))];
   const table=analyticsNode('table','audit-login-table'),head=analyticsNode('thead'),headRow=analyticsNode('tr'),body=analyticsNode('tbody'),corner=analyticsNode('th','','School');corner.scope='col';headRow.append(corner);
   const days=['Today','Yesterday'].map((text,offset)=>{const date=new Date(parseDate(today));date.setDate(date.getDate()-offset);const day=toIsoDate(date),cell=analyticsNode('th','',text);cell.scope='col';cell.append(analyticsNode('small','',shortDayMonth(day)));headRow.append(cell);return day;});if(spent){const cell=analyticsNode('th','','Last 7 days');cell.scope='col';cell.append(analyticsNode('small','','Time spent'));headRow.append(cell);}head.append(headRow);
-  rows.forEach(group=>{const row=analyticsNode('tr'),label=analyticsNode('th','',group==='All Groups'?'Management':groupTitle(group));label.scope='row';row.append(label);
+  rows.forEach(group=>{const row=analyticsNode('tr'),label=analyticsNode('th','',group==='All Groups'?'Management':group===ACCOUNTS_LOGIN?'Accounts Dept':groupTitle(group));label.scope='row';row.append(label);
     days.forEach(day=>{const cell=analyticsNode('td'),used=(spent||[]).filter(item=>item.day===day&&item.group===group),times=named.filter(entry=>entry.date===day&&entry.group===group).map(entry=>safe(entry.time)).sort();cell.append(...(used.length?spentParts(used,ownDevice):[]));if(!times.length&&!used.length)cell.append(analyticsNode('i','','\u2013'));const list=times.map(time=>{const [hour,minute]=time.split(':').map(Number);return analyticsNode('span','',`${String(hour).padStart(2,'0')}:${String(minute||0).padStart(2,'0')}`);});
       // Many times in one day: show how many, and the times on a tap.
       if(times.length>5){const fold=analyticsNode('details','audit-times');fold.append(analyticsNode('summary','',`${times.length} times`),...list);cell.append(fold);}else cell.append(...list);row.append(cell);});
@@ -2309,7 +2354,7 @@ async function openLoginAudit(){
   button.disabled=true;body.replaceChildren(analyticsNode('p','audit-loading','Opening login times…'));modal.hidden=false;countTimeSpent();sendTimeSpent();
   try{
     const result=await callApi('loginAudit');if(!result.ok)throw new Error(result.error||'Login times could not be opened.');
-    const wrap=analyticsNode('div','audit-wrap');const spent=Array.isArray(result.spent)?withOwnTime(result.spent):null;wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[],indiaTodayKey(),spent,spentBook().device));body.replaceChildren(wrap);if(spent)body.append(analyticsNode('p','spent-note','Bold is the time spent; below it are the sign in times. Only time in use is counted: 5 minutes without a touch stops the clock. Counted from 30 December 2026. People who share a passcode are together; open \u201cdevices\u201d to see each phone or computer.'));
+    const wrap=analyticsNode('div','audit-wrap');const spent=Array.isArray(result.spent)?withOwnTime(result.spent):null;wrap.append(loginAuditTable(Array.isArray(result.data)?result.data:[],indiaTodayKey(),spent,spentBook().device));body.replaceChildren(wrap);if(spent)body.append(analyticsNode('p','spent-note','Bold is the time spent, then from when to when, then the sign in times. A break of more than 30 minutes is left out. Counted this way from the evening of 31 December 2026; before that only minutes with a touch were counted, so older times are too small. People who share a passcode are together; open \u201cdevices\u201d to see each phone or computer.'));
   }catch(error){const message=safe(error.message||'Login times could not be opened.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}body.replaceChildren(analyticsNode('p','audit-error',message));}
   finally{button.disabled=!sessionToken;}
 }
@@ -2358,9 +2403,10 @@ function clearByMonthSaved(cohort,months){
 // has them, and the saved report for the other groups.
 function analyticsRows(report,months){
   const series=(Array.isArray(report?.comparisonSeries)?report.comparisonSeries:[]).filter(item=>item&&typeof item==='object'),students=allStudents().filter(student=>ALL_SCHOOL_GROUPS.includes(displayGroup(student.group))),own=currentAccessGroup();
+  const joined=isInChargeLogin()?null:joinCohorts(series);if(joined)series.push(joined);
   return series.map(cohort=>{
-    const mine=cohort.label==='Overall'||cohort.label===own?students:cohort.label==='Other groups'?[]:students.filter(student=>displayGroup(student.group)===cohort.label),total=mine.length||Number(cohort.feesClear?.students||0),weeks=Array.isArray(cohort.payingStudents?.weeks)?cohort.payingStudents.weeks:[],byMonth=mine.length?clearByMonth(mine,months):clearByMonthSaved(cohort,months);
-    return {cohort,label:cohort.label,name:cohort.label==='Overall'?'All groups':cohort.label,students:mine,total,clear:mine.length?mine.filter(countedClear).length*100/mine.length:Number(cohort.feesClear?.percentage??NaN),week:total&&weeks.length?weeks[0]*100/total:NaN,before:total&&weeks.length>1?weeks[1]*100/total:NaN,old:months.length>1?100-byMonth[months.length-2]:0,byMonth};
+    const mine=cohort.label===COMBINED_GROUP&&joined?students.filter(student=>studentMatchesAccessGroup(student,COMBINED_GROUP)):cohort.label==='Overall'||cohort.label===own?students:cohort.label==='Other groups'?[]:students.filter(student=>displayGroup(student.group)===cohort.label),total=mine.length||Number(cohort.feesClear?.students||0),weeks=Array.isArray(cohort.payingStudents?.weeks)?cohort.payingStudents.weeks:[],byMonth=mine.length?clearByMonth(mine,months):clearByMonthSaved(cohort,months);
+    return {cohort,label:cohort.label,name:cohort.label==='Overall'?'All groups':groupTitle(cohort.label),students:mine,total,clear:mine.length?mine.filter(countedClear).length*100/mine.length:Number(cohort.feesClear?.percentage??NaN),week:total&&weeks.length?weeks[0]*100/total:NaN,before:total&&weeks.length>1?weeks[1]*100/total:NaN,old:months.length>1?100-byMonth[months.length-2]:0,byMonth};
   }).filter(row=>row.total>0);
 }
 function analyticsTable(labels,rows,className=''){
@@ -2458,14 +2504,14 @@ function analyticsSay(card,text){if(text)card.querySelector('h3').after(analytic
 function renderPaymentAnalytics(report){
   const body=document.getElementById('paymentAnalyticsBody');
   try{
-    const months=analyticsMonths(),rows=analyticsRows(report,months),overall=rows.find(row=>row.label==='Overall'),groups=rows.filter(row=>row!==overall).sort((a,b)=>b.clear-a.clear),inCharge=isInChargeLogin(),own=currentAccessGroup();
+    const months=analyticsMonths(),rows=analyticsRows(report,months),overall=rows.find(row=>row.label==='Overall'),inCharge=isInChargeLogin(),own=currentAccessGroup(),joined=inCharge?null:rows.find(row=>row.label===COMBINED_GROUP),members=groupMembers(COMBINED_GROUP),groups=rows.filter(row=>row!==overall&&(joined&&analyticsCohort===COMBINED_GROUP?!members.includes(row.label):row!==joined)).sort((a,b)=>b.clear-a.clear);
     if(!groups.length){body.replaceChildren(analyticsNode('p','an-empty','The figures are getting ready. Please open this again in a minute.'));return;}
     const chosen=inCharge?groups.find(row=>row.label===own)||groups[0]:rows.find(row=>row.label===analyticsCohort)||overall||groups[0],ordered=[...groups,...(overall&&groups.length>1?[overall]:[])],dash=analyticsNode('div','an-dash');
     const monthTitle=month=>month?month.name[0]+month.name.slice(1).toLowerCase():'',classes=new Map();for(const student of chosen.students){const name=classLabel(student.className)||'No class',key=`${student.group}|${name}`;if(!classes.has(key))classes.set(key,{name,group:displayGroup(student.group),students:[]});classes.get(key).students.push(student);}
-    const classRows=[...classes.values()].map(raw=>{const school=/Kakatiya|Gayatri/i.exec(raw.group)?.[0],item=chosen===overall&&school?{...raw,name:`${raw.name} ${school}`}:raw;const values=clearByMonth(item.students,months);const members=new Set(item.students.map(student=>`${student.group}|${student.admission}`));return {...item,values,clear:values[values.length-1],list:[`${item.name} · fees not clear`,inCharge?own:item.group,student=>members.has(`${student.group}|${student.admission}`)&&!countedClear(student)]};}).sort((a,b)=>b.clear-a.clear||a.name.localeCompare(b.name,'en',{numeric:true}));
+    const classRows=[...classes.values()].map(raw=>{const school=chosen===joined&&joined?/^[A-Z]+/.exec(raw.group)?.[0]:/Kakatiya|Gayatri/i.exec(raw.group)?.[0],item=(chosen===overall||chosen===joined)&&school?{...raw,name:`${raw.name} ${school}`}:raw;const values=clearByMonth(item.students,months);const members=new Set(item.students.map(student=>`${student.group}|${student.admission}`));return {...item,values,clear:values[values.length-1],list:[`${item.name} · fees not clear`,inCharge?own:item.group,student=>members.has(`${student.group}|${student.admission}`)&&!countedClear(student)]};}).sort((a,b)=>b.clear-a.clear||a.name.localeCompare(b.name,'en',{numeric:true}));
     const monthName=monthTitle(months[months.length-1]),again=()=>{renderPaymentAnalytics(report);body.scrollTop=0;},choose=label=>{analyticsCohort=label;again();},actions=analyticsActions(chosen,months),tabs=[['OVER','Overview'],...(actions.length?[['TODO','What to do']]:[]),['GROUPS',inCharge?'My group and others':'Groups'],...(classRows.length?[['CLASSES','Classes']]:[]),['PAY','Days and payment mode']],tab=tabs.some(([key])=>key===analyticsTab)?analyticsTab:'OVER';
     const bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs');menu.setAttribute('role','tablist');tabs.forEach(([key,label])=>{const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===tab));button.onclick=()=>{analyticsTab=key;again();};menu.append(button);});bar.append(menu);
-    if(!inCharge&&overall){const pick=analyticsNode('select','an-pick');pick.setAttribute('aria-label','Choose school group');[overall,...rows.filter(row=>row!==overall)].forEach(row=>{const option=analyticsNode('option','',row.name);option.value=row.label;pick.append(option);});pick.value=chosen.label;pick.onchange=()=>choose(pick.value);bar.append(pick);}
+    if(!inCharge&&overall){const pick=analyticsNode('select','an-pick');pick.setAttribute('aria-label','Choose school group');[overall,...ALL_SCHOOL_GROUPS.map(name=>rows.find(row=>row.label===name)),joined].filter(Boolean).forEach(row=>{const option=analyticsNode('option','',row.name);option.value=row.label;pick.append(option);});pick.value=chosen.label;pick.onchange=()=>choose(pick.value);bar.append(pick);}
     dash.append(bar);const finish=()=>{body.replaceChildren(dash);const on=menu.querySelector('[aria-selected=true]');if(on)menu.scrollLeft=Math.max(0,on.offsetLeft-60);};
     if(tab==='OVER'){dash.append(analyticsOverview(chosen,groups,months,inCharge?own:chosen.label,inCharge?null:choose));return finish();}
     if(tab==='TODO'){dash.append(analyticsTodo(actions));return finish();}
@@ -2488,10 +2534,117 @@ function renderPaymentAnalytics(report){
   }catch(error){console.error(`[Edunidhi ${APP_BUILD}] payment analytics rendering failed`,error);body.replaceChildren(analyticsNode('p','analytics-error','The charts could not open. Close this and open Payment analytics again.'));}
 }
 function closePaymentAnalytics(){document.getElementById('paymentAnalyticsModal').hidden=true;}
+// Management appreciation: one true good point for each group, to share on
+// WhatsApp. Nothing is made up: a group without a good point stays empty.
+let praiseBasis='LAST',praiseShown=new Map(),praiseTicked=new Map();
+function ordinal(value){return `${value}${value%100>10&&value%100<14?'th':['th','st','nd','rd'][value%10]||'th'}`;}
+function praiseDay(){const today=dayFromToday(0);if(praiseBasis==='TODAY')return {iso:today,word:'today'};const last=lastSchoolDay();return {iso:last.iso,word:last.title==='Yesterday'?'yesterday':`on ${last.title}`};}
+// A reason to message that was already there on that day and was not done by then.
+function messageWasLeft(student,iso){
+  const today=dayFromToday(0);return parentMessageReasons(student).some(reason=>{
+    if(reason.sent&&indiaDateKey(reason.sentAt)<=iso)return false;
+    const fresh=/^(Permission ends tomorrow|Permission ended yesterday|One day permission ended yesterday|Permission given today|One day permission)$/.test(reason.label)||(reason.category==='PARTIAL_PAYMENT_RECEIVED'&&toIsoDate(latestPayment(student)?.date)===today);
+    return !fresh;
+  });
+}
+function messagesDoneOn(students,iso){
+  const sent=students.filter(student=>['permissionGivenTodayMessage','expiringTomorrowMessage','slipCollectedMessage','partialPaymentMessage'].some(field=>student[`${field}Key`]&&indiaDateKey(student[`${field}SentAt`])===iso)).length;
+  const left=iso===dayFromToday(0)?students.some(parentMessageToday):students.some(student=>messageWasLeft(student,iso));return left?0:sent;
+}
+function praiseGroups(){
+  const {iso,word}=praiseDay(),today=dayFromToday(0),number=value=>value.toLocaleString('en-IN');
+  const groups=ALL_SCHOOL_GROUPS.map(name=>{
+    const students=allStudents().filter(student=>displayGroup(student.group)===name),since=student=>toIsoDate(latestPayment(student)?.date)>=iso,clear=students.filter(countedClear).length,joined=students.filter(student=>countedClear(student)&&since(student)).length;
+    return {name,students,clear,before:clear-joined,cohort:factCohort(name)};
+  }).filter(group=>group.students.length);
+  // When a new instalment fell due in between, yesterday cannot be worked out from today.
+  const newDue=groups.some(group=>group.students.some(student=>studentComponents(student).some(item=>{const due=toIsoDate(item.dueDate);return due>=iso&&due<=today;}))),place=(group,field)=>1+groups.filter(other=>other[field]/other.students.length>group[field]/group.students.length+1e-9).length;
+  return groups.map(group=>{
+    const {name,students,cohort,clear}=group,points=[],add=(kind,score,text)=>points.push({kind,score,text}),paid=paidOnDay(students,cohort,iso),usual=usualDay(cohort,iso),goal=dailyTarget(students,parseDate(iso));
+    if(!newDue&&goal.target&&paid>=goal.target)add('TARGET',100,`${name} crossed its target: ${number(paid)} paid ${word}, target was ${number(goal.target)}.`);
+    const now=place(group,'clear'),old=place(group,'before'),above=groups.filter(other=>place(other,'clear')<now).sort((a,b)=>a.clear/a.students.length-b.clear/b.students.length)[0],days=dailyTarget(students).days;
+    let next='',near='';if(above&&days){const need=Math.floor(above.clear*students.length/above.students.length)+1-clear,daily=Math.ceil(need/days);if(need>0&&need<=students.length-clear){next=`${number(daily)} must pay daily to reach ${ordinal(place(above,'clear'))}.`;near=now<=3||(now<=5&&daily<=2)?`${name} can reach ${ordinal(place(above,'clear'))} place: ${number(daily)} paying daily ${daily===1?'is':'are'} enough.`:'';}}
+    if(!newDue&&now<old)add('PLACE',95,`${name} was ${ordinal(old)} of ${groups.length}, now ${ordinal(now)}!${next?` ${next}`:''}`);
+    else if(now===1)add('FIRST',84,`${name} is 1st of ${groups.length}: ${analyticsPercent(clear*100/students.length)} are clear.`);
+    const sent=messagesDoneOn(students,iso);if(sent>=2)add('MESSAGES',90,`${name} finished all its messages ${word}: ${number(sent)} sent.`);
+    if(usual>=1&&paid-usual>=2&&paid>=usual*1.2)add('BETTER',88,`${name} improved: ${number(paid)} paid ${word}. Usually ${number(Math.round(usual))} pay.`);
+    const [week,weekBefore]=cohort?.payingStudents?.weeks||[];if(week>weekBefore)add('WEEK',62,`${name}: ${number(week)} paid in 7 days, ${number(weekBefore)} the week before.`);
+    const cleared=students.filter(student=>countedClear(student)&&toIsoDate(latestPayment(student)?.date)>=dayFromToday(-6)).length;if(cleared>1)add('CLEARED',50,`${name}: ${number(cleared)} students cleared all fees in 7 days.`);
+    if(near)add('NEXT',46,near);
+    const classes=new Map();for(const student of students)classes.set(student.className,(classes.get(student.className)??true)&&countedClear(student));const full=[...classes.values()].filter(Boolean).length;if(full)add('CLASSES',44,`${name}: ${number(full)} ${full===1?'class has':'classes have'} no student with dues.`);
+    if(paid>1)add('PAID',30,`${name}: ${number(paid)} students paid ${word}.`);
+    return {name,points:points.sort((a,b)=>b.score-a.score)};
+  });
+}
+// The strongest point of each group first, without the same kind for everyone.
+function choosePraise(groups){
+  const used=new Map(),left=[...groups],chosen=new Map(),worth=point=>point.score-18*(used.get(point.kind)||0);
+  while(left.length){let best=null;for(const group of left)for(const point of group.points)if(!best||worth(point)>worth(best.point))best={group,point};if(!best)break;chosen.set(best.group.name,best.point);used.set(best.point.kind,(used.get(best.point.kind)||0)+1);left.splice(left.indexOf(best.group),1);}
+  return chosen;
+}
+function praiseLines(){
+  const groups=praiseGroups(),chosen=choosePraise(groups),top=[...chosen].sort((a,b)=>b[1].score-a[1].score).slice(0,5).map(([name])=>name);
+  return groups.map(({name,points})=>{const first=Math.max(0,points.indexOf(chosen.get(name))),index=points.length?(first+(praiseShown.get(name)||0))%points.length:-1;return {name,count:points.length,text:points[index]?.text||'',ticked:Boolean(points.length)&&(praiseTicked.has(name)?praiseTicked.get(name):top.includes(name))};});
+}
+function praiseText(lines=praiseLines()){return [`*Good work \u2013 ${shortDayMonth(praiseDay().iso)}* \u{1F44F}`,'',...lines.filter(line=>line.ticked).map((line,index)=>`${index+1}. ${line.text}`)].join('\n');}
+function openPraise(){if(isInChargeLogin()||!data||data.financialDataUnavailable)return;praiseBasis='LAST';praiseShown=new Map();praiseTicked=new Map();loadFactReport();document.getElementById('praiseModal').hidden=false;renderPraise();}
+function renderPraise(){
+  const modal=document.getElementById('praiseModal'),body=document.getElementById('praiseBody');if(!modal||modal.hidden||!data)return;const lines=praiseLines(),last=lastSchoolDay();
+  const days=analyticsNode('div','an-tabs praise-days');for(const [key,label] of [['LAST',last.title],['TODAY','Today']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('aria-selected',String(praiseBasis===key));button.setAttribute('role','tab');button.onclick=()=>{praiseBasis=key;praiseShown=new Map();praiseTicked=new Map();renderPraise();};days.append(button);}days.setAttribute('role','tablist');
+  const list=analyticsNode('div','praise-list');for(const line of lines){
+    const row=analyticsNode('div',`praise-line${line.ticked?' is-on':''}`),label=analyticsNode('label'),tick=analyticsNode('input'),words=analyticsNode('span','',line.text||`${line.name}: no good point for this day.`);tick.type='checkbox';tick.checked=line.ticked;tick.disabled=!line.count;tick.onchange=()=>{praiseTicked.set(line.name,tick.checked);renderPraise();};label.append(tick,words);row.append(label);
+    if(line.count>1){const other=analyticsNode('button','','Change');other.type='button';other.setAttribute('aria-label',`Another point for ${line.name}`);other.onclick=()=>{praiseShown.set(line.name,(praiseShown.get(line.name)||0)+1);renderPraise();};row.append(other);}list.append(row);
+  }
+  const count=lines.filter(line=>line.ticked).length,share=analyticsNode('button','primary-button praise-share',count?`Share ${count} ${count===1?'point':'points'} on WhatsApp`:'Choose a point');share.type='button';share.disabled=!count;share.onclick=()=>window.open(`https://wa.me/?text=${encodeURIComponent(praiseText(praiseLines()))}`,'_blank','noopener');
+  body.replaceChildren(days,list,share);
+}
+// A login of one school gives up to 30 days. A later date goes to management.
+const PERMISSION_LIMIT_DAYS=30;
+function needsManagement(student,date){return isInChargeLogin()&&Boolean(date)&&date>dayFromToday(PERMISSION_LIMIT_DAYS)&&date!==toIsoDate(student.permissionDate);}
+function keepPermissionRequest(dashboard,request){
+  if(!dashboard||!request?.id)return;const same=item=>String(item.admission)===String(request.admission)&&item.group===request.group;
+  dashboard.permissionRequests=(dashboard.permissionRequests||[]).filter(item=>item.id!==request.id&&!(request.status==='WAITING'&&same(item)));if(['WAITING','REFUSED'].includes(request.status))dashboard.permissionRequests.push(request);
+}
+// The open request of a student who still owes, or the refused one till a new date is given.
+function permissionRequestOf(student){
+  const list=data?.permissionRequests;if(!list?.length||feeClearanceEligible(student))return null;const today=dayFromToday(0),group=safe(student.group).trim().toUpperCase();
+  return list.find(item=>String(item.admission).trim()===String(student.admission).trim()&&safe(item.group).trim().toUpperCase()===group&&(item.status==='WAITING'?item.date>=today&&item.date>toIsoDate(student.permissionDate):indiaDateKey(item.decidedAt)>=dayFromToday(-7)&&!(Date.parse(student.permissionDateUpdatedAt)>Date.parse(item.decidedAt))))||null;
+}
+function permissionRequestNote(student){const request=permissionRequestOf(student);return request?request.status==='WAITING'?`Asked till ${shortDayMonth(request.date)}, waiting`:`${shortDayMonth(request.date)} not approved`:'';}
+function studentsWithRequest(status){return data?.permissionRequests?.length?allStudents().filter(student=>permissionRequestOf(student)?.status===status):[];}
+function askManagement(student,action,payload,date,close){
+  if(!window.confirm(`${formatPermissionDisplayDate(date)} is more than ${PERMISSION_LIMIT_DAYS} days away. Send it to management for approval?`))return;
+  close();status('Sending to management',safe(student.name));
+  saveStudentWork(action,{admission:safe(student.admission),group:safe(student.group),date,...payload}).then(result=>{
+    if(!result.data?.pendingApproval){loadData({refresh:true});return;}advanceWorkflowRevision(result.data.workflowRevision);keepPermissionRequest(data,result.data.request);queueStudentCacheWrite();renderRows({refreshCounts:true});renderApprovalBar();
+    status('Sent to management',`${safe(student.name)}: till ${formatPermissionDisplayDate(date)}. The old date stays till they approve.`);
+  }).catch(error=>status('Not sent to management',`${safe(student.name||student.admission)}: ${publicActionError(error)}`,true));
+}
+function renderApprovalBar(){
+  const bar=document.getElementById('approvalBar'),words=document.getElementById('approvalText');if(!bar||!words)return;const waiting=data&&!data.financialDataUnavailable?studentsWithRequest('WAITING').length:0,refused=isInChargeLogin()&&data?studentsWithRequest('REFUSED').length:0,dates=count=>`${count} long ${count===1?'permission':'permissions'}`;
+  bar.hidden=!waiting&&!refused;words.textContent=isInChargeLogin()?[waiting?`${dates(waiting)} waiting for management.`:'',refused?`${dates(refused)} not approved. Give a date within ${PERMISSION_LIMIT_DAYS} days.`:''].filter(Boolean).join(' '):`${dates(waiting)} ${waiting===1?'waits':'wait'} for your approval.`;
+  if(!document.getElementById('approvalModal').hidden)renderApprovals();
+}
+function openApprovals(){if(isInChargeLogin()){openAnalyticsList('Long permissions',currentAccessGroup(),student=>Boolean(permissionRequestOf(student)));return;}document.getElementById('approvalModal').hidden=false;renderApprovals();}
+function renderApprovals(){
+  const body=document.getElementById('approvalBody'),students=studentsWithRequest('WAITING').sort((a,b)=>permissionRequestOf(a).askedAt.localeCompare(permissionRequestOf(b).askedAt));if(!students.length){body.replaceChildren(analyticsNode('p','an-empty','Nothing is waiting.'));return;}
+  body.replaceChildren(...students.map(student=>{
+    const request=permissionRequestOf(student),card=analyticsNode('section','approval-card'),text=analyticsNode('div'),buttons=analyticsNode('div','approval-buttons'),days=Math.round((Date.parse(request.date)-Date.parse(dayFromToday(0)))/86400000),old=effectivePermissionDate(student);
+    text.append(analyticsNode('strong','',safe(student.name)),analyticsNode('span','',`${classLabel(student.className)} \u00b7 ${displayGroup(student.group)}`),analyticsNode('b','',`Asked till ${formatPermissionDisplayDate(request.date)} (${days} days)`),analyticsNode('span','',`${old?`${old<dayFromToday(0)?'Old date ended':'Date now'} ${formatPermissionDisplayDate(old)}`:'No date now'} \u00b7 Due ${money(pastDueTotal(student))}`),analyticsNode('small','',`Asked by the ${groupTitle(request.askedBy)} login, ${shortDateTime(request.askedAt)}`));
+    for(const [decision,label,className] of [['APPROVE','Approve','primary-button'],['REFUSE','Do not approve','']]){const button=analyticsNode('button',className,label);button.type='button';button.onclick=()=>answerRequest(request,decision,student,buttons);buttons.append(button);}
+    card.append(text,buttons);return card;}));
+}
+function answerRequest(request,decision,student,buttons){
+  [...buttons.children].forEach(button=>{button.disabled=true;});
+  callApi('decidePermissionRequest',{id:request.id,decision}).then(result=>{
+    if(!result?.ok)throw new Error(result?.error||'Please try again.');keepPermissionRequest(data,{...request,status:'DONE'});queueStudentCacheWrite();renderApprovalBar();renderRows({refreshCounts:false});
+    status(decision==='APPROVE'?'Approved':'Not approved',decision==='APPROVE'?`${safe(student.name)}: permission till ${formatPermissionDisplayDate(request.date)}.`:`${safe(student.name)}: the old date stays. Staff will see this.`);checkLiveNow();
+  }).catch(error=>{[...buttons.children].forEach(button=>{button.disabled=false;});status('Not saved',publicActionError(error),true);checkLiveNow();});
+}
 // Finance: this year's fee income for management. The server sends totals only,
 // added up from the same receipts and dues as the student list.
 const FEE_TYPES={SCHOOL:'School fee',TUITION:'Tuition',TRANSPORT:'Transport',ANNUAL:'Annual / Sports day',ADMISSION:'Admission',BOOKS:'Books and dress',CRECHE:'Creche',EXAM:'Exam fee',OLD:'Old dues',LATE:'Late fee',OTHER:'Other fees'},PAY_MODES={CASH:'Cash',UPI:'UPI',ONLINE:'Online',BANK:'Bank',OTHER:'Others'},FINANCE_NO_CLASS='Left students';
-let financeReport=null,financeGroup='ALL',financeTab='OVER',financeType='SCHOOL',financeMonth='',financeCalendar='',financeRequest=0,concessionAsked=0;
+let financeReport=null,financeStudents='ACTIVE',financeReports={},financeGroup='ALL',financeTab='OVER',financeType='SCHOOL',financeMonth='',financeCalendar='',financeRequest=0,concessionAsked=0;
 function financeMoney(value){return Math.abs(value)>=100000?`${value<0?'-':''}₹${(Math.abs(value)/100000).toFixed(2)}L`:money(Math.round(value));}
 function financeBig(value){return Math.abs(value)>=10000000?`₹${(value/10000000).toFixed(2)} Cr`:financeMoney(value);}
 function financeAmount(value){const node=analyticsNode('span','',value?financeMoney(value):'–');node.title=money(value);return node;}
@@ -2680,25 +2833,27 @@ function financeConcession(groups){
 }
 function renderFinance(){
   const body=document.getElementById('financeBody'),report=financeReport;if(!body||!report)return;
-  const again=()=>{const top=body.scrollTop;renderFinance();body.scrollTop=top;},known=report.groups.filter(item=>item.group!==FINANCE_NO_CLASS),noClass=report.groups.find(item=>item.group===FINANCE_NO_CLASS),one=known.find(item=>item.group===financeGroup),groups=one?[one]:known,total=financeSum(groups),dash=analyticsNode('div','an-dash'),bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs'),pick=analyticsNode('select','an-pick');
+  const again=()=>{const top=body.scrollTop;renderFinance();body.scrollTop=top;},known=report.groups.filter(item=>item.group!==FINANCE_NO_CLASS),noClass=report.groups.find(item=>item.group===FINANCE_NO_CLASS),one=known.find(item=>item.group===financeGroup),joined=financeGroup===COMBINED_GROUP?known.filter(item=>groupMembers(COMBINED_GROUP).includes(item.group)):[],groups=one?[one]:joined.length?joined:known,total=financeSum(groups),dash=analyticsNode('div','an-dash'),bar=analyticsNode('div','an-bar'),menu=analyticsNode('div','an-tabs'),pick=analyticsNode('select','an-pick');
   menu.setAttribute('role','tablist');for(const [key,label] of [['OVER','Overview'],['MONTHS','Instalments'],['MONEY','Money received'],['TYPES','Fee types'],['LESS','Concession']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===financeTab));button.onclick=()=>{financeTab=key;renderFinance();body.scrollTop=0;};menu.append(button);}
-  pick.setAttribute('aria-label','Choose school group');for(const [value,label] of [['ALL','All schools'],...known.map(item=>[item.group,item.group])]){const option=analyticsNode('option','',label);option.value=value;pick.append(option);}pick.value=one?one.group:'ALL';pick.onchange=()=>{financeGroup=pick.value;renderFinance();body.scrollTop=0;};bar.append(menu,pick);
-  dash.append(bar,...(financeTab==='TYPES'?financeFeeTypes(total):financeTab==='MONTHS'?financeMonths(total,groups,report.today,again):financeTab==='MONEY'?financeCollections(total,report,again):financeTab==='LESS'?financeConcession(groups):financeOverview(total,groups,!one,report.today)));
-  if(!one&&noClass?.received&&['OVER','MONEY'].includes(financeTab))dash.append(analyticsNode('p','fin-note',`Not added above: ${financeMoney(noClass.received)} entered in SchoolKnot without a class or fee type.`));
+  pick.setAttribute('aria-label','Choose school group');for(const [value,label] of [['ALL','All groups'],...known.map(item=>[item.group,item.group]),[COMBINED_GROUP,groupTitle(COMBINED_GROUP)]]){const option=analyticsNode('option','',label);option.value=value;pick.append(option);}pick.value=one?one.group:joined.length?COMBINED_GROUP:'ALL';pick.onchange=()=>{financeGroup=pick.value;renderFinance();body.scrollTop=0;};
+  const who=analyticsNode('div','an-tabs fin-who'),side=analyticsNode('div','fin-side');who.setAttribute('role','group');who.setAttribute('aria-label','Which students');for(const [key,label] of [['ACTIVE','Active'],['ALL','All']]){const button=analyticsNode('button','',label);button.type='button';button.title=key==='ACTIVE'?'Students who study here now':'Also students who left this year';button.setAttribute('aria-pressed',String(key===financeStudents));button.onclick=()=>{if(financeStudents===key)return;financeStudents=key;financeReport=financeReports[key]||null;openFinance();};who.append(button);}side.append(who,pick);bar.append(menu,side);
+  dash.append(bar,...(financeTab==='TYPES'?financeFeeTypes(total):financeTab==='MONTHS'?financeMonths(total,groups,report.today,again):financeTab==='MONEY'?financeCollections(total,report,again):financeTab==='LESS'?financeConcession(groups):financeOverview(total,groups,groups.length>1,report.today)));
+  const leftOut=groups.reduce((sum,item)=>sum+Number(item.leftOut?.received||0),0),leftCount=groups.reduce((sum,item)=>sum+Number(item.leftOut?.students||0),0);if(leftOut)dash.append(analyticsNode('p','an-foot',`Only students who study here now. ${financeMoney(leftOut)} from ${leftCount.toLocaleString('en-IN')} students who left is not added. Press All to add it.`));
+  if(!one&&!joined.length&&noClass?.received&&['OVER','MONEY'].includes(financeTab))dash.append(analyticsNode('p','fin-note',`Not added above: ${financeMoney(noClass.received)} entered in SchoolKnot without a class or fee type.`));
   if(report.missing?.length)dash.append(analyticsNode('p','fin-note',`Not added: ${report.missing.join(', ')} could not be read now.`));
   if(report.asOf)dash.append(analyticsNode('p','an-foot',`Figures of ${shortDateTime(report.asOf)}. 1L = ₹1,00,000.`));
   body.replaceChildren(dash);const on=menu.querySelector('[aria-selected=true]');if(on)menu.scrollLeft=Math.max(0,on.offsetLeft-60);
 }
 async function openFinance(){
   if(!sessionToken||isInChargeLogin())return;const modal=document.getElementById('financeModal'),body=document.getElementById('financeBody'),request=++financeRequest;
-  modal.hidden=false;if(financeReport)renderFinance();else body.replaceChildren(analyticsNode('p','an-loading','Adding up the fees…'));
-  try{const result=await callApi('finance');if(request!==financeRequest||!sessionToken)return;if(!result.ok)throw new Error(result.error||'The figures could not be opened.');financeReport=result.data;renderFinance();refreshConcessions(request);}
+  modal.hidden=false;if(financeReport)renderFinance();else body.replaceChildren(analyticsNode('p','an-loading','Adding up the fees…'));const who=financeStudents;
+  try{const result=await callApi('finance',{students:who});if(request!==financeRequest||!sessionToken)return;if(!result.ok)throw new Error(result.error||'The figures could not be opened.');financeReport=financeReports[who]=result.data;renderFinance();refreshConcessions(request);}
   catch(error){const message=safe(error.message||'The figures could not be opened.');if(message.toLowerCase().includes('session expired')){lockWebsite(message);return;}if(request!==financeRequest)return;if(financeReport)body.prepend(analyticsNode('p','analytics-refresh-status is-warning','Newer figures could not be opened. These are the last figures.'));else body.replaceChildren(analyticsNode('p','analytics-error',`${message} Close this and open Finance again.`));}
 }
 // Concessions are read again from SchoolKnot twice a day, after the page is open.
 async function refreshConcessions(request){
   if(Date.now()-Date.parse(financeReport?.concessionsAt||0)<432e5||Date.now()-concessionAsked<6e5)return;concessionAsked=Date.now();
-  try{const read=await callApi('financeConcessions');if(!read.ok||!read.data?.refreshed||!sessionToken)return;const result=await callApi('finance');if(result.ok&&request===financeRequest&&sessionToken){const body=document.getElementById('financeBody'),top=body.scrollTop;financeReport=result.data;renderFinance();body.scrollTop=top;}}catch(ignored){/* The last concession figures stay. */}
+  try{const read=await callApi('financeConcessions');if(!read.ok||!read.data?.refreshed||!sessionToken)return;const who=financeStudents,result=await callApi('finance',{students:who});if(result.ok&&request===financeRequest&&sessionToken){const body=document.getElementById('financeBody'),top=body.scrollTop;financeReports={};financeReport=financeReports[who]=result.data;renderFinance();body.scrollTop=top;}}catch(ignored){/* The last concession figures stay. */}
 }
 function closeFinance(){financeRequest++;document.getElementById('financeModal').hidden=true;}
 function actionImageBlob(rows,title){
@@ -2768,8 +2923,202 @@ let drawDepth=0,drawAnswers=new Map();
 function oncePerDrawing(work){return function(student){if(!drawDepth||arguments.length!==1||!student||typeof student!=='object')return work.apply(this,arguments);let answers=drawAnswers.get(work);if(!answers)drawAnswers.set(work,answers=new Map());if(answers.has(student))return answers.get(student);const answer=work(student);answers.set(student,answer);return answer;};}
 function asOneDrawing(work){return function(){drawDepth++;try{return work.apply(this,arguments);}finally{if(!--drawDepth)drawAnswers=new Map();}};}
 function listOncePerDrawing(work){return function(){if(!drawDepth)return work();if(!drawAnswers.has(work))drawAnswers.set(work,work());return drawAnswers.get(work).slice();};}
+// Action rules: bulk permission, tolerance and the order of the Action list are
+// three pages of one window.
+const RULE_PAGES=[['BULK','Bulk permission','bulkPermissionModal'],['TOLERANCE','Tolerance','toleranceModal'],['ORDER','Action list order','sendBoldModal']];
+function openActionRules(page='BULK'){
+  if(!data||currentAccessGroup()!=='All Groups')return;for(const item of RULE_PAGES)document.getElementById(item[2]).hidden=true;
+  if(page==='TOLERANCE')setIdCardTolerance();else if(page==='ORDER')openSendBold();else openBulkPermission();
+}
+function buildRuleTabs(){
+  for(const [page,,modal] of RULE_PAGES){const tabs=analyticsNode('div','an-tabs rule-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Action rules');
+    for(const [key,label] of RULE_PAGES){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(key===page));button.onclick=()=>{if(key!==page)openActionRules(key);};tabs.append(button);}
+    document.querySelector(`#${modal} .dialog-head`).after(tabs);}
+}
+
+// Read me: what each thing is for, in the words of the person who signed in.
+const READ_COMMON={
+  refresh:['↻ button','Brings the newest payments and the marks of other staff. The page also does this by itself.'],
+  issue:['Cards to issue','Students whose fees are fine. Give the ID card and mark it issued.'],
+  collect:['Cards to collect back','Students whose dues are more than the allowed amount. Take the card back and mark it.'],
+  slips:['Slips to issue','Students who have a date to pay. Give the slip so that they can come to school.'],
+  action:['Action list','Students who have dues and no date. This is the list to work on first. For each student choose STOP, SEND or One day. MUST SEND names owe the most: finish them first. A new date takes the student out of this list.'],
+  messages:['Parent messages today','Parents to message today: the date ended, ends today, ends tomorrow, or was just given. After the message, write the diary.'],
+  messagesOnly:['Parent messages today','Parents to message today: the date ended, ends today, ends tomorrow, or was just given.'],
+  simple:['No due, Permission given, No permission','Every student is in one of these three. No permission is the list to call first.'],
+  numbers:['Small numbers on the cards','Press a number to see only those students.'],
+  date:['Permission Till','Press it to give the parent a date to pay. More than 30 days goes to management first.'],
+  month:['Month slider','Shows only the students who owe for that month.'],
+  search:['Search','Finds a student by name, roll number, phone or bus.'],
+  ledger:['Ledger','All fees and payments of one student. Use it when a parent asks about the dues.'],
+  whatsapp:['WhatsApp and SMS','Opens the message for the parent, ready to send. A parent who has paid is never asked.'],
+  call:['Father and Mother','Calls the parent.'],
+  share:['Share sign on a card','Sends the list of names to your staff group.'],
+  facts:['Did you know?','How many paid yesterday, how many today, and how many must still pay today.'],
+  analytics:['Payment analytics','How your group is paying, week by week, beside the other groups.'],
+  idle:['Sign off','The page closes by itself after 30 minutes without use. Your marks are safe.']
+};
+const READ_SCHOOL={
+  students:['Students','The work of the day: whom to call, whom to message, who has a date.'],
+  receipts:['Receipts','Every receipt made. Print one again, or find one.'],
+  collect:['Collect fee','Press it in the row of the student. The receipt is made at once.'],
+  online:['Online payments','Money parents paid online. Check it in Easebuzz, then press Make receipt.'],
+  reports:['Reports','Collection by day, class and way of payment.'],
+  cash:['Cash accounts','All cash except fees: money given to Mr. Joshi, spending, and other money that came. Choose the type and fill in one form. Count the cash every evening.'],
+  cashGayatri:['Cash accounts','Money received that is not fees, and money spent. Press New entry, choose the type, and save.'],
+  handover:['Online money','The Accounts Dept looks at the bank and confirms it. The handover to Mr. Joshi is then written by itself.'],
+  link:['Link money','The Accounts Dept looks at the bank and confirms it.']
+};
+function readMeItems(group){
+  const c=READ_COMMON,s=READ_SCHOOL;
+  if(group===ACCOUNTS_LOGIN)return ['You say which money has reached the bank.',[
+    ['Kakatiya online fees','Fees paid by UPI, card or bank. Find each one in the bank account, tick it, and press Money received.'],
+    ['Kakatiya link fees','Fees paid through the online link. Same work.'],
+    ['Sri Gayatri link fees','Same work. No handover is written for this school.'],
+    ['Money received','For Kakatiya this also writes the handover to Mr. Joshi, dated today. Nobody has to write it again.'],
+    ['Not received','Press it when the money is not in the bank, and write why. It stays in the list till the money comes.'],
+    ['Confirmed','Everything you confirmed. If you made a mistake, press Put back and confirm it again.'],
+    ['Check these','A receipt was changed after you confirmed it. Tell management.'],
+    ['↻ button','Brings the newest receipts.'],c.idle]];
+  if(group==='All Groups')return ['You see all schools, and only you can change the rules.',[
+    ['Group box at the top','Choose one group, or all.'],
+    ['Finance','How much came, how much is still to come, and concessions. Active students only, unless you choose All.'],
+    c.analytics.map((text,at)=>at?'Which days, weeks and groups pay well, and which are slow.':text),
+    ['Action rules','Three pages. Bulk permission: one date for many students. Tolerance: the small due that is allowed. Action list order: whose names come first as MUST SEND.'],
+    ['Accounts Dept','What the Accounts Dept has confirmed and what is still waiting. You can look; only they confirm.'],
+    ['Audit log','Who signed in, when, and how long each login worked.'],
+    ['Long permissions','Staff may give 30 days. More than that waits for your yes or no in the yellow line at the top.'],
+    ['Appreciation','One good point about each group every day. Tick and share with staff.'],
+    c.issue,c.collect,c.slips,c.action,c.messages,c.numbers,c.ledger,c.whatsapp,
+    ['Kakatiya and Sri Gayatri','Choose the school at the top. Its receipts, online payments, cash accounts and reports open here.'],c.refresh,c.idle]];
+  if(group==='Kakatiya School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.issue,c.collect,c.slips,c.action,c.messages,c.numbers,c.date,s.collect,s.receipts,s.online,s.cash,s.handover,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
+  if(group==='Sri Gayatri School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.simple,c.messagesOnly,c.numbers,c.date,s.collect,s.receipts,s.online,s.cashGayatri,s.link,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
+  if(noCardWorkflowGroup(group))return ['You call and message parents till the fees are paid.',[c.simple,c.messagesOnly,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.call,c.share,c.facts,c.analytics,c.refresh,c.idle]];
+  return ['You follow up fees: cards, slips, calls and messages.',[c.action,c.messages,c.collect,c.slips,c.issue,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.call,c.share,c.facts,c.analytics,c.refresh,c.idle]];
+}
+function openReadMe(){
+  const group=signedGroup(),[start,items]=readMeItems(group),list=analyticsNode('dl','read-list');
+  document.getElementById('readMeFor').textContent=group==='All Groups'?'Management':group===ACCOUNTS_LOGIN?'Accounts Dept':groupTitle(group);
+  for(const [name,text] of items){const line=analyticsNode('div');line.append(analyticsNode('dt','',name),analyticsNode('dd','',text));list.append(line);}
+  document.getElementById('readMeBody').replaceChildren(analyticsNode('p','read-start',start),list);document.getElementById('readMeModal').hidden=false;
+}
+
+// Accounts Dept: says which money has reached the bank. For Kakatiya the server
+// writes the handover to Mr. Joshi in the same step. Management sees the same
+// list without the buttons.
+const MONEY_PARTS=[
+  ['K_ONLINE','Kakatiya online fees',0,item=>item.kind!=='LINK'],
+  ['K_LINK','Kakatiya link fees',0,item=>item.kind==='LINK'],
+  ['G_LINK','Sri Gayatri link fees',1,()=>true],
+  ['DONE','Confirmed',-1,()=>false]
+];
+let moneyWork={lists:null,part:'K_ONLINE',ticked:new Set(),busy:false,said:'',bad:false,press:'',pressFor:'',shown:10,ask:null};
+function openDesk(token,expiresAt){
+  deskToken=token;sessionStorage.setItem('edunidhi_desk',JSON.stringify({token,expiresAt}));scheduleSessionLock(expiresAt);keepSignedIn();
+  pinDigits='';renderPin();document.getElementById('pinError').textContent='';document.getElementById('pinOverlay').hidden=true;
+  document.body.classList.add('desk-open');document.getElementById('moneyDesk').hidden=false;moneyWork={...moneyWork,lists:null,part:'K_ONLINE',ticked:new Set(),said:'',shown:10};loadMoney();
+}
+function resumeDesk(){
+  let saved=null;try{saved=JSON.parse(sessionStorage.getItem('edunidhi_desk')||'null');}catch{}if(!saved?.token)return false;
+  const at=savedActiveAt();if(!(saved.expiresAt>Date.now())||Date.now()-at>=IDLE_END){deskToken=saved.token;closeDesk(IDLE_MESSAGE);return true;}
+  openDesk(saved.token,saved.expiresAt);return true;
+}
+function closeDesk(message=''){
+  countTimeSpent();const token=deskToken,spent=timeSpentToSend()[0];callApi('logout',{...(spent?.payload||{}),token}).then(result=>{if(result?.spentSaved)spent?.saved();}).catch(()=>{});
+  deskToken='';sessionStorage.removeItem('edunidhi_desk');clearTimeout(sessionTimer);sessionTimer=null;clearInterval(idleClock);idleClock=null;
+  document.querySelectorAll('.modal').forEach(modal=>{modal.hidden=true;});document.getElementById('moneyDesk').hidden=true;document.body.classList.remove('desk-open');
+  moneyWork={...moneyWork,lists:null,ticked:new Set(),busy:false,said:'',ask:null};document.getElementById('moneyDeskBody').replaceChildren();document.getElementById('moneyBody').replaceChildren();
+  loginSubmitting=false;pinDigits='';renderPin();document.getElementById('pinError').textContent=message;document.getElementById('pinOverlay').hidden=false;
+}
+function openMoney(){moneyWork={...moneyWork,lists:null,part:'K_ONLINE',ticked:new Set(),said:'',shown:10};document.getElementById('moneyModal').hidden=false;loadMoney();}
+function moneyCall(action,params={}){return callApi(action,{token:signedToken(),...params}).then(result=>{if(!result?.ok)throw new Error(result?.error||'The school accounts did not answer. Please try again.');return result.data;});}
+function moneySay(text='',bad=false){moneyWork.said=text;moneyWork.bad=bad;}
+function loadMoney(){
+  if(moneyWork.busy)return;const token=signedToken();moneyWork.busy=true;moneySay('');renderMoney();
+  moneyCall('moneyList').then(lists=>{if(token!==signedToken())return;moneyWork.lists=lists;keepTicks();},error=>{if(token===signedToken())moneySay(error.message,true);}).finally(()=>{if(token!==signedToken())return;moneyWork.busy=false;renderMoney();});
+}
+function moneyItems(part=moneyWork.part){const item=MONEY_PARTS.find(row=>row[0]===part),list=moneyWork.lists?.[item[2]];return list?list.open.filter(item[3]):[];}
+// Money that waits for a tick. A changed receipt is shown apart; it cannot be ticked.
+function moneyWaiting(part){return moneyItems(part).filter(item=>item.state!=='CHANGED');}
+function moneyTotal(items){return Math.round(items.reduce((sum,item)=>sum+Number(item.amount||0),0)*100)/100;}
+function keepTicks(){const here=new Set(moneyWork.part==='DONE'?[]:moneyWaiting().map(item=>item.id));moneyWork.ticked=new Set([...moneyWork.ticked].filter(id=>here.has(id)));}
+function moneyCount(count){return `${count} ${count===1?'fee':'fees'}`;}
+function moneyDay(value){const day=String(value||'').slice(0,10);return day===indiaTodayKey()?'Today':shortDayMonth(day);}
+function moneyWhen(value){const date=new Date(value);return Number.isFinite(date.getTime())?`${shortDayMonth(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(date))}, ${spentClock(date.getTime())}`:'';}
+function moneyTicksChanged(){moneySay('');renderMoney();}
+function moneyRow(item,canAct){
+  const row=analyticsNode('div',`money-row${moneyWork.ticked.has(item.id)?' is-on':''}${item.state==='MISSING'?' is-missing':''}`),label=analyticsNode('label'),who=analyticsNode('span','money-who'),amount=analyticsNode('b','money-amount',money(item.amount));
+  who.append(analyticsNode('strong','',`${safe(item.name)}${item.cls?` · ${safe(item.cls)}`:''}`),analyticsNode('small','',[item.kind==='OTHER'?`Not a fee · ${safe(item.receiptNo)}`:`Receipt ${safe(item.receiptNo)}`,item.ref?`Ref. ${safe(item.ref)}`:''].filter(Boolean).join(' · ')));
+  if(item.state==='MISSING')who.append(analyticsNode('em','',`Not received${item.said?`: ${safe(item.said)}`:''}`));
+  if(canAct){const tick=document.createElement('input');tick.type='checkbox';tick.checked=moneyWork.ticked.has(item.id);tick.disabled=moneyWork.busy;tick.onchange=()=>{if(tick.checked)moneyWork.ticked.add(item.id);else moneyWork.ticked.delete(item.id);moneyTicksChanged();};label.append(tick);}
+  label.append(who,amount);row.append(label);
+  if(canAct){const button=analyticsNode('button','',item.state==='MISSING'?'Remove note':'Not received');button.type='button';button.disabled=moneyWork.busy;button.onclick=()=>item.state==='MISSING'?saveMissing(item,'',true):askMissing(item);row.append(button);}
+  return row;
+}
+function renderMoney(){
+  const root=document.getElementById(deskToken?'moneyDeskBody':'moneyBody'),canAct=Boolean(deskToken),lists=moneyWork.lists,top=root.scrollTop,parts=[];
+  document.getElementById('moneyRefresh').disabled=moneyWork.busy;
+  if(!lists){root.replaceChildren(analyticsNode('p',`money-said${moneyWork.bad?' is-bad':''}`,moneyWork.said||'Opening the list…'));if(moneyWork.bad){const again=analyticsNode('button','primary-button','Try again');again.type='button';again.onclick=loadMoney;root.append(again);}return;}
+  const cards=analyticsNode('div','money-cards');
+  for(const [key,title,at] of MONEY_PARTS){const card=analyticsNode('button',`money-card is-${key.toLowerCase()}`),items=at<0?[]:moneyWaiting(key),count=at<0?lists.reduce((sum,list)=>sum+list.doneCount,0):items.length,amount=at<0?lists.reduce((sum,list)=>sum+list.doneAmount,0):moneyTotal(items);
+    card.type='button';card.setAttribute('aria-pressed',String(key===moneyWork.part));card.append(analyticsNode('span','',title),analyticsNode('b','',money(amount)),analyticsNode('small','',at<0?moneyCount(count):count?`${moneyCount(count)} to check`:'All checked'));
+    card.onclick=()=>{if(moneyWork.busy)return;moneyWork.part=key;moneyWork.ticked=new Set();moneyWork.shown=10;moneySay('');renderMoney();};cards.append(card);}
+  parts.push(cards);if(moneyWork.said)parts.push(analyticsNode('p',`money-said${moneyWork.bad?' is-bad':''}`,moneyWork.said));
+  const changed=lists.flatMap(list=>list.open.filter(item=>item.state==='CHANGED'));
+  if(changed.length){const box=analyticsNode('section','money-check');box.append(analyticsNode('h3','','Check these'),analyticsNode('p','','These receipts were changed after the money was confirmed. Tell management.'));for(const item of changed)box.append(analyticsNode('p','',`${safe(item.name)} · Receipt ${safe(item.receiptNo)}: confirmed ${money(item.confirmed)}, now ${item.off?'cancelled':money(item.amount)}`));parts.push(box);}
+  if(moneyWork.part==='DONE')parts.push(...doneMoney(lists,canAct));else parts.push(...openMoneyDays(lists,canAct));
+  root.replaceChildren(...parts);root.scrollTop=top;
+}
+function openMoneyDays(lists,canAct){
+  const at=MONEY_PARTS.find(row=>row[0]===moneyWork.part)[2],items=moneyWaiting(),list=lists[at],act=canAct&&list.firstOk,parts=[];
+  if(!list.firstOk)parts.push(analyticsNode('p','money-said is-bad','The old receipts of this school were changed. Management must look at them first; nothing can be confirmed till then.'));
+  if(!items.length){parts.push(analyticsNode('p','money-empty','Nothing is waiting. All money here is confirmed.'));return parts;}
+  // Money marked Not received is ticked one by one only, never with the whole list.
+  const easy=items.filter(item=>item.state!=='MISSING'),allOn=easy.length>0&&easy.every(item=>moneyWork.ticked.has(item.id));
+  if(act){const line=analyticsNode('div','money-how'),all=analyticsNode('button','',allOn?'Clear all':'Choose all');all.type='button';all.disabled=moneyWork.busy||!easy.length;all.onclick=()=>{moneyWork.ticked=allOn?new Set():new Set(easy.map(item=>item.id));moneyTicksChanged();};line.append(analyticsNode('p','','Look in the bank account. Tick what has come.'),all);parts.push(line);}
+  const days=new Map();for(const item of items){const day=String(item.date).slice(0,10);if(!days.has(day))days.set(day,[]);days.get(day).push(item);}
+  for(const [day,rows] of days){const box=analyticsNode('section','money-day'),free=rows.filter(item=>item.state!=='MISSING'),head=analyticsNode(act&&free.length?'label':'div','money-day-head'),on=rows.filter(item=>moneyWork.ticked.has(item.id)).length;
+    if(act&&free.length){const tick=document.createElement('input'),full=free.every(item=>moneyWork.ticked.has(item.id));tick.type='checkbox';tick.checked=full;tick.indeterminate=on>0&&!full;tick.disabled=moneyWork.busy;tick.onchange=()=>{for(const item of free)if(tick.checked)moneyWork.ticked.add(item.id);else moneyWork.ticked.delete(item.id);moneyTicksChanged();};head.append(tick);}
+    head.append(analyticsNode('strong','',moneyDay(day)),analyticsNode('span','',`${moneyCount(rows.length)} · ${money(moneyTotal(rows))}`));box.append(head,...rows.map(item=>moneyRow(item,act)));parts.push(box);}
+  if(act){const chosen=items.filter(item=>moneyWork.ticked.has(item.id)),foot=analyticsNode('div','money-foot'),button=analyticsNode('button','primary-button',moneyWork.busy?'Please wait…':chosen.length?`Money received: ${moneyCount(chosen.length)}, ${money(moneyTotal(chosen))}`:'Tick the money that has come');button.type='button';button.disabled=moneyWork.busy||!chosen.length;button.onclick=()=>askReceived(chosen);foot.append(button);parts.push(foot);}
+  return parts;
+}
+function doneMoney(lists,canAct){
+  const batches=new Map();lists.forEach((list,at)=>{for(const item of list.done){const key=`${at}|${item.batch}`;if(!batches.has(key))batches.set(key,{at,batch:item.batch,when:item.at,voucherNo:item.voucherNo,items:[]});batches.get(key).items.push(item);}});
+  const all=[...batches.values()].sort((a,b)=>String(b.when).localeCompare(String(a.when)));if(!all.length)return [analyticsNode('p','money-empty','Nothing is confirmed yet.')];
+  const parts=all.slice(0,moneyWork.shown).map(batch=>{const box=document.createElement('details'),head=document.createElement('summary'),old=/^HND-/.test(batch.batch);box.className='money-batch';
+    head.append(analyticsNode('strong','',`${batch.at?'Sri Gayatri':'Kakatiya'} · ${money(moneyTotal(batch.items))}`),analyticsNode('small','',[moneyCount(batch.items.length),moneyWhen(batch.when),batch.voucherNo?`Handover to Mr. Joshi ${safe(batch.voucherNo)}`:''].filter(Boolean).join(' · ')));box.append(head,...batch.items.map(item=>moneyRow(item,false)));
+    if(canAct&&!old){const button=analyticsNode('button','money-back','Put back');button.type='button';button.disabled=moneyWork.busy;button.onclick=()=>askPutBack(batch);box.append(button);}return box;});
+  if(all.length>moneyWork.shown){const more=analyticsNode('button','money-more',`Show ${Math.min(10,all.length-moneyWork.shown)} more`);more.type='button';more.onclick=()=>{moneyWork.shown+=10;renderMoney();};parts.push(more);}
+  return parts;
+}
+function moneyAsk(title,text,yes,action,withNote=false){
+  moneyWork.ask=action;document.getElementById('moneyAskTitle').textContent=title;document.getElementById('moneyAskText').textContent=text;const note=document.getElementById('moneyAskNote'),button=document.getElementById('moneyAskYes');note.value='';note.parentElement.hidden=!withNote;button.textContent=yes;
+  document.getElementById('moneyAskModal').hidden=false;(withNote?note:button).focus();
+}
+function closeMoneyAsk(){moneyWork.ask=null;document.getElementById('moneyAskModal').hidden=true;}
+function answerMoneyAsk(event){event.preventDefault();const action=moneyWork.ask,note=document.getElementById('moneyAskNote').value.trim();closeMoneyAsk();action?.(note);}
+function saveMoney(at,action,params,done){
+  if(moneyWork.busy||!deskToken)return;const token=deskToken;moneyWork.busy=true;moneySay('Saving…');renderMoney();
+  moneyCall(action,{schoolId:at?'SRI_GAYATRI':'KAKATIYA',...params}).then(answer=>{if(token!==deskToken)return;moneyWork.lists[at]=answer.list;keepTicks();moneySay(done(answer));},error=>{if(token!==deskToken)return;moneySay(error.message,true);
+    // The answer may be lost though the money is saved: look before anyone presses again.
+    const said=error.message;return moneyCall('moneyList').then(lists=>{if(token!==deskToken)return;moneyWork.lists=lists;const saved=action==='moneyConfirm'&&lists[at].done.some(item=>item.batch===params.press);keepTicks();moneySay(saved?done({}):said,!saved);},()=>{});
+  }).finally(()=>{if(token!==deskToken)return;moneyWork.busy=false;renderMoney();});
+}
+function askReceived(items){
+  const at=MONEY_PARTS.find(row=>row[0]===moneyWork.part)[2],total=moneyTotal(items),ids=items.map(item=>item.id);
+  moneyAsk(`${money(total)} is in the bank?`,at?`${moneyCount(items.length)}.`:`${moneyCount(items.length)}. It will also be written as handed over to Mr. Joshi.`,'Yes, received',()=>{
+    // The same choice pressed again keeps its number, so the server saves it once.
+    const pressFor=ids.slice().sort().join('|');if(moneyWork.pressFor!==pressFor){moneyWork.pressFor=pressFor;moneyWork.press=crypto.randomUUID();}
+    saveMoney(at,'moneyConfirm',{ids:JSON.stringify(ids),total:String(total),press:moneyWork.press},answer=>{moneyWork.pressFor='';return `Saved: ${money(total)} received.${answer.voucherNo?` Handover to Mr. Joshi ${safe(answer.voucherNo)} is written.`:''}`;});
+  });
+}
+function askMissing(item){moneyAsk('Money is not in the bank?',`${safe(item.name)}, ${money(item.amount)}. It stays in this list till the money comes.`,'Save',note=>saveMissing(item,note,false),true);}
+function saveMissing(item,note,clear){const at=MONEY_PARTS.find(row=>row[0]===moneyWork.part)[2];moneyWork.ticked.delete(item.id);saveMoney(at,'moneyMissing',{id:item.id,note,...(clear?{clear:'yes'}:{})},()=>clear?'The note is removed.':'Saved as not received.');}
+function askPutBack(batch){moneyAsk('Put this money back?',`${money(moneyTotal(batch.items))} goes back to the list to check.${batch.voucherNo?` Handover ${safe(batch.voucherNo)} is cancelled.`:''}`,'Put back',()=>saveMoney(batch.at,'moneyPutBack',{batch:batch.batch},()=>'It is back in the list.'));}
+
 allStudents=listOncePerDrawing(allStudents);
 latestRecordedPermissionDate=oncePerDrawing(latestRecordedPermissionDate);effectivePermissionDate=oncePerDrawing(effectivePermissionDate);permissionGivenTodayEvent=oncePerDrawing(permissionGivenTodayEvent);permissionGivenToday=oncePerDrawing(permissionGivenToday);oneDayPermissionActive=oncePerDrawing(oneDayPermissionActive);cardToCollectBackEligible=oncePerDrawing(cardToCollectBackEligible);permissionSlipPopulationEligible=oncePerDrawing(permissionSlipPopulationEligible);inchargeActionNeeded=oncePerDrawing(inchargeActionNeeded);actionDecision=oncePerDrawing(actionDecision);parentMessageTask=oncePerDrawing(parentMessageTask);todayWorkCategory=oncePerDrawing(todayWorkCategory);latestPayment=oncePerDrawing(latestPayment);studentToleranceFor=oncePerDrawing(studentToleranceFor);
 renderRows=asOneDrawing(renderRows);renderPermissionActions=asOneDrawing(renderPermissionActions);refreshFilterCounts=asOneDrawing(refreshFilterCounts);renderData=asOneDrawing(renderData);selectTodayWork=asOneDrawing(selectTodayWork);selectManagementGroup=asOneDrawing(selectManagementGroup);
 
-buildPinKeypad();acceptLogin();startApiWarmup();
+buildPinKeypad();buildRuleTabs();acceptLogin();startApiWarmup();

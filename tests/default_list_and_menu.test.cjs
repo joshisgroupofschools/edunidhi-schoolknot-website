@@ -26,7 +26,7 @@ const facts=rule.owedSince(list,[{name:'JUNE'},{name:'JULY'}]);assert.equal(fact
 rule.set('AUGUST');assert.equal(count('ONLY'),2,'later fees still count for a student with no past due');}
 
 // Sri Gayatri: one Reports page, and three things under More.
-const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'School expenses'/);
+const pages=source.match(/'Sri Gayatri School':\{id:'SRI_GAYATRI'.*/)[0];assert.doesNotMatch(pages,/Finance/);assert.match(pages,/'Students'.*'Receipts'.*'Reports'.*'Cash accounts'/);
 const menu=source.slice(source.indexOf('function toggleSchoolMore('),source.indexOf('menu.replaceChildren(',source.indexOf('function toggleSchoolMore(')));
 assert.deepEqual([...menu.matchAll(/\['([^']+)',\(\)=>/g)].map(match=>match[1]).filter(name=>name!=='Class fees'),['Add student','Payment analytics','School settings']);
 

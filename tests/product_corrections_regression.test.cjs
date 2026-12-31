@@ -35,11 +35,9 @@ assert.match(source,/partDateNeeded\(student\)\?latestRecordedPermissionDate\(st
 assert.match(source,/workType==='PARTIAL_PAYMENT_MESSAGE'/,'reviewed partial payment creates an event-keyed parent-message task');
 assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*?left<=population/,'queue population inconsistencies retain raw counts and are flagged instead of hidden by clamping');
 
-const toleranceSource=source.match(/function updateToleranceButton\(\)\{[^\n]+/)[0];
-const elements={groupFilter:{value:'All'},toleranceButton:{},bulkPermissionButton:{}};
-const toleranceContext=vm.createContext({document:{getElementById:id=>elements[id]},studentToleranceType:()=> 'amount',studentTolerance:()=>1000,money:value=>`₹${value}`,toleranceSettingsFor:()=>({}),defaultWorkMonth:()=> 'DECEMBER',studentTolerancePercent:()=>0,isInChargeLogin:()=>false,currentAccessGroup:()=> 'All Groups',data:{}});
-vm.runInContext(`${toleranceSource}; updateToleranceButton()`,toleranceContext);
-assert.equal(elements.toleranceButton.textContent,'Tolerance','All Groups does not present one group tolerance as universal');
+// One header button opens bulk permission, tolerance and the order of the Action list.
+assert.doesNotMatch(html,/id="(bulkPermissionButton|toleranceButton|howToButton)"/);assert.match(html,/id="sendBoldButton"[^>]*openActionRules\(\)[^>]*>Action rules</);
+for(const modal of ['bulkPermission','tolerance','sendBold'])assert.match(html,new RegExp(`id="${modal}Title" class="dialog-title">Action rules<`));
 
 assert.match(source,/workFilter==='TODAY_ACTION_LIST'\)\{const decision=decided/,'SEND or STOP is rendered before the permission date in the action list');
 

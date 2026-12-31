@@ -9,7 +9,7 @@ const source=fs.readFileSync('app.js','utf8'),fn=name=>source.match(new RegExp(`
 }
 { // A new page opens only when nobody is working, and once for each version.
   const store={};let reloads=0,modal=null,hidden=true;
-  const context=vm.createContext({Boolean,Date,Map,pinDigits:'',loginSubmitting:false,loginRefreshInProgress:false,pollTimer:null,accountsMode:'',studentWriteQueue:new Map(),lastTouchAt:Date.now(),newBuildReady:'new-1',
+  const context=vm.createContext({moneyWork:{busy:false,ticked:new Set()},Boolean,Date,Map,pinDigits:'',loginSubmitting:false,loginRefreshInProgress:false,pollTimer:null,accountsMode:'',studentWriteQueue:new Map(),lastTouchAt:Date.now(),newBuildReady:'new-1',
     document:{get hidden(){return hidden;},querySelector:()=>modal},sessionStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}},location:{reload(){reloads++;}}});
   vm.runInContext(fn('pageIsBusy')+'\n'+source.slice(source.indexOf('function openNewBuild('),source.indexOf('function checkNewBuild(')),context);
   modal={};context.openNewBuild();assert.equal(reloads,0,'a form is open');modal=null;
