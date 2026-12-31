@@ -15,7 +15,7 @@ assert.match(source, /backgroundRefreshFailures===3&&data/, 'version-check failu
 assert.match(source, /Could not check the latest payments\.',\{state:'failed',retry:true\}/, 'staff receive one simple freshness warning with a retry action');
 assert.match(source, /if\(inchargeView\)\{if\(error\)setInchargeFreshnessNotice\('Could not complete that change\. Please try again\.'/,'backend error text is not passed to in-charge screens');
 assert.match(source, /No payment receipt was found for this student\./,'receipt empty states use plain staff-facing wording');
-assert.match(source, /No valid parent mobile number is on file/,'message controls explain missing contact details in plain language');
+assert.match(source, /No fee message is needed/,'message controls explain missing contact details in plain language');
 assert.match(source, /Newer records could not be opened\./,'in-charge ledger errors avoid backend response details');
 assert.match(source, /allDue=outstandingTotal\(student\)[\s\S]*?\['Total due',money\(allDue\)/, 'the full year balance is the verified remaining balance');
 assert.match(source, /\['Due till today',money\(pastDueTotal\(student\)\)/, 'the ledger shows the amount due till today');

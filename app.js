@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-accounts-dept',ACCOUNTS_LOGIN='Accounts Dept';
+const APP_BUILD='2026-12-31-father-mother',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -298,7 +298,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
       else if(change.workType==='PERMISSION_MESSAGE')student.permissionSlipMessageKey=change.paymentKey;
       else if(change.workType==='PARTIAL_PAYMENT_MESSAGE'){student.partialPaymentMessageKey=change.paymentKey;student.partialPaymentMessageSentAt=change.issuedAt||'';}
       if(['MESSAGE','GIVEN_MESSAGE','SLIP_MESSAGE','PARTIAL_PAYMENT_MESSAGE'].includes(change.workType)){const kind=change.workType==='PARTIAL_PAYMENT_MESSAGE'?'PARTIAL':change.workType==='GIVEN_MESSAGE'?'GIVEN':'EXPIRY',parts=String(change.paymentKey||'').split('|');student.messageTasks=(student.messageTasks||[]).map(task=>{const taskParts=String(task.eventKey||'').split('|'),keyMatches=task.eventKey===change.paymentKey||(kind==='EXPIRY'&&taskParts[1]===change.paymentKey)||(kind==='GIVEN'&&change.paymentKey===`GIVEN_MESSAGE|${taskParts[1]}|${taskParts.slice(2).join('|')}`);return keyMatches&&String(task.id||'').split('|').slice(2,3)[0]===kind?{...task,status:'SENT',sentAt:change.issuedAt||''}:task;});}
-      else if(change.workType==='PERMISSION')student.permissionWorkIssuedPaymentKey=change.paymentKey;invalidateStudentMetrics(student);return;
+      else if(change.workType==='PERMISSION'){student.permissionWorkIssuedPaymentKey=change.paymentKey;student.permissionWorkIssuedAt=change.issuedAt||'';}invalidateStudentMetrics(student);return;
     }
     if(change?.type==='workCleared'){
       if(change.workType==='CARD'){student.cardWorkIssuedPaymentKey='';student.cardStatus='';student.cardStatusUpdatedAt=change.updatedAt||'';if(student.manualActionState==='CARD_ISSUED')student.manualActionState='STOP';}
@@ -309,7 +309,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
       else if(change.workType==='SLIP_MESSAGE'){student.slipCollectedMessageKey='';student.slipCollectedMessageSentAt='';}
       else if(change.workType==='PERMISSION_MESSAGE')student.permissionSlipMessageKey='';
       else if(change.workType==='PARTIAL_PAYMENT_MESSAGE'){student.partialPaymentMessageKey='';student.partialPaymentMessageSentAt='';}
-      else student.permissionWorkIssuedPaymentKey='';invalidateStudentMetrics(student);return;
+      else{student.permissionWorkIssuedPaymentKey='';student.permissionWorkIssuedAt='';}invalidateStudentMetrics(student);return;
     }
     if(change?.type!=='permission')return;
     const date=String(change.permissionDate||''),previousDate=String(change.previousDate||''),previousSource=String(student.permissionDateSource||'').toUpperCase(),source=String(change.source||'MANUAL').toUpperCase();
@@ -604,10 +604,23 @@ function followUpFacts(students,cohort){
   const after=permissionResults(students);if(after.total>=5)add(after.CLEAR,`After permission, ${number(after.CLEAR)} of ${number(after.total)} paid fully.`,[['Paid fully',after.CLEAR],['Paid a part',after.PART],['Did not pay',after.UNPAID]]);
   return facts;
 }
+// Today's work of each group. Efficiency is what is done out of done and left.
+function workFacts(students){
+  const today=dayFromToday(0),on=value=>Boolean(value)&&indiaDateKey(value)===today,facts=[];
+  for(const group of ALL_SCHOOL_GROUPS){
+    const mine=students.filter(student=>displayGroup(student.group)===group),count=match=>mine.filter(match).length;if(!mine.length)continue;
+    const cards=status=>count(student=>student.cardStatus===status&&on(student.cardStatusUpdatedAt)),task=match=>count(student=>{const item=parentMessageTask(student);return Boolean(item?.due&&match(student,item));});
+    const messages=['Messages sent',messagesSentOn(mine,today),task((student,item)=>!item.sent)],work=noCardWorkflowGroup(group)?[messages]:[['Cards issued',cards('ISSUED'),count(student=>biometricCardWorkEligible(student)&&!cardAlreadyIssued(student))],['Cards collected',cards('COLLECTED'),count(cardToCollectBack)],['Slips issued',count(student=>student.permissionWorkIssuedPaymentKey&&on(student.permissionWorkIssuedAt)),count(permissionToIssueToday)],messages,['Diaries written',count(student=>student.diaryWrittenKey&&on(student.diaryWrittenAt)),task((student,item)=>!diaryWritten(student,item))]];
+    const done=work.reduce((sum,item)=>sum+item[1],0),left=work.reduce((sum,item)=>sum+item[2],0);if(!done)continue;
+    const share=`efficiency ${left?Math.min(99,Math.round(done*100/(done+left))):100}%.`,text=work.length>1?`Today so far, ${group}: ${share}`:`Today so far, ${group}: ${done.toLocaleString('en-IN')} ${done===1?'message':'messages'} sent, ${share}`;
+    if(work.length>1)factBars.set(text,work.map(([label,value])=>[label,value]));facts.push(text);
+  }
+  return facts;
+}
 const FACT_START=Math.floor(Math.random()*24);
 function motivationFacts(students,cohort=null){
   if(!students.length)return[];
-  const goal=todayGoalFacts(students,cohort)[0],pools=[followUpFacts(students,cohort),pendingMonthFacts(students),bestGroupFacts(),paymentWeekFacts(cohort),easyWinFacts(students),promiseFacts(students)],mixed=[];
+  const goal=todayGoalFacts(students,cohort)[0],pools=[workFacts(students),followUpFacts(students,cohort),pendingMonthFacts(students),bestGroupFacts(),paymentWeekFacts(cohort),easyWinFacts(students),promiseFacts(students)],mixed=[];
   for(let index=0;pools.some(pool=>index<pool.length);index++)pools.forEach(pool=>{if(index<pool.length)mixed.push(pool[index]);});
   // Each opening starts at another line, so the same ones do not always come first.
   const facts=[...new Set(mixed)],start=facts.length?FACT_START%facts.length:0,turned=[...facts.slice(start),...facts.slice(0,start)];
@@ -723,7 +736,7 @@ if(typeof ResizeObserver==='function'){let fitting=0;const watch=new ResizeObser
 function showMoreMenu(button,items){
   const menu=document.getElementById('schoolMore');
   menu.replaceChildren(...items.map(item=>{if(!item)return document.createElement('hr');const entry=document.createElement('button');entry.type='button';entry.setAttribute('role','menuitem');entry.textContent=item[0];entry.disabled=Boolean(item[2]);entry.onclick=()=>{closeSchoolMore();item[1]();};return entry;}));
-  menu.hidden=false;const place=button.getBoundingClientRect();menu.style.top=`${Math.round(place.bottom+6)}px`;menu.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-menu.offsetWidth-8)))}px`;button.setAttribute('aria-expanded','true');
+  menu.hidden=false;const place=button.getBoundingClientRect();menu.style.top=`${Math.round(place.bottom+6+menu.offsetHeight>window.innerHeight&&place.top>menu.offsetHeight?place.top-menu.offsetHeight-6:place.bottom+6)}px`;menu.style.left=`${Math.round(Math.max(8,Math.min(place.left,window.innerWidth-menu.offsetWidth-8)))}px`;button.setAttribute('aria-expanded','true');
 }
 document.addEventListener('click',event=>{if(!event.target.closest?.('#schoolMore'))closeSchoolMore();});
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;closeSchoolMore();if(accountsMode==='form'&&!accountsShown)closeSchoolForm();});
@@ -785,43 +798,42 @@ window.addEventListener('message',event=>{
 });
 function accountsStudentId(student){const school=accountSchool(displayGroup(student.group)),parts=String(student.admission||'').split('::');return school&&parts.length>2&&parts[0]==='KTS'&&parts[1]===school.id?parts.slice(2).join('::'):'';}
 function openStudentForm(form,student){openSchoolForm(form,accountsStudentId(student),displayGroup(student.group));}
-// Sri Gayatri has the same three actions in every list. The school's own login
+// Sri Gayatri has the same actions in every list. The school's own login
 // is the principal, who can see the ledger but not change fees.
 function buildSchoolActions(student){
   if(displayGroup(student.group)!==ACCOUNTS_GROUP||!accountsStudentId(student))return null;const wrap=document.createElement('div');wrap.className='actions work-actions school-actions';
   const add=(className,label,title,onclick,disabled=false)=>{const button=actionButton(`work-btn ${className}`,label,title);button.disabled=disabled;if(!disabled)button.onclick=onclick;wrap.append(button);};
-  const none=!(outstandingTotal(student)>0);add('collect-btn','Collect fees',none?'No fees are left to collect':'Collect fees from this student',()=>openStudentForm('PAYMENT',student),none);
   add('ledger-btn','Ledger','Open the fee ledger',()=>openLedger(student));
+  if(outstandingTotal(student)>0)wrap.append(payLinkButton(student,'work-btn link-btn'));
   add('settings-btn','Settings','Change this student\u2019s details and fees',()=>openStudentForm('FEE_STRUCTURE',student));
+  if(parentNumbers(student).some(item=>item[1]))wrap.append(parentContactRows(student,(document.getElementById('permissionFilter').value||'').startsWith('PARENT_MESSAGES')));
   return wrap;
 }
-// Kakatiya has its own buttons in each list, with Collect fees before them and
-// Settings after them.
+// Kakatiya has its own buttons in each list, then Online link and Settings.
+// Fees are collected by a tap on the row.
 function addSettingsAction(student,wrap){
   if(!wrap||wrap.classList.contains('school-actions')||data?.financialDataUnavailable||!accountsStudentId(student))return wrap;
   const button=actionButton(wrap.classList.contains('work-actions')?'work-btn settings-btn':'settings-btn','Settings','Change this student\u2019s details and fees');
-  button.onclick=()=>openStudentForm('FEE_STRUCTURE',student);const contacts=wrap.querySelector('.parent-contacts');wrap.insertBefore(button,contacts||null);
-  // The message list is for messages; tapping the name still collects there.
-  if(outstandingTotal(student)>0&&!wrap.classList.contains('message-actions')){const collect=actionButton(wrap.classList.contains('work-actions')?'work-btn collect-btn':'collect-btn','Collect fees','Collect fees from this student');collect.onclick=()=>openStudentForm('PAYMENT',student);wrap.prepend(collect);}
+  button.onclick=()=>openStudentForm('FEE_STRUCTURE',student);const contacts=wrap.querySelector('.parent-contacts');if(outstandingTotal(student)>0)wrap.insertBefore(payLinkButton(student,'work-btn link-btn'),contacts||null);wrap.insertBefore(button,contacts||null);
   return wrap;
 }
-// Tapping a student collects the fees. With nothing left to pay it opens the ledger.
-function openOnTap(td,name,student){
+// A tap on any empty place of the row collects the fees. With nothing left to pay it opens the ledger.
+function openOnTap(row,name,student){
   if(data?.financialDataUnavailable||!accountsStudentId(student))return;const owes=outstandingTotal(student)>0,open=()=>owes?openStudentForm('PAYMENT',student):openLedger(student);
-  td.classList.add('tap-student');td.title=owes?'Collect fees':'Open the ledger';name.tabIndex=0;name.setAttribute('role','button');
-  td.onclick=event=>{if(!event.target.closest('button,a')&&!String(window.getSelection?.()||''))open();};
+  row.classList.add('tap-student');name.title=owes?'Collect fees':'Open the ledger';name.tabIndex=0;name.setAttribute('role','button');
+  row.onclick=event=>{if(!event.target.closest('button,a,.permission-cell,.parent-contacts')&&!String(window.getSelection?.()||''))open();};
   name.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}};
 }
 // The work of the chosen list (slip given, message, call) is one small line
 // under the name, so the actions stay the same everywhere.
 function schoolTaskLine(student){
   const selected=document.getElementById('permissionFilter').value,line=document.createElement('div');line.className='school-task';if(!accountsStudentId(student)||data?.financialDataUnavailable)return null;
-  const add=(label,title,onclick,done=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.title=title;button.setAttribute('aria-label',title);if(done){button.classList.add('is-done');button.dataset.saved='yes';}if(onclick)button.onclick=()=>onclick(button);else button.disabled=true;line.append(button);return button;},blocked=newDateNeeded(student);
-  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',contact=()=>{if(!phone){line.append('No phone number');return;}add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone));add('Call','Call the parent',()=>{window.location.href=`tel:+${phone}`;});};
+  const add=(label,title,onclick,done=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.title=title;button.setAttribute('aria-label',title);if(done){button.classList.add('is-done');button.dataset.saved='yes';}if(onclick)button.onclick=()=>onclick(button);else button.disabled=true;line.append(button);return button;};
+  const phone=parentNumbers(student).some(item=>item[1]),contact=()=>{if(!phone)line.append('No phone number');};
   // Kakatiya keeps its card buttons under Actions.
   if(displayGroup(student.group)!==ACCOUNTS_GROUP)return null;
   if(selected==='TODAY_ACTION_LIST'||selected==='PERMISSION_TO_ISSUE_PAID')contact();
-  else if(selected.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student);if(!task)return null;const reason=document.createElement('span');reason.textContent=task.label;line.append(reason);if(phone){add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone));add('SMS',blocked?'Give the new date first':'Open this message as an SMS',()=>blocked?askNewDate(student):messageParent(student,phone,true));}else line.append('No phone number');add(task.sent?'\u2713 Message sent':'Message sent',task.sent?'Tap again to undo':'Mark the message as sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key),task.sent);if(!diaryNeeded(student))return line;const diary=diaryWritten(student,task);add(diary?'\u2713 Diary written':'Diary written',diary?'Tap again to undo':'Mark the diary as written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),diary);line.lastChild.classList.add('diary-mark');}
+  else if(selected.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student);if(!task)return null;const reason=document.createElement('span');reason.textContent=task.label;line.append(reason);contact();add(task.sent?'\u2713 Message sent':'Message sent',task.sent?'Tap again to undo':'Mark the message as sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key),task.sent);if(!diaryNeeded(student))return line;const diary=diaryWritten(student,task);add(diary?'\u2713 Diary written':'Diary written',diary?'Tap again to undo':'Mark the diary as written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),diary);line.lastChild.classList.add('diary-mark');}
   else if(selected==='COLLECT_BACK_SLIP'){const done=workItemDone(student,selected)||String(student.slipCollectedKey||'')===effectivePermissionDate(student);add(done?'\u2713 Slip collected':'Mark slip collected',done?'Tap again to undo':'Mark the old slip as collected',button=>savePermissionWorkIssued(student,button,'SLIP_COLLECTED'),done);}
   return line.childNodes.length?line:null;
 }
@@ -1011,7 +1023,10 @@ function paymentCountsAsPaid(entry){return safe(entry.status).trim()==='2'&&Numb
 function yearlyReceiptAmount(entry){const lines=(entry.allocations||[]).filter(line=>Number(line.amount)>0),lineCents=lines.reduce((sum,line)=>sum+Math.round(Number(line.amount)*100),0),receiptCents=Math.round(Number(entry.amount||0)*100),reconciled=lines.length>0&&String(entry.allocationStatus||'').startsWith('reconciled')&&lineCents===receiptCents;if(!reconciled)return {amount:0,exact:false};return {amount:lines.filter(line=>!isExcludedLateFee({feeHead:line.fee_head})).reduce((sum,line)=>sum+Number(line.amount||0),0),exact:true};}
 function studentPayments(student){return (student.ledger||[]).filter(paymentCountsAsPaid);}
 function currentAcademicYearPayments(student){return studentPayments(student).filter(item=>item.currentAcademicYear!==false);}
-function latestPayment(student){const ledgerLatest=currentAcademicYearPayments(student).slice().sort((a,b)=>(Number(b.paymentTimestampMs)||parseDate(b.date)?.getTime()||0)-(Number(a.paymentTimestampMs)||parseDate(a.date)?.getTime()||0))[0]||null,saved=student.latestPayment;if(!saved)return ledgerLatest;if(!ledgerLatest)return saved;return (Number(ledgerLatest.paymentTimestampMs)||parseDate(ledgerLatest.date)?.getTime()||0)>(Number(saved.paymentTimestampMs)||parseDate(saved.date)?.getTime()||0)?ledgerLatest:saved;}
+// A SchoolKnot receipt that names no fee is not shown as the last payment. One of
+// the last two days still counts while its details have not been read.
+function lastPaidCounts(student,entry){const status=String(entry.allocationStatus||'');return KTS_SCHOOLS.includes(safe(student.group))||(status!=='allocation_unavailable'&&(status!=='allocation_not_loaded'||(Number(entry.paymentTimestampMs)||parseDate(entry.date)?.getTime()||0)>Date.now()-2*86400000));}
+function latestPayment(student){const ledgerLatest=currentAcademicYearPayments(student).filter(entry=>lastPaidCounts(student,entry)).sort((a,b)=>(Number(b.paymentTimestampMs)||parseDate(b.date)?.getTime()||0)-(Number(a.paymentTimestampMs)||parseDate(a.date)?.getTime()||0))[0]||null,saved=student.latestPayment;if(!saved)return ledgerLatest;if(!ledgerLatest)return saved;return (Number(ledgerLatest.paymentTimestampMs)||parseDate(ledgerLatest.date)?.getTime()||0)>(Number(saved.paymentTimestampMs)||parseDate(saved.date)?.getTime()||0)?ledgerLatest:saved;}
 function lastPaidLabel(payment){const date=parseDate(payment?.date),dateText=date?`${String(date.getDate()).padStart(2,'0')} ${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]}`:safe(payment?.date),monthMatch=safe(payment?.feeMonth).match(/^(\d{4})-(\d{2})$/),month=monthMatch?['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Number(monthMatch[2])-1]:'';return dateText+(month?` - ${month}`:'');}
 function totalPaid(student){return Number.isFinite(Number(student.totalPaid))?Number(student.totalPaid):currentAcademicYearPayments(student).reduce((sum,item)=>sum+Number(item.amount||0),0);}
 function paidInCurrentAcademicYear(student){return totalPaid(student);}
@@ -1690,7 +1705,7 @@ function isUncertainWriteTransportError(error){return error?.outcomeUnknown===tr
 // While a mark is being saved, a fresh student list can arrive that does not
 // have it yet. Keep the same student row, with what staff just tapped.
 const EXCEPTION_FIELDS=['temporaryAuthorizations','cardHoldAuthorization','oneDayPermissionAuthorization','permissionDate','permissionDateSource','permissionDateUpdatedAt','permissionHistory','permissionRecordConflict','permissionWorkNoPaymentKey'];
-const CARD_FIELDS=['cardStatus','cardStatusUpdatedAt','cardWorkIssuedPaymentKey','manualActionState','manualActionUpdatedAt'],PERMISSION_FIELDS=['permissionDate','permissionDateSource','permissionDateUpdatedAt','permissionHistory','permissionRecordConflict','partialPaymentReviewDate','partialPaymentReviewPending'],MARK_FIELDS=['permissionWorkIssuedPaymentKey','expiringTomorrowMessageKey','expiringTomorrowMessageSentAt','permissionGivenTodayMessageKey','permissionGivenTodayMessageSentAt','diaryWrittenKey','diaryWrittenAt','slipCollectedKey','slipCollectedMessageKey','slipCollectedMessageSentAt','permissionSlipMessageKey','partialPaymentMessageKey','partialPaymentMessageSentAt'];
+const CARD_FIELDS=['cardStatus','cardStatusUpdatedAt','cardWorkIssuedPaymentKey','manualActionState','manualActionUpdatedAt'],PERMISSION_FIELDS=['permissionDate','permissionDateSource','permissionDateUpdatedAt','permissionHistory','permissionRecordConflict','partialPaymentReviewDate','partialPaymentReviewPending'],MARK_FIELDS=['permissionWorkIssuedPaymentKey','permissionWorkIssuedAt','expiringTomorrowMessageKey','expiringTomorrowMessageSentAt','permissionGivenTodayMessageKey','permissionGivenTodayMessageSentAt','diaryWrittenKey','diaryWrittenAt','slipCollectedKey','slipCollectedMessageKey','slipCollectedMessageSentAt','permissionSlipMessageKey','partialPaymentMessageKey','partialPaymentMessageSentAt'];
 const savingStudents=new Map(),SAVED_FIELDS={saveActionState:CARD_FIELDS,savePermission:PERMISSION_FIELDS,reviewPartialPayment:PERMISSION_FIELDS,saveWorkIssue:[...MARK_FIELDS,...CARD_FIELDS],saveTemporaryAuthorization:EXCEPTION_FIELDS,revokeTemporaryAuthorization:EXCEPTION_FIELDS};
 function keepStudentsBeingSaved(dashboard,exceptKey=''){
   for(const [key,entry] of savingStudents){
@@ -1711,7 +1726,7 @@ function savePermissionWorkIssued(student,button,workType='PERMISSION',explicitK
   const undoing=button.dataset.saved==='yes';if(button.disabled&&!undoing)return;
   const messageStatusOnly=workType==='SLIP_MESSAGE'||workType==='PERMISSION_MESSAGE';
   const field=workType==='CARD'?'cardWorkIssuedPaymentKey':workType==='MESSAGE'?'expiringTomorrowMessageKey':workType==='GIVEN_MESSAGE'?'permissionGivenTodayMessageKey':workType==='DIARY_WRITTEN'?'diaryWrittenKey':workType==='SLIP_COLLECTED'?'slipCollectedKey':workType==='SLIP_MESSAGE'?'slipCollectedMessageKey':workType==='PERMISSION_MESSAGE'?'permissionSlipMessageKey':workType==='PARTIAL_PAYMENT_MESSAGE'?'partialPaymentMessageKey':'permissionWorkIssuedPaymentKey';
-  const sentAtField=workType==='MESSAGE'?'expiringTomorrowMessageSentAt':workType==='GIVEN_MESSAGE'?'permissionGivenTodayMessageSentAt':workType==='SLIP_MESSAGE'?'slipCollectedMessageSentAt':workType==='PARTIAL_PAYMENT_MESSAGE'?'partialPaymentMessageSentAt':workType==='DIARY_WRITTEN'?'diaryWrittenAt':'',oldSentAt=sentAtField?String(student[sentAtField]||''):'';
+  const sentAtField=workType==='MESSAGE'?'expiringTomorrowMessageSentAt':workType==='GIVEN_MESSAGE'?'permissionGivenTodayMessageSentAt':workType==='SLIP_MESSAGE'?'slipCollectedMessageSentAt':workType==='PARTIAL_PAYMENT_MESSAGE'?'partialPaymentMessageSentAt':workType==='DIARY_WRITTEN'?'diaryWrittenAt':workType==='PERMISSION'?'permissionWorkIssuedAt':'',oldSentAt=sentAtField?String(student[sentAtField]||''):'';
   const oldKey=String(student[field]||''),oldCardStatus=student.cardStatus,oldCardStatusUpdatedAt=student.cardStatusUpdatedAt,oldManualActionState=student.manualActionState;
   const key=undoing?oldKey:(explicitKey||(workType==='CARD'?'CARD_ELIGIBLE':workType==='PERMISSION'?permissionSlipKey(student):workType==='PERMISSION_MESSAGE'?(bulkPermissionSlipKey(student)||currentYearPaymentWorkKey(student)):workType==='PARTIAL_PAYMENT_MESSAGE'?String(student.partialPaymentEventKey||''):workType==='MESSAGE'?permissionExpiringTomorrowWorkKey(student):workType==='GIVEN_MESSAGE'?permissionGivenTodayMessageKey(student):workType==='SLIP_COLLECTED'||workType==='SLIP_MESSAGE'?effectivePermissionDate(student):''));
   if(!undoing&&!key){status('Cannot save this task','This item is no longer in the current list. Refresh and try again.',true);return;}
@@ -1968,11 +1983,11 @@ function renderRows({refreshCounts=true,reuseFiltered=false,sortFiltered=false}=
   updateInchargeSelectedBalance();
   const moreButton=document.getElementById('loadMoreStudents');moreButton.hidden=filteredStudents.length<=rowLimit;moreButton.textContent=`Load next ${Math.min(100,filteredStudents.length-rowLimit)} students (${Math.min(rowLimit,filteredStudents.length)} of ${filteredStudents.length} shown)`;
   if(!filteredStudents.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=COLUMN_KEYS.length;td.className='empty';td.textContent=query?'No students match your search.':'No students match these filters.';tr.append(td);body.append(tr);return;}
-  const drawRow=student=>{const tr=document.createElement('tr'),workClass=sessionStorage.getItem('edunidhi_session')?inchargeWorkRowClass(student):'';tr.dataset.admission=safe(student.admission);tr.dataset.group=safe(student.group);if(workClass)tr.classList.add(...workClass.split(' '));const tone=permissionTone(student);if(tone)tr.classList.add(tone);COLUMN_KEYS.forEach(key=>tr.append(createCell(key,student)));return tr;},shown=filteredStudents.slice(0,rowLimit);body.append(...shown.slice(0,firstRows).map(drawRow));if(shown.length>firstRows)drawRowsLater(body,shown.slice(firstRows),drawRow);
+  const drawRow=student=>{const tr=document.createElement('tr'),workClass=sessionStorage.getItem('edunidhi_session')?inchargeWorkRowClass(student):'';tr.dataset.admission=safe(student.admission);tr.dataset.group=safe(student.group);if(workClass)tr.classList.add(...workClass.split(' '));const tone=permissionTone(student);if(tone)tr.classList.add(tone);COLUMN_KEYS.forEach(key=>tr.append(createCell(key,student)));openOnTap(tr,tr.querySelector('.student-name'),student);return tr;},shown=filteredStudents.slice(0,rowLimit);body.append(...shown.slice(0,firstRows).map(drawRow));if(shown.length>firstRows)drawRowsLater(body,shown.slice(firstRows),drawRow);
 }
 function createCell(key,student){
   const td=document.createElement('td'),last=latestPayment(student);td.dataset.key=key;
-  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=`${safe(student.name)} — ${safe(student.className)||'Class not listed'}`;const marks=studentMarks(student);if(marks.length){const box=document.createElement('span');box.className='family-marks';box.textContent=marks.map(item=>item[0]).join(' ');box.title=marks.map(item=>item[1]).join(', ');box.setAttribute('role','img');box.setAttribute('aria-label',box.title);name.append(box);}meta.className='student-meta';const shownAdmission=String(student.displayAdmission||student.admission||'');meta.textContent='Adm. '+safe(/^KTS::/i.test(shownAdmission)?(student.rollNo||'Not listed'):shownAdmission);dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>[month[0]+month.slice(1,3).toLowerCase(),amounts[month]]);if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push(['No date',amounts[UNSCHEDULED_MONTH]]);if(parts.length)parts.forEach(([month,amount])=>{const part=document.createElement('span'),label=document.createElement('small');part.className='due-part';label.textContent=month;part.append(label,` ${money(amount)}`);dues.append(part,' ');});else{dues.classList.add('no-dues');dues.textContent='No dues';}td.append(name,meta);if(document.getElementById('permissionFilter').value!=='BIOMETRIC_TO_ISSUE')td.append(dues);const task=schoolTaskLine(student);if(task)td.append(task);openOnTap(td,name,student);}
+  if(key==='student'){const name=document.createElement('div'),meta=document.createElement('div'),dues=document.createElement('div');name.className='student-name';name.textContent=`${safe(student.name)} — ${safe(student.className)||'Class not listed'}`;const marks=studentMarks(student);if(marks.length){const box=document.createElement('span');box.className='family-marks';box.textContent=marks.map(item=>item[0]).join(' ');box.title=marks.map(item=>item[1]).join(', ');box.setAttribute('role','img');box.setAttribute('aria-label',box.title);name.append(box);}meta.className='student-meta';const shownAdmission=String(student.displayAdmission||student.admission||'');meta.textContent='Adm. '+safe(/^KTS::/i.test(shownAdmission)?(student.rollNo||'Not listed'):shownAdmission);dues.className='dues-line';const amounts=pastDueMonthAmounts(student),parts=MONTH_ORDER.filter(month=>amounts[month]>0).map(month=>[month[0]+month.slice(1,3).toLowerCase(),amounts[month]]);if(Number(amounts[UNSCHEDULED_MONTH]||0)>0)parts.push(['No date',amounts[UNSCHEDULED_MONTH]]);if(parts.length)parts.forEach(([month,amount])=>{const part=document.createElement('span'),label=document.createElement('small');part.className='due-part';label.textContent=month;part.append(label,` ${money(amount)}`);dues.append(part,' ');});else{dues.classList.add('no-dues');dues.textContent='No dues';}td.append(name,meta);if(document.getElementById('permissionFilter').value!=='BIOMETRIC_TO_ISSUE')td.append(dues);const task=schoolTaskLine(student);if(task)td.append(task);}
   else if(key==='lastPaid'&&(student.lastPaidUnavailable||student.financialRecordConflict)){td.className='last-paid financial-record-conflict';td.textContent='CHECK PAYMENT';td.title=student.financialRecordConflict?'A receipt could not be safely assigned to one group-scoped student identity. No receipt was added to this student total.':'The last payment will show here once the full list opens.';}
   else if(key==='lastPaid'){td.className='last-paid';if(last){const amount=document.createElement('strong'),date=document.createElement('small');amount.textContent=money(last.amount);date.textContent=lastPaidLabel(last);td.append(amount,date);td.title=last.feeMonth?'Latest recorded payment; the month shown is the latest fee month covered by this receipt.':'Latest recorded payment; no fee month is available for this receipt.';}else{td.textContent='No receipt';td.title='No payment receipt was found for this student.';}}
    else if(key==='dueTillDate'){td.className='due-amount';td.textContent=money(pastDueTotal(student));td.title='Past-due fees through the selected date. Late fees are not included.';}
@@ -2071,9 +2086,9 @@ function normalizedIndianMobile(value){
   return '';
 }
 // Every row button has a small sign beside its word. The sign follows the button's kind.
-const WORK_ICONS={stop:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',tick:'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>',ledger:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',whatsapp:'<svg viewBox="0 0 24 24"><path d="M12 2a9.900 9.900 0 0 0-8.500 15L2 22l5.100-1.400A9.900 9.900 0 1 0 12 2Zm0 1.800a8.100 8.100 0 1 1-4.300 15l-.3-.2-2.800.8.800-2.800-.2-.3A8.100 8.100 0 0 1 12 3.800Zm-3.400 4c-.2 0-.5.1-.7.300-.6.600-.9 1.300-.9 2.100 0 1 .5 2 1.300 3 1.300 1.800 3 3.100 5 3.700 1.700.5 3 .1 3.600-1.100.2-.5.2-.9.100-1.100-.2-.3-1.900-1.100-2.300-1.200-.2-.1-.4 0-.6.200l-.8 1c-.1.200-.3.200-.5.100-1.500-.6-2.600-1.600-3.400-3-.1-.2-.1-.4.100-.5l.6-.7c.1-.2.200-.4.100-.6l-.8-1.800c-.1-.3-.4-.4-.8-.4Z"/></svg>',sms:'<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>',pencil:'<svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.800 0l.7.700a2 2 0 0 1 0 2.800L8.500 19z"/><path d="m14.500 6 3.500 3.500"/></svg>',plane:'<svg viewBox="0 0 24 24"><path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>',card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="11" r="1.800"/><path d="M6 15.500h5M14 10h4M14 14h4"/></svg>',slip:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'};
+const WORK_ICONS={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3.3-3.3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0L5 13.3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',stop:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',tick:'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>',ledger:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',whatsapp:'<svg viewBox="0 0 24 24"><path d="M12 2a9.900 9.900 0 0 0-8.500 15L2 22l5.100-1.400A9.900 9.900 0 1 0 12 2Zm0 1.800a8.100 8.100 0 1 1-4.300 15l-.3-.2-2.800.8.800-2.800-.2-.3A8.100 8.100 0 0 1 12 3.800Zm-3.400 4c-.2 0-.5.1-.7.300-.6.600-.9 1.300-.9 2.100 0 1 .5 2 1.300 3 1.300 1.800 3 3.100 5 3.700 1.700.5 3 .1 3.600-1.100.2-.5.2-.9.100-1.100-.2-.3-1.900-1.100-2.300-1.200-.2-.1-.4 0-.6.200l-.8 1c-.1.200-.3.200-.5.100-1.500-.6-2.600-1.600-3.400-3-.1-.2-.1-.4.100-.5l.6-.7c.1-.2.200-.4.100-.6l-.8-1.800c-.1-.3-.4-.4-.8-.4Z"/></svg>',sms:'<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5"/></svg>',pencil:'<svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.800 0l.7.700a2 2 0 0 1 0 2.800L8.500 19z"/><path d="m14.500 6 3.500 3.500"/></svg>',plane:'<svg viewBox="0 0 24 24"><path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>',card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="11" r="1.800"/><path d="M6 15.500h5M14 10h4M14 14h4"/></svg>',slip:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'};
 Object.assign(WORK_ICONS,{call:'<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92Z"/></svg>',rupee:'<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 0 1 0 10H6l8 7"/></svg>',settings:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'});
-function buttonIcon(className,label){if(label==='Give date')return WORK_ICONS.clock;const has=name=>className.split(' ').includes(name),kind=[['collect-btn','rupee'],['ledger-btn','ledger'],['settings-btn','settings'],['wa-btn','whatsapp'],['sms-btn','sms'],['call-btn','call'],['stop-btn','stop'],['send-btn','send']].find(([name])=>has(name));if(kind)return WORK_ICONS[kind[1]];if(has('one-day-btn'))return has('is-issued')?WORK_ICONS.tick:WORK_ICONS.clock;if(!has('issued-btn'))return WORK_ICONS.tick;const sign=has('diary-btn')?'pencil':/sent/i.test(label)?'plane':/collect/i.test(label)?'back':/card/i.test(label)?'card':'slip';return WORK_ICONS[sign].replace('<svg','<svg class="when-left"')+WORK_ICONS.tick.replace('<svg','<svg class="when-done"');}
+function buttonIcon(className,label){if(label==='Give date')return WORK_ICONS.clock;const has=name=>className.split(' ').includes(name),kind=[['collect-btn','rupee'],['ledger-btn','ledger'],['settings-btn','settings'],['link-btn','link'],['wa-btn','whatsapp'],['sms-btn','sms'],['call-btn','call'],['stop-btn','stop'],['send-btn','send']].find(([name])=>has(name));if(kind)return WORK_ICONS[kind[1]];if(has('one-day-btn'))return has('is-issued')?WORK_ICONS.tick:WORK_ICONS.clock;if(!has('issued-btn'))return WORK_ICONS.tick;const sign=has('diary-btn')?'pencil':/sent/i.test(label)?'plane':/collect/i.test(label)?'back':/card/i.test(label)?'card':'slip';return WORK_ICONS[sign].replace('<svg','<svg class="when-left"')+WORK_ICONS.tick.replace('<svg','<svg class="when-done"');}
 function actionButton(className,label,title){const button=document.createElement('button');button.type='button';button.className=className;button.setAttribute('aria-label',title);button.title=title;button.innerHTML=buttonIcon(className,label);const text=document.createElement('span');text.textContent=label;button.append(text);return button;}
 function selectedStudentWorkType(student){const selected=document.getElementById('permissionFilter').value;if(selected==='BIOMETRIC_TO_ISSUE')return noCardView()?'':'CARD';if(selected==='PERMISSION_TO_ISSUE_PAID')return 'PERMISSION';if(selected==='PARENT_MESSAGES_TODAY')return parentMessageTask(student)?.workType||'';if(selected==='PERMISSION_GIVEN_TODAY')return 'GIVEN_MESSAGE';if(selected==='EXPIRING_TOMORROW')return 'MESSAGE';if(selected==='COLLECT_BACK_SLIP')return 'SLIP_COLLECTED';return '';}
 // Someone who paid a part and has no date running gets no message until staff
@@ -2160,18 +2175,47 @@ function openWhatsApp(phone,message){window.open(`https://wa.me/${phone}?text=${
 // message as many, so an SMS says Rs. instead.
 function smsText(message){return String(message).replace(/\*/g,'').replace(/\u20b9\s*/g,'Rs.').replace(/\u2022/g,'-').trim();}
 function openSms(phone,message){window.location.href=`sms:+${phone}?body=${encodeURIComponent(smsText(message))}`;}
-// WhatsApp, SMS and Call for the father and for the mother.
-function parentContactRows(student){
-  const rows=document.createElement('div'),numbers=[['Father',normalizedIndianMobile(student.fatherMobile)],['Mother',normalizedIndianMobile(student.motherMobile)]],saved=normalizedIndianMobile(student.phone);rows.className='parent-contacts';
-  if(!numbers[0][1]&&!numbers[1][1]&&saved)numbers.splice(0,2,['Parent',saved]);
-  numbers.forEach(([who,phone])=>{
+// Why a fee message is not open for this student now, or nothing.
+function messageStop(student){return newDateNeeded(student)?'Give the new date first':!(pastDueTotal(student)>0)||(feeClearanceEligible(student)&&!smallDue(student))?'No fee message is needed':'';}
+function parentNumbers(student){
+  const numbers=[['Father',normalizedIndianMobile(student.fatherMobile)],['Mother',normalizedIndianMobile(student.motherMobile)]],saved=normalizedIndianMobile(student.phone);
+  return !numbers[0][1]&&!numbers[1][1]&&saved?[['Parent',saved]]:numbers;
+}
+// Father: Call, SMS, WhatsApp. Mother: the same. Every list uses these two boxes.
+// In the message lists a missing date is asked for when the button is pressed.
+function parentContactRows(student,ask=false){
+  const rows=document.createElement('div'),stop=ask?'':messageStop(student),send=(phone,sms)=>ask&&newDateNeeded(student)?askNewDate(student):messageParent(student,phone,sms);rows.className='parent-contacts';
+  parentNumbers(student).forEach(([who,phone])=>{
     const row=document.createElement('div'),label=document.createElement('b');label.textContent=who;row.append(label);
     if(!phone){const none=document.createElement('small');none.textContent='No number';row.append(none);}
-    else [['wa-btn','WhatsApp',()=>messageParent(student,phone)],['sms-btn','SMS',()=>messageParent(student,phone,true)],['call-btn','Call',()=>{window.location.href=`tel:+${phone}`;}]].forEach(([className,text,onclick])=>{const button=actionButton(`contact-btn ${className}`,text,`${text} ${who.toLowerCase()}`);if(className!=='call-btn'&&newDateNeeded(student)){button.disabled=true;button.title='Give the new date first';}else button.onclick=onclick;row.append(button);});
+    else [['call-btn','Call',()=>{window.location.href=`tel:+${phone}`;}],['sms-btn','SMS',()=>send(phone,true)],['wa-btn','WhatsApp',()=>send(phone,false)]].forEach(([className,text,onclick])=>{const button=actionButton(`contact-btn ${className}`,text,`${text} ${who.toLowerCase()}`);if(className!=='call-btn'&&stop){button.disabled=true;button.title=stop;}else button.onclick=onclick;row.append(button);});
     rows.append(row);
   });
   return rows;
 }
+// ---- The page where parents pay online (Kakatiya and Sri Gayatri) ----
+const PAY_PAGE='https://joshisgroupofschools.github.io/edunidhi-schoolknot-website/pay/';
+function payLink(student){return PAY_PAGE+(displayGroup(student.group)===ACCOUNTS_GROUP?'?school=gayatri':'');}
+// No amount is written: the page itself shows the parent what is left to pay.
+function payLinkText(student,phone){
+  const name=safe(student.name).trim(),className=classLabel(student.className);
+  return [`Dear Parent, you can pay the school fees of *${name}${className?` (${className})`:''}* online.`,payLink(student),`Open the link and enter this mobile number: *${String(phone).slice(-10)}*`,'Pay by UPI, card or net banking. Please pay only once.'].join('\n');
+}
+function sendPayLink(student,phone,sms=false){
+  const go=()=>(sms?openSms:openWhatsApp)(phone,payLinkText(student,phone));
+  return checkPaymentsFirst({student,ready:'No new payment from this parent.',button:sms?'Open SMS':'Open WhatsApp',go,decide(){
+    const now=findStudentAgain(student);if(now&&outstandingTotal(now)>0)return false;
+    showMessageCheck(now?'Fee is paid':'Student not in the list now','The link was not sent.','OK');return true;
+  }});
+}
+function openPayLink(button,student){
+  const numbers=parentNumbers(student).filter(item=>item[1]);
+  if(!numbers.length){showMessageCheck('Save the mobile number first','The parent opens the link with this number. Save it in Settings, then send the link.','Open Settings',()=>openStudentForm('FEE_STRUCTURE',student));return;}
+  showMoreMenu(button,[...numbers.flatMap(([who,phone])=>[[`${who}: WhatsApp`,()=>sendPayLink(student,phone)],[`${who}: SMS`,()=>sendPayLink(student,phone,true)]]),null,['Copy the link',()=>copyPayLink(student)]]);
+  button.removeAttribute('aria-expanded');
+}
+function copyPayLink(student){const link=payLink(student);return Promise.resolve().then(()=>navigator.clipboard.writeText(link)).then(()=>status('Link copied','Paste it where you want to send it.')).catch(()=>window.prompt('Copy this link',link));}
+function payLinkButton(student,className){const button=actionButton(className,'Online link','Send the link to pay online');button.setAttribute('aria-haspopup','menu');button.onclick=event=>{event.stopPropagation();openPayLink(button,student);};return button;}
 // Two quick taps on one button are one tap: the second must not undo the first.
 const lastTaps=new WeakMap();
 function secondTap(student,label){const now=Date.now(),last=lastTaps.get(student);lastTaps.set(student,{label,at:now});return Boolean(last&&last.label===label&&now-last.at<900);}
@@ -2179,10 +2223,10 @@ function secondTap(student,label){const now=Date.now(),last=lastTaps.get(student
 function buildWorkActions(student,selected){
   const wrap=document.createElement('div');wrap.className='actions work-actions';
   const add=(className,label,title,onclick,disabled=false)=>{const button=actionButton(`work-btn ${className}`,label,title);button.disabled=disabled;if(!disabled)button.onclick=()=>onclick(button);wrap.append(button);return button;};
-  const addTick=(done,label,doneLabel,tapped,extra='')=>{const onclick=button=>{if(secondTap(student,label))return;tapped(button);};const button=add(`issued-btn${extra?` ${extra}`:''}${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label,onclick);if(done)button.dataset.saved='yes';button.style?.setProperty?.('--steady',`${Math.ceil(Math.max(label.length,doneLabel.length)*6.7+40)}px`);};
+  const addTick=(done,label,doneLabel,tapped,extra='')=>{const onclick=button=>{if(secondTap(student,label))return;tapped(button);};const button=add(`issued-btn mark-btn${extra?` ${extra}`:''}${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label,onclick);if(done)button.dataset.saved='yes';button.style?.setProperty?.('--steady',`${Math.ceil(Math.max(label.length,doneLabel.length)*6.7+40)}px`);};
   const addLedger=()=>{return add('ledger-btn','Ledger','Open the fee ledger',()=>openLedger(student));};
   const done=workItemDone(student,selected);
-  if(selected==='BIOMETRIC_TO_ISSUE'){if(!noCardView())addTick(done,'Mark card issued','Card issued',button=>savePermissionWorkIssued(student,button,'CARD'));if(smallDue(student)){const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'';add('wa-btn','WhatsApp','Remind about the small due on WhatsApp',()=>messageParent(student,phone),!phone);add('sms-btn','SMS','Remind about the small due by SMS',()=>messageParent(student,phone,true),!phone);}const till=cardExceptionTill(student);if(till&&!noCardView())add('one-day-btn',`Exception till ${formatPermissionDisplayDate(till)}`,'Change or remove this exception',()=>openCardHoldDialog(student));addLedger();return wrap;}
+  if(selected==='BIOMETRIC_TO_ISSUE'){if(!noCardView())addTick(done,'Mark card issued','Card issued',button=>savePermissionWorkIssued(student,button,'CARD'));const till=cardExceptionTill(student);if(till&&!noCardView())add('one-day-btn',`Exception till ${formatPermissionDisplayDate(till)}`,'Change or remove this exception',()=>openCardHoldDialog(student));addLedger();if(smallDue(student))wrap.append(parentContactRows(student));return wrap;}
   if(selected==='COLLECT_BACK_CARD'){addTick(done,'Mark collected','Collected back',button=>saveCardCollected(student,button));add('one-day-btn','Exception','Choose the date till which this student can have the card',()=>openCardHoldDialog(student));addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'&&noSlipGroup(student.group)){addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'){
@@ -2196,12 +2240,9 @@ function buildWorkActions(student,selected){
     add(`one-day-btn${oneDay?' is-issued':''}`,'One day',oneDay?'Given for today. Tap again to undo.':'Give permission for today only',button=>oneDay?undoOneDayPermission(student,button):grantOneDayPermission(student,button));addLedger();return wrap;
   }
   const task=parentMessageTask(student);if(!task)return null;
-  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',blocked=newDateNeeded(student);wrap.classList.add('message-actions');
-  add('wa-btn','WhatsApp','Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone),!phone);
-  add('sms-btn','SMS','Open this message as an SMS',()=>blocked?askNewDate(student):messageParent(student,phone,true),!phone);
   addTick(task.sent,'Mark sent','Message sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key));
   if(diaryNeeded(student))addTick(diaryWritten(student,task),'Mark diary','Diary written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),'diary-btn');
-  return wrap;
+  wrap.append(parentContactRows(student,true));return wrap;
 }
 function workTaskKey(student,type,explicitKey=''){if(explicitKey)return String(explicitKey);if(type==='CARD')return 'CARD_ELIGIBLE';if(type==='PERMISSION')return permissionSlipKey(student);if(type==='SLIP_COLLECTED')return effectivePermissionDate(student);if(['MESSAGE','GIVEN_MESSAGE','SLIP_MESSAGE','PARTIAL_PAYMENT_MESSAGE'].includes(type))return parentMessageReasons(student).find(reason=>reason.workType===type)?.key||'';if(type==='PERMISSION_MESSAGE')return bulkPermissionSlipKey(student)||currentYearPaymentWorkKey(student);return '';}
 function workTaskSavedKey(student,type){return String((type==='CARD'?student.cardWorkIssuedPaymentKey:type==='MESSAGE'?student.expiringTomorrowMessageKey:type==='GIVEN_MESSAGE'?student.permissionGivenTodayMessageKey:type==='DIARY_WRITTEN'?student.diaryWrittenKey:type==='SLIP_COLLECTED'?student.slipCollectedKey:type==='SLIP_MESSAGE'?student.slipCollectedMessageKey:type==='PERMISSION_MESSAGE'?student.permissionSlipMessageKey:type==='PARTIAL_PAYMENT_MESSAGE'?student.partialPaymentMessageKey:student.permissionWorkIssuedPaymentKey)||'');}
@@ -2212,25 +2253,11 @@ function buildActions(student){
   if(data?.financialDataUnavailable){const ledger=actionButton('ledger-btn','Ledger','Open the student ledger');ledger.onclick=()=>openLedger(student);const note=document.createElement('small');note.textContent='Please wait';wrap.append(ledger,note);return wrap;}
   const selectedWork=document.getElementById('permissionFilter').value;
   if(['BIOMETRIC_TO_ISSUE','COLLECT_BACK_CARD','PERMISSION_TO_ISSUE_PAID','TODAY_ACTION_LIST','PARENT_MESSAGES_TODAY','PARENT_MESSAGES_SENT_TODAY'].includes(selectedWork)){const work=buildWorkActions(student,selectedWork);if(work)return work;}
-  if(selectedWork==='COLLECT_BACK_SLIP')wrap.classList.add('slip-collection-actions');
-  if(sessionStorage.getItem('edunidhi_session')&&selectedWork==='COLLECT_BACK_SLIP'){const expiry=effectivePermissionDate(student),collected=String(student.slipCollectedKey||'')===expiry,messageSent=String(student.slipCollectedMessageKey||'')===expiry,button=actionButton(`issued-btn${collected?' is-issued':''}`,collected?'Collected ✓':'Collected','Mark expired permission slip collected back'),phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',fatherPhone=normalizedIndianMobile(student.fatherMobile),motherPhone=normalizedIndianMobile(student.motherMobile),messageButton=actionButton('wa-btn','WhatsApp','Open expiry reminder in WhatsApp'),sentButton=actionButton(`issued-btn message-sent-status${messageSent?' is-issued':''}`,messageSent?'Message sent ✓':'Message sent',messageSent?'Message sent status saved':'Mark only after you send the message'),sms=actionButton('sms-btn','SMS','Prepare SMS expiry reminder'),father=actionButton('call-btn','Father','Call father'),mother=actionButton('call-btn','Mother','Call mother');button.disabled=false;if(collected)button.dataset.saved='yes';sentButton.disabled=false;if(messageSent)sentButton.dataset.saved='yes';messageButton.disabled=!phone;sms.disabled=!phone;father.disabled=!fatherPhone;mother.disabled=!motherPhone;button.onclick=()=>savePermissionWorkIssued(student,button,'SLIP_COLLECTED');sentButton.onclick=()=>savePermissionWorkIssued(student,sentButton,'SLIP_MESSAGE');const blocked=newDateNeeded(student);if(phone)messageButton.onclick=()=>blocked?askNewDate(student):messageParent(student,phone);if(phone)sms.onclick=()=>blocked?askNewDate(student):messageParent(student,phone,true);if(fatherPhone)father.onclick=()=>window.location.href=`tel:+${fatherPhone}`;if(motherPhone)mother.onclick=()=>window.location.href=`tel:+${motherPhone}`;wrap.append(button,messageButton,sentButton,sms,father,mother);return wrap;}
-  const workType=selectedStudentWorkType(student),workKey=workTaskKey(student,workType),isIssued=Boolean(workType&&((workKey&&workTaskSavedKey(student,workType)===workKey)||(workType==='CARD'&&cardAlreadyIssued(student)))),taskLabel=workType==='MESSAGE'||workType==='GIVEN_MESSAGE'?'Message sent':workType==='CARD'||workType==='PERMISSION'?'Issued':'Slip issued';
-  const ledger=workType?actionButton(`issued-btn${isIssued?' is-issued':''}`,isIssued?`${taskLabel} ✓`:taskLabel,isIssued?`${taskLabel} already recorded`:(workType==='MESSAGE'||workType==='GIVEN_MESSAGE'?'Mark reminder message sent':workType==='CARD'?'Mark biometric card issued':'Mark permission slip issued')):actionButton('ledger-btn','Ledger','Open payment ledger');
-  if(workType){ledger.disabled=false;if(isIssued)ledger.dataset.saved='yes';ledger.onclick=()=>savePermissionWorkIssued(student,ledger,workType);}else ledger.onclick=()=>openLedger(student);
-  const wa=actionButton('wa-btn','WhatsApp','Prepare WhatsApp fee reminder');
-  const sms=actionButton('sms-btn','SMS','Prepare SMS fee reminder');
-  const permissionMessageSent=workType==='PERMISSION'&&Boolean(workKey)&&workTaskSavedKey(student,'PERMISSION_MESSAGE')===workKey,sentButton=workType==='PERMISSION'?actionButton(`issued-btn message-sent-status${permissionMessageSent?' is-issued':''}`,permissionMessageSent?'Message sent ✓':'Message sent',permissionMessageSent?'Message sent status saved':'Mark only after you send the message'):null;if(sentButton){sentButton.disabled=permissionMessageSent;if(!permissionMessageSent)sentButton.onclick=()=>savePermissionWorkIssued(student,sentButton,'PERMISSION_MESSAGE');}
-  const father=normalizedIndianMobile(student.fatherMobile),mother=normalizedIndianMobile(student.motherMobile),messagePhone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',hasBalance=pastDueTotal(student)>0;
-  if(newDateNeeded(student)){wa.disabled=true;sms.disabled=true;wa.title='Give the new date first';sms.title=wa.title;}
-  else if(!hasBalance||(feeClearanceEligible(student)&&!smallDue(student))){wa.disabled=true;sms.disabled=true;wa.title='No fee reminder is needed; this student is ready for a biometric card.';sms.title=wa.title;}
-  else if(!messagePhone||!hasBalance){wa.disabled=true;sms.disabled=true;const reason=!messagePhone?'No valid parent mobile number is on file':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
-  else{wa.onclick=()=>messageParent(student,messagePhone);sms.onclick=()=>messageParent(student,messagePhone,true);}
-  const callFather=actionButton('call-btn','Father','Call father'),callMother=actionButton('call-btn','Mother','Call mother');
-  callFather.disabled=!father;callMother.disabled=!mother;
-  if(father)callFather.onclick=()=>window.location.href=`tel:+${father}`;else callFather.title='No father mobile number is on file';
-  if(mother)callMother.onclick=()=>window.location.href=`tel:+${mother}`;else callMother.title='No mother mobile number is on file';
-  wrap.append(ledger,wa);if(sentButton)wrap.append(sentButton);wrap.append(sms,callFather,callMother);
-  return wrap;
+  // Everywhere else: the ledger and the two parents.
+  wrap.classList.add('work-actions');
+  if(selectedWork==='COLLECT_BACK_SLIP'){const expiry=effectivePermissionDate(student),mark=(done,label,doneLabel,type)=>{const button=actionButton(`work-btn issued-btn mark-btn${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label);if(done)button.dataset.saved='yes';button.onclick=()=>savePermissionWorkIssued(student,button,type);wrap.append(button);};mark(String(student.slipCollectedKey||'')===expiry,'Mark collected','Collected','SLIP_COLLECTED');mark(String(student.slipCollectedMessageKey||'')===expiry,'Mark sent','Message sent','SLIP_MESSAGE');}
+  else{const ledger=actionButton('work-btn ledger-btn','Ledger','Open payment ledger');ledger.onclick=()=>openLedger(student);wrap.append(ledger);}
+  wrap.append(parentContactRows(student,selectedWork==='COLLECT_BACK_SLIP'));return wrap;
 }
 function openLedger(student){
   const admission=safe(student?.admission||''),identity=`${safe(student?.group||'')}|${admission}`;if(!admission)return;activeLedgerAdmission=identity;
@@ -2309,12 +2336,12 @@ function ledgerSection(title,note,...content){const section=analyticsNode('secti
 function renderLedger(student,note=''){
   const list=document.getElementById('ledgerList'),printed=analyticsNode('p','ledger-printed');printed.id='ledgerPrinted';
   const receipts=(student.ledger||[]).slice().sort((a,b)=>(parseDate(a.date)?.getTime()||0)-(parseDate(b.date)?.getTime()||0)),payments=receipts.filter(paymentCountsAsPaid).map(entry=>({day:toIsoDate(entry.date),amount:Number(entry.amount)||0})).filter(item=>item.day);
-  const names={PERMISSION:'Permission',BULK:'Permission to all (bulk)',ONE_DAY:'One day permission',REMOVED:'Permission'},two=(first,second)=>{const cell=analyticsNode('span','ledger-two',first);if(second)cell.append(analyticsNode('small','',second));return cell;},time=value=>new Date(value).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const two=(first,second)=>{const cell=analyticsNode('span','ledger-two',first);if(second)cell.append(analyticsNode('small','',second));return cell;},time=value=>new Date(value).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const events=permissionLines(student).map(event=>{
     const outcome=permissionOutcome(event,payments),result=analyticsNode('span',`ledger-result is-${outcome.tone}`,outcome.text);
-    return [two(ledgerDate(event.changedAt),time(event.changedAt)),ledgerDate(event.permissionDate)||'Not recorded',names[event.type]||'Permission',result];
+    return [two(ledgerDate(event.changedAt),time(event.changedAt)),ledgerDate(event.permissionDate)||'Not recorded',result];
   });
-  const count=permissionGivenDays(student).length,permissionBlock=ledgerSection('Permission record',count?`Given on ${count} ${count===1?'day':'days'} this school year. Newest first.`:'',ledgerTable('ledger-proof',['Given on','Valid till','Type','What happened'],events,'No permission has been given.'));
+  const count=permissionGivenDays(student).length,permissionBlock=ledgerSection('Permission record',count?`Given on ${count} ${count===1?'day':'days'} this school year. Newest first.`:'',ledgerTable('ledger-proof',['Given on','Valid till','What happened'],events,'No permission has been given.'));
   const reasons={PERMISSION_CONFIRMATION:'Permission given',ONE_DAY_COMMITMENT:'One day permission',PERMISSION_EXPIRY:'Last date is tomorrow',PERMISSION_EXPIRED:'Last date is over',ONE_DAY_FOLLOW_UP:'Last date is over',PARTIAL_PAYMENT:'Payment received'},messages=(student.permissionProof?.messages||[]).filter(item=>Date.parse(item.sentAt||'')).map(item=>[two(ledgerDate(item.sentAt),time(item.sentAt)),reasons[item.type]||'Fee reminder']);
   let balance=outstandingTotal(student)+receipts.filter(entry=>entry.currentAcademicYear!==false&&paymentCountsAsPaid(entry)).reduce((sum,entry)=>sum+yearlyReceiptAmount(entry).amount,0);
   const paymentRows=receipts.map(entry=>{
@@ -2547,8 +2574,9 @@ function messageWasLeft(student,iso){
     return !fresh;
   });
 }
+function messagesSentOn(students,iso){return students.filter(student=>['permissionGivenTodayMessage','expiringTomorrowMessage','slipCollectedMessage','partialPaymentMessage'].some(field=>student[`${field}Key`]&&indiaDateKey(student[`${field}SentAt`])===iso)).length;}
 function messagesDoneOn(students,iso){
-  const sent=students.filter(student=>['permissionGivenTodayMessage','expiringTomorrowMessage','slipCollectedMessage','partialPaymentMessage'].some(field=>student[`${field}Key`]&&indiaDateKey(student[`${field}SentAt`])===iso)).length;
+  const sent=messagesSentOn(students,iso);
   const left=iso===dayFromToday(0)?students.some(parentMessageToday):students.some(student=>messageWasLeft(student,iso));return left?0:sent;
 }
 function praiseGroups(){
@@ -2653,6 +2681,13 @@ function financeSum(groups){
   const total={students:0,received:0,now:0,later:0,left:0,leftReceived:0,split:0,modes:{},paidMonths:{},days:{},types:{},feeMonths:{},payers:{},receipts:{},owing:0,concession:{full:0,concession:0,students:0}},add=(to,from)=>{for(const [key,value] of Object.entries(from||{})){if(typeof value==='number')to[key]=(to[key]||0)+value;else if(value&&typeof value==='object')add(to[key]||(to[key]={}),value);}};
   for(const item of groups)add(total,{...item,classes:null,others:null});return total;
 }
+// The groups, with the three SSC and CBSE groups together as one more line. That
+// line is only to look at: it is never added to a total again.
+function financeGroupLines(groups){
+  const members=groupMembers(COMBINED_GROUP),mine=groups.filter(item=>members.includes(item.group));if(mine.length!==members.length||mine.length===groups.length)return groups;
+  const at=Math.max(...mine.map(item=>groups.indexOf(item)))+1;return [...groups.slice(0,at),{...financeSum(mine),group:groupTitle(COMBINED_GROUP),pick:COMBINED_GROUP},...groups.slice(at)];
+}
+function financeGroupNote(groups){return financeGroupLines(groups).length>groups.length?[analyticsNode('p','an-foot',`${groupTitle(COMBINED_GROUP)} is SSC 1-5, SSC 6-10 and CBSE 1-10 together. It is not added again in the total.`)]:[];}
 function financeRow(item){return {students:item.students,fees:item.received+item.now+item.later,received:item.received,now:item.now,later:item.later};}
 function financePaid(row){const share=row.fees?row.received*100/row.fees:0,cell=analyticsNode('td','fin-paid'),bar=analyticsNode('i'),fill=analyticsNode('u');fill.style.width=`${Math.min(100,share)}%`;bar.append(fill);cell.append(bar,analyticsNode('b','',row.fees?analyticsPercent(share):'–'));return cell;}
 function financeCells(row){return [row.students?row.students.toLocaleString('en-IN'):'–',financeAmount(row.fees),financeAmount(row.received),financeAmount(row.now),financeAmount(row.later),financePaid(row)];}
@@ -2709,14 +2744,14 @@ function financeAverages(total,groups,all,today){
 function financeOverview(total,groups,all,today){
   const row=financeRow(total),share=value=>row.fees?`${analyticsPercent(value*100/row.fees)} of the fees`:'',parts=[financeTiles([['Fees this year',row.fees,`${total.students.toLocaleString('en-IN')} students`],['Received',row.received,share(row.received),'green'],['Pending now',row.now,share(row.now),'red'],['Due later',row.later,share(row.later)]])],card=analyticsCard(all?'By group':'By class');
   let rows;
-  if(all)rows=groups.map(item=>({name:item.group,open:()=>{financeGroup=item.group;renderFinance();},...financeRow(item)}));
+  if(all)rows=financeGroupLines(groups).map(item=>({name:item.group,on:Boolean(item.pick),open:()=>{financeGroup=item.pick||item.group;renderFinance();},...financeRow(item)}));
   else{
     rows=groups[0].classes.map(item=>({name:classLabel(item.name),...financeRow(item)})).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
     if(total.leftReceived)rows.push({name:`Left the school (${total.left})`,students:0,fees:total.leftReceived,received:total.leftReceived,now:0,later:0});
   }
-  const table=financeTable([all?'Group':'Class',...FINANCE_COLUMNS],[...rows.map(item=>({name:item.name,cells:financeCells(item)})),{name:'Total',total:true,cells:financeCells(row)}]);
+  const table=financeTable([all?'Group':'Class',...FINANCE_COLUMNS],[...rows.map(item=>({name:item.name,on:item.on,cells:financeCells(item)})),{name:'Total',total:true,cells:financeCells(row)}]);
   if(all)[...table.querySelectorAll('tbody tr')].forEach((line,index)=>{if(!rows[index])return;const button=analyticsNode('button','',rows[index].name);button.type='button';button.onclick=rows[index].open;line.firstChild.replaceChildren(button);});
-  card.append(table);if(today)parts.push(...financeAverages(total,groups,all,today));parts.push(card);return parts;
+  card.append(table);if(all)card.append(...financeGroupNote(groups));if(today)parts.push(...financeAverages(total,groups,all,today));parts.push(card);return parts;
 }
 function financeTypes(total){return Object.keys(FEE_TYPES).filter(type=>{const item=total.types[type];return item&&item.received+item.now+item.later>0;});}
 function financeFeeTypes(total){
@@ -2817,17 +2852,31 @@ function financeCollections(total,report,again){
   card.append(financeTable(['Month','Total','Receipts','One receipt',...modes.map(mode=>PAY_MODES[mode])],[...Object.keys(months).sort().map(key=>({name:key==='~'?'Date not clear':key==='!'?'Before June':financeMonthName(key),cells:cells(months[key],count2[key])})),{name:'Total',total:true,cells:cells(total.modes,Object.values(count2).reduce((sum,value)=>sum+value,0))}],'is-money'));parts.push(card);
   return parts;
 }
+// Parents who paid 90% or more of the year's School fee on one day.
+function financeAtOnce(groups){
+  const total=financeSum(groups),all=total.atOnce;if(!all?.students)return [];
+  const share=item=>item.full?`${(item.concession*100/item.full).toFixed(1)}%`:'–',card=analyticsCard('Paid the full School fee at once'),count=value=>value?value.toLocaleString('en-IN'):'–';
+  card.append(analyticsNode('p','fin-say',`${all.students.toLocaleString('en-IN')} students paid 90% or more of the year’s School fee in one payment. ${all.five.toLocaleString('en-IN')} of them got about 5% concession.`));
+  card.append(financeTiles([['Students',all.students.toLocaleString('en-IN'),`${analyticsPercent(all.students*100/total.students)} of all students`],['They paid',all.paid,'School fee, in one payment','green'],['Concession they got',all.concession,`${share(all)} of their School fee`,'red'],['Got about 5%',all.five.toLocaleString('en-IN'),`${all.none.toLocaleString('en-IN')} got no concession`]]));
+  const line=item=>[count(item.students),financeAmount(item.paid),financeAmount(item.concession),share(item),count(item.five),count(Math.max(0,item.known-item.five-item.none)),count(item.none)],labels=['Students','They paid','Concession','Concession %','About 5%','Other %','None'],one=groups.length===1;
+  const rows=one?Object.entries(all.classes).map(([name,value])=>({name:classLabel(name),cells:[count(value)]})).sort((x,y)=>x.name.localeCompare(y.name,'en',{numeric:true})):financeGroupLines(groups).filter(item=>item.atOnce?.students).map(item=>({name:item.group,on:Boolean(item.pick),cells:line(item.atOnce)}));
+  card.append(financeTable([one?'Class':'Group',...(one?['Students']:labels)],[...rows,{name:'Total',total:true,cells:one?[count(all.students)]:line(all)}],one?'':'is-money'));
+  const months=Object.entries(all.months).sort((x,y)=>x[0].localeCompare(y[0])),most=Math.max(...months.map(item=>item[1])),bars=analyticsNode('div','fin-bars');
+  for(const [month,value] of months){const row=analyticsNode('div','is-same'),track=analyticsNode('span','fin-track'),bar=analyticsNode('i');bar.style.width=`${value*100/most}%`;track.append(bar);row.append(analyticsNode('span','',financeMonthName(month)),track,analyticsNode('b','',value.toLocaleString('en-IN')),analyticsNode('small','',value===1?'student':'students'));bars.append(row);}
+  const when=analyticsCard('When did they pay at once?');when.append(bars);return [card,when];
+}
 function financeConcession(groups){
   const known=groups.filter(item=>item.concession?.full),missing=groups.filter(item=>!item.concession?.full).map(item=>item.group),parts=[];
   if(known.length){
     const sum=financeSum(known),total=sum.concession,one=known.length===1,labels=['Students','Full fees','Concession','After concession','Concession %','Average each'],cells=item=>[item.students?item.students.toLocaleString('en-IN'):'–',financeAmount(item.full),financeAmount(item.concession),financeAmount(item.full-item.concession),item.full&&item.concession?analyticsPercent(item.concession*100/item.full):'–',financeAmount(item.students?item.concession/item.students:0)];
     parts.push(financeTiles([['Full fees',total.full,'Before concession'],['Concession',total.concession,`${analyticsPercent(total.concession*100/total.full)} of full fees`,'red'],['After concession',total.full-total.concession,'What parents have to pay'],['Students with concession',total.students.toLocaleString('en-IN'),`${analyticsPercent(total.students*100/sum.students)} of students${total.students?`, ${financeMoney(Math.round(total.concession/total.students))} each`:''}`]]));
-    const table=(title,first,rows)=>{const card=analyticsCard(title);card.append(financeTable([first,...labels],[...rows.map(item=>({name:item.name,cells:cells(item)})),{name:'Total',total:true,cells:cells(total)}],'is-money'));return card;};
+    const table=(title,first,rows)=>{const card=analyticsCard(title);card.append(financeTable([first,...labels],[...rows.map(item=>({name:item.name,on:item.on,cells:cells(item)})),{name:'Total',total:true,cells:cells(total)}],'is-money'));return card;};
     if(one)parts.push(table(`${known[0].group}, by class`,'Class',known[0].classes.filter(item=>item.full).map(item=>({...item,name:classLabel(item.name),students:item.withConcession||0})).sort((x,y)=>x.name.localeCompare(y.name,'en',{numeric:true}))));
-    else parts.push(table('By group','Group',known.map(item=>({name:item.group,...item.concession}))));
+    else{const card=table('By group','Group',financeGroupLines(known).map(item=>({name:item.group,on:Boolean(item.pick),...item.concession})));card.append(...financeGroupNote(known));parts.push(card);}
     parts.push(table('By fee type','Fee type',Object.keys(FEE_TYPES).filter(type=>total.types?.[type]?.full).map(type=>({name:FEE_TYPES[type],...total.types[type]}))));
     const none=known.filter(item=>!item.concession.concession).map(item=>item.group);if(none.length)parts.push(analyticsNode('p','an-foot',`${none.join(', ')}: no concession is written in the software.`));
   }
+  parts.push(...financeAtOnce(groups));
   if(missing.length)parts.push(analyticsNode('p',known.length?'an-foot':'an-empty',`${missing.join(', ')}: the concession is being read from SchoolKnot. It shows here in about a minute.`));
   return parts;
 }
@@ -2951,8 +3000,7 @@ const READ_COMMON={
   month:['Month slider','Shows only the students who owe for that month.'],
   search:['Search','Finds a student by name, roll number, phone or bus.'],
   ledger:['Ledger','All fees and payments of one student. Use it when a parent asks about the dues.'],
-  whatsapp:['WhatsApp and SMS','Opens the message for the parent, ready to send. A parent who has paid is never asked.'],
-  call:['Father and Mother','Calls the parent.'],
+  whatsapp:['Father and Mother','Three buttons for each parent: Call, SMS and WhatsApp. The message is ready to send. A parent who has paid is never asked.'],
   share:['Share sign on a card','Sends the list of names to your staff group.'],
   facts:['Did you know?','How many paid yesterday, how many today, and how many must still pay today.'],
   analytics:['Payment analytics','How your group is paying, week by week, beside the other groups.'],
@@ -2961,7 +3009,8 @@ const READ_COMMON={
 const READ_SCHOOL={
   students:['Students','The work of the day: whom to call, whom to message, who has a date.'],
   receipts:['Receipts','Every receipt made. Print one again, or find one.'],
-  collect:['Collect fee','Press it in the row of the student. The receipt is made at once.'],
+  collect:['Collect fee','Press any empty place in the row of the student. The receipt is made at once.'],
+  payLink:['Online link','Sends the parent the link to pay from home. The parent needs the mobile number saved with us.'],
   online:['Online payments','Money parents paid online. Check it in Easebuzz, then press Make receipt.'],
   reports:['Reports','Collection by day, class and way of payment.'],
   cash:['Cash accounts','All cash except fees: money given to Mr. Joshi, spending, and other money that came. Choose the type and fill in one form. Count the cash every evening.'],
@@ -2991,10 +3040,10 @@ function readMeItems(group){
     ['Appreciation','One good point about each group every day. Tick and share with staff.'],
     c.issue,c.collect,c.slips,c.action,c.messages,c.numbers,c.ledger,c.whatsapp,
     ['Kakatiya and Sri Gayatri','Choose the school at the top. Its receipts, online payments, cash accounts and reports open here.'],c.refresh,c.idle]];
-  if(group==='Kakatiya School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.issue,c.collect,c.slips,c.action,c.messages,c.numbers,c.date,s.collect,s.receipts,s.online,s.cash,s.handover,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
-  if(group==='Sri Gayatri School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.simple,c.messagesOnly,c.numbers,c.date,s.collect,s.receipts,s.online,s.cashGayatri,s.link,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
-  if(noCardWorkflowGroup(group))return ['You call and message parents till the fees are paid.',[c.simple,c.messagesOnly,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.call,c.share,c.facts,c.analytics,c.refresh,c.idle]];
-  return ['You follow up fees: cards, slips, calls and messages.',[c.action,c.messages,c.collect,c.slips,c.issue,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.call,c.share,c.facts,c.analytics,c.refresh,c.idle]];
+  if(group==='Kakatiya School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.issue,c.collect,c.slips,c.action,c.messages,c.numbers,c.date,s.collect,s.payLink,s.receipts,s.online,s.cash,s.handover,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
+  if(group==='Sri Gayatri School')return ['You follow up fees, collect them, and keep the cash accounts.',[s.students,c.simple,c.messagesOnly,c.numbers,c.date,s.collect,s.payLink,s.receipts,s.online,s.cashGayatri,s.link,s.reports,c.ledger,c.whatsapp,c.facts,c.refresh,c.idle]];
+  if(noCardWorkflowGroup(group))return ['You call and message parents till the fees are paid.',[c.simple,c.messagesOnly,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.share,c.facts,c.analytics,c.refresh,c.idle]];
+  return ['You follow up fees: cards, slips, calls and messages.',[c.action,c.messages,c.collect,c.slips,c.issue,c.numbers,c.date,c.month,c.search,c.ledger,c.whatsapp,c.share,c.facts,c.analytics,c.refresh,c.idle]];
 }
 function openReadMe(){
   const group=signedGroup(),[start,items]=readMeItems(group),list=analyticsNode('dl','read-list');

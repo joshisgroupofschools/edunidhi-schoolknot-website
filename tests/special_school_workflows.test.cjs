@@ -38,7 +38,7 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.match(fn('accountsSession'), /callApi\('schoolAccounts',\{schoolId:/); assert.match(source, /if\(sessionToken!==token\|\|accountsGroup!==group\|\|panel\.querySelector\('iframe'\)\)return;/);
   // One page: three actions in every list, and the forms open over the list.
   const actions = fn('buildSchoolActions');
-  assert.deepEqual([...actions.matchAll(/add\('[a-z-]+','([A-Za-z ]+)'/g)].map(match => match[1]), ['Collect fees', 'Ledger', 'Settings']);
+  assert.deepEqual([...actions.matchAll(/add\('[a-z-]+','([A-Za-z ]+)'/g)].map(match => match[1]), ['Ledger', 'Settings']);
   assert.doesNotMatch(actions, /isInChargeLogin/, 'the principal collects fees and opens settings too');
   // Only the investor accounts and the all-schools tools stay with management.
   // Each school opens for management and for its own login; one school's student never opens in the other.
@@ -55,8 +55,8 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   // Parent messages: WhatsApp, SMS, Message sent, Diary written.
   const order = (text, words) => words.map(word => text.indexOf(word)).every((at, index, all) => at >= 0 && (!index || at > all[index - 1]));
   const line = fn('schoolTaskLine'), work = fn('buildWorkActions');
-  assert.ok(order(line.slice(line.indexOf("startsWith('PARENT_MESSAGES')")), ["add('WhatsApp'", "add('SMS'", "'Message sent'", "'Diary written'"]));
-  assert.ok(order(work.slice(work.indexOf('const task=parentMessageTask')), ["'WhatsApp'", "'SMS'", "'Message sent'", "'Diary written'"]));
+  assert.ok(order(line.slice(line.indexOf("startsWith('PARENT_MESSAGES')")), ["'Message sent'", "'Diary written'"]));
+  assert.ok(order(work.slice(work.indexOf('const task=parentMessageTask')), ["'Message sent'", "'Diary written'", 'parentContactRows(student,true)']));
   const diary = vm.createContext({String, Boolean}); vm.runInContext(['diaryWritten', 'noSlipGroup', 'diaryNeeded'].map(fn).join('\n') + '\nthis.f=diaryWritten', diary);
   assert.deepEqual([diary.f({diaryWrittenKey: 'a'}, {key: 'a'}), diary.f({diaryWrittenKey: 'a'}, {key: 'b'}), diary.f({}, {key: ''}), diary.f({}, null)], [true, false, false, false]);
   assert.deepEqual(['SSC KG', 'EUROKIDS', 'Sri Gayatri School', 'Kakatiya School', 'SSC 1-5'].map(group => diary.f({group}, {key: 'a'})), [true, true, true, false, false], 'three groups write no diary');

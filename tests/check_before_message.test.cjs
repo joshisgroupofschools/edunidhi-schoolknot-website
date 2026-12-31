@@ -5,7 +5,7 @@ const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n');
 const cut=name=>{let start=source.indexOf(`function ${name}(`);assert.ok(start>=0,name);if(source.slice(start-6,start)==='async ')start-=6;const line=source.slice(start,source.indexOf('\n',start));return line.endsWith('}')?line:source.slice(start,source.indexOf('\n}',start)+2);};
 // No button may open WhatsApp or SMS to a parent directly.
 const calls=[...source.matchAll(/open(?:WhatsApp|Sms)\(/g)].filter(match=>!/function $/.test(source.slice(match.index-9,match.index)));assert.equal(calls.length,0,'every parent message goes through messageParent');
-assert.ok((source.match(/messageParent\(student,/g)||[]).length>=10);
+assert.match(source,/:messageParent\(student,phone,sms\);/,'both parents use the checked message');
 assert.match(source,/action==='messageCheck'\?30000:/,'one slow reply must not hold the message for long');
 assert.match(cut('shareTodayWork'),/checkPaymentsFirst\(/);
 (async()=>{

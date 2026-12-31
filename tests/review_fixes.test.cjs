@@ -16,7 +16,7 @@ const pick=name=>{const match=source.match(new RegExp(`function ${name}\\([^\\n]
 // A refused tolerance must not stop every other save on the page.
 assert.doesNotMatch(source.slice(source.indexOf('function saveIdCardTolerance('),source.indexOf('function updateToleranceButton(')),/handleApiError/);
 // Slips to collect asks for the new date first, as every other list does.
-assert.match(source,/messageButton\.onclick=\(\)=>blocked\?askNewDate\(student\)/);
+assert.match(source,/ask&&newDateNeeded\(student\)\?askNewDate\(student\):messageParent\(student,phone,sms\)/);
 // A list of another login is opened again, not dropped without a word.
 assert.match(source,/!dashboardMatchesAccessGroup\(data\)\)\{data=null;loadData\(\);return;\}/);
 assert.doesNotMatch(source,/list \? \$\{|students \? \$\{/);
