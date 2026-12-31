@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-30-action-by-date';
+const APP_BUILD='2026-12-31-check-first';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -780,11 +780,11 @@ function openOnTap(td,name,student){
 function schoolTaskLine(student){
   const selected=document.getElementById('permissionFilter').value,line=document.createElement('div');line.className='school-task';if(!accountsStudentId(student)||data?.financialDataUnavailable)return null;
   const add=(label,title,onclick,done=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.title=title;button.setAttribute('aria-label',title);if(done){button.classList.add('is-done');button.dataset.saved='yes';}if(onclick)button.onclick=()=>onclick(button);else button.disabled=true;line.append(button);return button;},blocked=newDateNeeded(student);
-  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',contact=()=>{if(!phone){line.append('No phone number');return;}add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):openWhatsApp(phone,reminderText(student)));add('Call','Call the parent',()=>{window.location.href=`tel:+${phone}`;});};
+  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',contact=()=>{if(!phone){line.append('No phone number');return;}add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone));add('Call','Call the parent',()=>{window.location.href=`tel:+${phone}`;});};
   // Kakatiya keeps its card buttons under Actions.
   if(displayGroup(student.group)!==ACCOUNTS_GROUP)return null;
   if(selected==='TODAY_ACTION_LIST'||selected==='PERMISSION_TO_ISSUE_PAID')contact();
-  else if(selected.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student);if(!task)return null;const reason=document.createElement('span');reason.textContent=task.label;line.append(reason);if(phone){add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):openWhatsApp(phone,reminderText(student)));add('SMS',blocked?'Give the new date first':'Open this message as an SMS',()=>blocked?askNewDate(student):openSms(phone,reminderText(student)));}else line.append('No phone number');add(task.sent?'\u2713 Message sent':'Message sent',task.sent?'Tap again to undo':'Mark the message as sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key),task.sent);if(!diaryNeeded(student))return line;const diary=diaryWritten(student,task);add(diary?'\u2713 Diary written':'Diary written',diary?'Tap again to undo':'Mark the diary as written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),diary);line.lastChild.classList.add('diary-mark');}
+  else if(selected.startsWith('PARENT_MESSAGES')){const task=parentMessageTask(student);if(!task)return null;const reason=document.createElement('span');reason.textContent=task.label;line.append(reason);if(phone){add('WhatsApp',blocked?'Give the new date first':'Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone));add('SMS',blocked?'Give the new date first':'Open this message as an SMS',()=>blocked?askNewDate(student):messageParent(student,phone,true));}else line.append('No phone number');add(task.sent?'\u2713 Message sent':'Message sent',task.sent?'Tap again to undo':'Mark the message as sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key),task.sent);if(!diaryNeeded(student))return line;const diary=diaryWritten(student,task);add(diary?'\u2713 Diary written':'Diary written',diary?'Tap again to undo':'Mark the diary as written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),diary);line.lastChild.classList.add('diary-mark');}
   else if(selected==='COLLECT_BACK_SLIP'){const done=workItemDone(student,selected)||String(student.slipCollectedKey||'')===effectivePermissionDate(student);add(done?'\u2713 Slip collected':'Mark slip collected',done?'Tap again to undo':'Mark the old slip as collected',button=>savePermissionWorkIssued(student,button,'SLIP_COLLECTED'),done);}
   return line.childNodes.length?line:null;
 }
@@ -1382,6 +1382,9 @@ function selectTodayWork(category,keepOpen=false){openedList='';const current=do
 // Only students still left are shared: a list with the finished ones too is too long for WhatsApp.
 function shareTodayWork(category){
   if(!sessionStorage.getItem('edunidhi_session'))return;const issue=workQueueReconciliationIssue(category);if(issue){showQueueReconciliationIssue(issue);return;}
+  checkPaymentsFirst({title:'Checking payments first',ready:'The list is up to date.',button:'Share on WhatsApp',go:()=>shareCheckedWork(category)});
+}
+function shareCheckedWork(category){
   const students=inchargeWorkStudents(category),whole=category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView());
   sendWorkList(category,whole?students:students.filter(student=>!workItemDone(student,category)));
 }
@@ -1740,8 +1743,8 @@ function updateScheduleButton(){const button=document.getElementById('scheduleBu
 let quietPaymentAskedAt=0;
 function askForNewPayments(){
   if(!data||document.visibilityState!=='visible'||KTS_SCHOOLS.includes(currentAccessGroup())||loginPaymentDeltaInFlight||Date.now()-paymentCheckFailedAt<600000)return;
-  const checked=Date.parse(data.lastPaymentCheck||'')||0;if(Date.now()-checked<240000||Date.now()-quietPaymentAskedAt<170000)return;
-  quietPaymentAskedAt=Date.now();callApi('paymentDelta',{quiet:'yes'}).catch(()=>{});
+  const checked=Date.parse(data.lastPaymentCheck||'')||0;const soon=sendingMessages();if(Date.now()-checked<(soon?75000:240000)||Date.now()-quietPaymentAskedAt<(soon?50000:170000))return;
+  quietPaymentAskedAt=Date.now();callApi('paymentDelta',soon?{quiet:'yes',soon:'yes'}:{quiet:'yes'}).catch(()=>{});
 }
 // A check that found nothing new still moves the time in the header.
 function showPaymentCheckTime(stamp){
@@ -2016,6 +2019,72 @@ function selectedStudentWorkType(student){const selected=document.getElementById
 function newDateNeeded(student){return paymentReceivedInWorkWindow(student)&&pastDueTotal(student)>studentToleranceFor(student)&&!permissionIsActive(student)&&!oneDayPermissionActive(student);}
 // The date is given in the Permission till box. A tap on WhatsApp or SMS opens the same box.
 function askNewDate(student){openPermissionActions(student);status('Choose the new date first','WhatsApp and SMS open after the date is saved.');}
+// ---- No message with old figures ----
+// Before a parent message opens, the server is asked until when payments are
+// known and whether this student has paid. Older than two minutes: SchoolKnot is
+// read again first. The message is then written from the new figures.
+const PAYMENT_KNOWN_FOR=120000,PAYMENT_KNOWN_IN_FULL_UPDATE=480000;
+let messageCheckRun=0,lastMessageAt=0;
+function sendingMessages(){return Date.now()-lastMessageAt<600000||(document.getElementById('permissionFilter')?.value||'').startsWith('PARENT_MESSAGES')&&Date.now()-lastActiveAt<IN_USE_FOR;}
+function closeMessageCheck(){messageCheckRun++;document.getElementById('messageCheckModal').hidden=true;}
+function showMessageCheck(title,note,button='',action=null){
+  document.getElementById('messageCheckTitle').textContent=title;document.getElementById('messageCheckNote').textContent=note;
+  document.getElementById('messageCheckBusy').hidden=Boolean(button);const go=document.getElementById('messageCheckGo');go.hidden=!button;go.textContent=button;go.onclick=()=>{closeMessageCheck();action?.();};
+  const modal=document.getElementById('messageCheckModal'),opening=modal.hidden;modal.hidden=false;if(button&&(opening||document.activeElement===document.body||modal.contains(document.activeElement)))go.focus();
+}
+function messageCheckPause(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+// Returns {ok} when the page shows the newest payments, {paid} when this student
+// paid and the balance is not ready yet, {failed} when SchoolKnot could not be read.
+async function newestPayments(student,isOpen){
+  const started=Date.now(),group=student?safe(student.group):'',admission=student?safe(student.admission):'',school=KTS_SCHOOLS.includes(group||currentAccessGroup());let askedAt=0,faults=0,loadedFor='',failedAsks=0;
+  while(isOpen()){
+    if(Date.now()-started>420000)return {failed:true};
+    let check=null;try{const reply=await callApi('messageCheck',{group:group||(KTS_SCHOOLS.includes(currentAccessGroup())?currentAccessGroup():''),admission});if(reply?.ok)check=reply.data;else if(/session expired/i.test(reply?.error||'')){closeMessageCheck();lockWebsite(reply.error);return {};}}catch{}
+    if(!isOpen())return {};
+    if(!check){if(++faults>=3)return {failed:true};await messageCheckPause(1500);continue;}faults=0;
+    const age=Date.parse(check.serverTime)-Date.parse(check.checkedTill),full=check.busy==='FULL';
+    if(!(age<=(full?PAYMENT_KNOWN_IN_FULL_UPDATE:PAYMENT_KNOWN_FOR))){
+      if(school){if(++failedAsks>=4)return {failed:true};await messageCheckPause(5000);continue;}
+      if(check.failed&&askedAt&&!check.busy&&Date.now()-askedAt>8000)return {failed:true};
+      if(!check.busy&&Date.now()-askedAt>20000){if(askedAt&&++failedAsks>=4)return {failed:true};askedAt=Date.now();callApi('paymentDelta').catch(()=>{});}
+      showMessageCheck(full?'Full update is running':'Checking payments first',full?'It takes up to 5 minutes. This message waits for it.':'Reading the newest payments from SchoolKnot. About 1 minute.');
+      await messageCheckPause(3000);continue;
+    }
+    const behind=check.stale||check.revision!==String(data?.dashboardRevision||''),known=student&&latestPayment(findStudentAgain(student)||student);
+    if(check.paid&&behind&&String(known?.receiptNumber||'')!==check.paid.receipt&&check.stale)return {paid:check.paid};
+    if(!behind||check.stale)return {ok:true};
+    // A newer list is ready: open it before writing the message.
+    if(loadedFor!==check.revision){loadedFor=check.revision;loadData();}
+    for(let i=0;i<40&&isOpen()&&String(data?.dashboardRevision||'')!==check.revision;i++)await messageCheckPause(250);
+  }
+  return {};
+}
+function findStudentAgain(student){const key=studentRevisionKey(student);return allStudents().find(item=>studentRevisionKey(item)===key)||null;}
+function checkPaymentsFirst({student=null,title='Checking payments first',ready,button,go,decide=null}){
+  const run=++messageCheckRun,isOpen=()=>run===messageCheckRun&&Boolean(sessionToken),tapped=Date.now();lastMessageAt=tapped;
+  const again=()=>checkPaymentsFirst({student,title,ready,button,go,decide});
+  const early=setTimeout(()=>{if(isOpen()&&document.getElementById('messageCheckModal').hidden)showMessageCheck(title,'One moment.');},350);
+  return newestPayments(student,isOpen).catch(()=>({failed:true})).then(result=>{
+    clearTimeout(early);if(!isOpen())return;
+    if(result.paid){showMessageCheck(`${money(result.paid.amount)} received`,`Receipt of ${formatPermissionDisplayDate(result.paid.date)||'today'}. The new balance comes in a few minutes. Do not send the old message.`,'OK');return;}
+    if(!result.ok){showMessageCheck('Could not check payments','So the message was not opened: this parent may have paid. Please try again.','Try again',again);return;}
+    if(decide?.())return;
+    // Browsers open WhatsApp only right after a tap; after a wait a button is needed.
+    if(Date.now()-tapped<4000&&navigator.userActivation?.isActive){closeMessageCheck();go();}else showMessageCheck('Payments checked',ready,button,go);
+  });
+}
+function messageParent(student,phone,sms=false){
+  const before=pastDueTotal(student),paidBefore=String(latestPayment(student)?.receiptNumber||'');let now=student;
+  const go=()=>{const message=reminderText(now);if(message)(sms?openSms:openWhatsApp)(phone,message);},open=sms?'Open SMS':'Open WhatsApp';
+  return checkPaymentsFirst({student,ready:'No new payment from this parent.',button:open,go,decide(){
+    now=findStudentAgain(student);if(!now){showMessageCheck('Student not in the list now','No message was opened.','OK');return true;}
+    const due=pastDueTotal(now),last=latestPayment(now),paid=String(last?.receiptNumber||'')!==paidBefore&&last?`${money(last.amount)} received. `:'';
+    if(due<=0||(feeClearanceEligible(now)&&!smallDue(now))){showMessageCheck(paid?`${money(last.amount)} received`:'Fee is paid','No message is needed for this parent.','OK');return true;}
+    if(newDateNeeded(now)&&(paid||due!==before)){showMessageCheck(paid?`${money(last.amount)} received`:'The balance has changed',`Balance now ${money(due)}. Give the new date first.`,'Give date',()=>askNewDate(now));return true;}
+    if(paid||due!==before){showMessageCheck(paid?`${money(last.amount)} received`:'The balance has changed',`Balance now ${money(due)}. The message has the new balance.`,open,go);return true;}
+    return false;
+  }});
+}
 function openWhatsApp(phone,message){window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener');}
 // An SMS has no bold text, and the rupee sign makes the phone company count one
 // message as many, so an SMS says Rs. instead.
@@ -2028,7 +2097,7 @@ function parentContactRows(student){
   numbers.forEach(([who,phone])=>{
     const row=document.createElement('div'),label=document.createElement('b');label.textContent=who;row.append(label);
     if(!phone){const none=document.createElement('small');none.textContent='No number';row.append(none);}
-    else [['wa-btn','WhatsApp',()=>openWhatsApp(phone,reminderText(student))],['sms-btn','SMS',()=>openSms(phone,reminderText(student))],['call-btn','Call',()=>{window.location.href=`tel:+${phone}`;}]].forEach(([className,text,onclick])=>{const button=actionButton(`contact-btn ${className}`,text,`${text} ${who.toLowerCase()}`);if(className!=='call-btn'&&newDateNeeded(student)){button.disabled=true;button.title='Give the new date first';}else button.onclick=onclick;row.append(button);});
+    else [['wa-btn','WhatsApp',()=>messageParent(student,phone)],['sms-btn','SMS',()=>messageParent(student,phone,true)],['call-btn','Call',()=>{window.location.href=`tel:+${phone}`;}]].forEach(([className,text,onclick])=>{const button=actionButton(`contact-btn ${className}`,text,`${text} ${who.toLowerCase()}`);if(className!=='call-btn'&&newDateNeeded(student)){button.disabled=true;button.title='Give the new date first';}else button.onclick=onclick;row.append(button);});
     rows.append(row);
   });
   return rows;
@@ -2043,7 +2112,7 @@ function buildWorkActions(student,selected){
   const addTick=(done,label,doneLabel,tapped,extra='')=>{const onclick=button=>{if(secondTap(student,label))return;tapped(button);};const button=add(`issued-btn${extra?` ${extra}`:''}${done?' is-issued':''}`,done?doneLabel:label,done?`${doneLabel}. Tap again to undo.`:label,onclick);if(done)button.dataset.saved='yes';button.style?.setProperty?.('--steady',`${Math.ceil(Math.max(label.length,doneLabel.length)*6.7+40)}px`);};
   const addLedger=()=>{return add('ledger-btn','Ledger','Open the fee ledger',()=>openLedger(student));};
   const done=workItemDone(student,selected);
-  if(selected==='BIOMETRIC_TO_ISSUE'){if(!noCardView())addTick(done,'Mark card issued','Card issued',button=>savePermissionWorkIssued(student,button,'CARD'));if(smallDue(student)){const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'';add('wa-btn','WhatsApp','Remind about the small due on WhatsApp',()=>openWhatsApp(phone,reminderText(student)),!phone);add('sms-btn','SMS','Remind about the small due by SMS',()=>openSms(phone,reminderText(student)),!phone);}const till=cardExceptionTill(student);if(till&&!noCardView())add('one-day-btn',`Exception till ${formatPermissionDisplayDate(till)}`,'Change or remove this exception',()=>openCardHoldDialog(student));addLedger();return wrap;}
+  if(selected==='BIOMETRIC_TO_ISSUE'){if(!noCardView())addTick(done,'Mark card issued','Card issued',button=>savePermissionWorkIssued(student,button,'CARD'));if(smallDue(student)){const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'';add('wa-btn','WhatsApp','Remind about the small due on WhatsApp',()=>messageParent(student,phone),!phone);add('sms-btn','SMS','Remind about the small due by SMS',()=>messageParent(student,phone,true),!phone);}const till=cardExceptionTill(student);if(till&&!noCardView())add('one-day-btn',`Exception till ${formatPermissionDisplayDate(till)}`,'Change or remove this exception',()=>openCardHoldDialog(student));addLedger();return wrap;}
   if(selected==='COLLECT_BACK_CARD'){addTick(done,'Mark collected','Collected back',button=>saveCardCollected(student,button));add('one-day-btn','Exception','Choose the date till which this student can have the card',()=>openCardHoldDialog(student));addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'&&noSlipGroup(student.group)){addLedger();wrap.append(parentContactRows(student));return wrap;}
   if(selected==='PERMISSION_TO_ISSUE_PAID'){
@@ -2057,9 +2126,9 @@ function buildWorkActions(student,selected){
     add(`one-day-btn${oneDay?' is-issued':''}`,'One day',oneDay?'Given for today. Tap again to undo.':'Give permission for today only',button=>oneDay?undoOneDayPermission(student,button):grantOneDayPermission(student,button));addLedger();return wrap;
   }
   const task=parentMessageTask(student);if(!task)return null;
-  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',message=reminderText(student),blocked=newDateNeeded(student);wrap.classList.add('message-actions');
-  add('wa-btn','WhatsApp','Open this message in WhatsApp',()=>blocked?askNewDate(student):openWhatsApp(phone,message),!phone);
-  add('sms-btn','SMS','Open this message as an SMS',()=>blocked?askNewDate(student):openSms(phone,message),!phone);
+  const phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',blocked=newDateNeeded(student);wrap.classList.add('message-actions');
+  add('wa-btn','WhatsApp','Open this message in WhatsApp',()=>blocked?askNewDate(student):messageParent(student,phone),!phone);
+  add('sms-btn','SMS','Open this message as an SMS',()=>blocked?askNewDate(student):messageParent(student,phone,true),!phone);
   addTick(task.sent,'Mark sent','Message sent',button=>savePermissionWorkIssued(student,button,task.workType,task.key));
   if(diaryNeeded(student))addTick(diaryWritten(student,task),'Mark diary','Diary written',button=>savePermissionWorkIssued(student,button,'DIARY_WRITTEN',task.key),'diary-btn');
   return wrap;
@@ -2074,7 +2143,7 @@ function buildActions(student){
   const selectedWork=document.getElementById('permissionFilter').value;
   if(['BIOMETRIC_TO_ISSUE','COLLECT_BACK_CARD','PERMISSION_TO_ISSUE_PAID','TODAY_ACTION_LIST','PARENT_MESSAGES_TODAY','PARENT_MESSAGES_SENT_TODAY'].includes(selectedWork)){const work=buildWorkActions(student,selectedWork);if(work)return work;}
   if(selectedWork==='COLLECT_BACK_SLIP')wrap.classList.add('slip-collection-actions');
-  if(sessionStorage.getItem('edunidhi_session')&&selectedWork==='COLLECT_BACK_SLIP'){const expiry=effectivePermissionDate(student),collected=String(student.slipCollectedKey||'')===expiry,messageSent=String(student.slipCollectedMessageKey||'')===expiry,button=actionButton(`issued-btn${collected?' is-issued':''}`,collected?'Collected ✓':'Collected','Mark expired permission slip collected back'),phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',fatherPhone=normalizedIndianMobile(student.fatherMobile),motherPhone=normalizedIndianMobile(student.motherMobile),messageButton=actionButton('wa-btn','WhatsApp','Open expiry reminder in WhatsApp'),sentButton=actionButton(`issued-btn message-sent-status${messageSent?' is-issued':''}`,messageSent?'Message sent ✓':'Message sent',messageSent?'Message sent status saved':'Mark only after you send the message'),sms=actionButton('sms-btn','SMS','Prepare SMS expiry reminder'),father=actionButton('call-btn','Father','Call father'),mother=actionButton('call-btn','Mother','Call mother'),message=reminderText(student);button.disabled=false;if(collected)button.dataset.saved='yes';sentButton.disabled=false;if(messageSent)sentButton.dataset.saved='yes';messageButton.disabled=!phone;sms.disabled=!phone;father.disabled=!fatherPhone;mother.disabled=!motherPhone;button.onclick=()=>savePermissionWorkIssued(student,button,'SLIP_COLLECTED');sentButton.onclick=()=>savePermissionWorkIssued(student,sentButton,'SLIP_MESSAGE');const blocked=newDateNeeded(student);if(phone)messageButton.onclick=()=>blocked?askNewDate(student):openWhatsApp(phone,message);if(phone)sms.onclick=()=>blocked?askNewDate(student):openSms(phone,message);if(fatherPhone)father.onclick=()=>window.location.href=`tel:+${fatherPhone}`;if(motherPhone)mother.onclick=()=>window.location.href=`tel:+${motherPhone}`;wrap.append(button,messageButton,sentButton,sms,father,mother);return wrap;}
+  if(sessionStorage.getItem('edunidhi_session')&&selectedWork==='COLLECT_BACK_SLIP'){const expiry=effectivePermissionDate(student),collected=String(student.slipCollectedKey||'')===expiry,messageSent=String(student.slipCollectedMessageKey||'')===expiry,button=actionButton(`issued-btn${collected?' is-issued':''}`,collected?'Collected ✓':'Collected','Mark expired permission slip collected back'),phone=[student.phone,student.fatherMobile,student.motherMobile].map(normalizedIndianMobile).find(Boolean)||'',fatherPhone=normalizedIndianMobile(student.fatherMobile),motherPhone=normalizedIndianMobile(student.motherMobile),messageButton=actionButton('wa-btn','WhatsApp','Open expiry reminder in WhatsApp'),sentButton=actionButton(`issued-btn message-sent-status${messageSent?' is-issued':''}`,messageSent?'Message sent ✓':'Message sent',messageSent?'Message sent status saved':'Mark only after you send the message'),sms=actionButton('sms-btn','SMS','Prepare SMS expiry reminder'),father=actionButton('call-btn','Father','Call father'),mother=actionButton('call-btn','Mother','Call mother');button.disabled=false;if(collected)button.dataset.saved='yes';sentButton.disabled=false;if(messageSent)sentButton.dataset.saved='yes';messageButton.disabled=!phone;sms.disabled=!phone;father.disabled=!fatherPhone;mother.disabled=!motherPhone;button.onclick=()=>savePermissionWorkIssued(student,button,'SLIP_COLLECTED');sentButton.onclick=()=>savePermissionWorkIssued(student,sentButton,'SLIP_MESSAGE');const blocked=newDateNeeded(student);if(phone)messageButton.onclick=()=>blocked?askNewDate(student):messageParent(student,phone);if(phone)sms.onclick=()=>blocked?askNewDate(student):messageParent(student,phone,true);if(fatherPhone)father.onclick=()=>window.location.href=`tel:+${fatherPhone}`;if(motherPhone)mother.onclick=()=>window.location.href=`tel:+${motherPhone}`;wrap.append(button,messageButton,sentButton,sms,father,mother);return wrap;}
   const workType=selectedStudentWorkType(student),workKey=workTaskKey(student,workType),isIssued=Boolean(workType&&((workKey&&workTaskSavedKey(student,workType)===workKey)||(workType==='CARD'&&cardAlreadyIssued(student)))),taskLabel=workType==='MESSAGE'||workType==='GIVEN_MESSAGE'?'Message sent':workType==='CARD'||workType==='PERMISSION'?'Issued':'Slip issued';
   const ledger=workType?actionButton(`issued-btn${isIssued?' is-issued':''}`,isIssued?`${taskLabel} ✓`:taskLabel,isIssued?`${taskLabel} already recorded`:(workType==='MESSAGE'||workType==='GIVEN_MESSAGE'?'Mark reminder message sent':workType==='CARD'?'Mark biometric card issued':'Mark permission slip issued')):actionButton('ledger-btn','Ledger','Open payment ledger');
   if(workType){ledger.disabled=false;if(isIssued)ledger.dataset.saved='yes';ledger.onclick=()=>savePermissionWorkIssued(student,ledger,workType);}else ledger.onclick=()=>openLedger(student);
@@ -2085,7 +2154,7 @@ function buildActions(student){
   if(newDateNeeded(student)){wa.disabled=true;sms.disabled=true;wa.title='Give the new date first';sms.title=wa.title;}
   else if(!hasBalance||(feeClearanceEligible(student)&&!smallDue(student))){wa.disabled=true;sms.disabled=true;wa.title='No fee reminder is needed; this student is ready for a biometric card.';sms.title=wa.title;}
   else if(!messagePhone||!hasBalance){wa.disabled=true;sms.disabled=true;const reason=!messagePhone?'No valid parent mobile number is on file':'No outstanding amount is available for a reminder';wa.title=reason;sms.title=reason;}
-  else{const message=reminderText(student);wa.onclick=()=>openWhatsApp(messagePhone,message);sms.onclick=()=>openSms(messagePhone,message);}
+  else{wa.onclick=()=>messageParent(student,messagePhone);sms.onclick=()=>messageParent(student,messagePhone,true);}
   const callFather=actionButton('call-btn','Father','Call father'),callMother=actionButton('call-btn','Mother','Call mother');
   callFather.disabled=!father;callMother.disabled=!mother;
   if(father)callFather.onclick=()=>window.location.href=`tel:+${father}`;else callFather.title='No father mobile number is on file';

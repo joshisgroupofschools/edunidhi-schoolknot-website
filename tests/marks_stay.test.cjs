@@ -29,6 +29,6 @@ const cut=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,sta
   assert.match(source,/function selectTodayWork\(category,keepOpen=false\)\{openedList='';/);
   // Every place that swaps the list keeps the rows being saved.
   assert.match(source,/keepStudentsBeingSaved\(result\.data\);data=result\.data/);assert.match(source,/keepStudentsBeingSaved\(fresh\.data,studentRevisionKey\(payload\)\);data=fresh\.data/);
-  assert.match(source,/callApi\('paymentDelta',\{quiet:'yes'\}\)/);
+  assert.match(source,/callApi\('paymentDelta',soon\?\{quiet:'yes',soon:'yes'\}:\{quiet:'yes'\}\)/);
   console.log('Marks stay passed.');
 })().catch(error=>{console.error(error);process.exit(1);});
