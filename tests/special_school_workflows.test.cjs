@@ -48,7 +48,7 @@ assert.match(source, /noCard\?'NO DUE':cardIssued/, 'the list never says ISSUE C
   assert.deepEqual([schools.id(kakatiya), schools.id(gayatri), schools.id({...gayatri, group: 'Kakatiya School'}), schools.id({group: 'SSC 1-5', admission: '12'})], ['a::1', 'b', '', '']);
   assert.match(schools.pages('Kakatiya School'), /Reports/);
   login = 'Kakatiya School'; assert.deepEqual([schools.id(kakatiya), schools.id(gayatri)], ['a::1', ''], 'Kakatiya\u2019s own login collects its fees, and only its own');
-  assert.equal(schools.pages('Kakatiya School'), 'Students,Receipts,Online payments,Cash expenses,Reports', 'its own login sees the reports too (owner, 30 Dec 2026)');
+  assert.equal(schools.pages('Kakatiya School'), 'Students,Receipts,Online payments,Cash accounts,Reports', 'its own login sees the reports too (owner, 30 Dec 2026)');
   login = 'SSC 1-5'; assert.equal(schools.id(kakatiya), '');
   login = 'Sri Gayatri School'; assert.equal(schools.id(gayatri), 'b'); assert.match(schools.pages('Sri Gayatri School'), /Reports/);
   assert.equal(new Set(Object.values(schools.schools).map(item => item.session)).size, 2, 'each school has its own sign-in');
