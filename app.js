@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2026-12-31-check-first-2';
+const APP_BUILD='2026-12-31-check-first-3';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -143,7 +143,7 @@ function callApiPost(action,extraParams={},attempt=0){
   // The saved roster can require a cold Apps Script/Sheets read. A 12–15s
   // client timeout made a still-running dashboard request look like missing
   // saved data and immediately launched a duplicate plain-data request.
-  const timeoutMs=action==='liveChanges'?12000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
+  const timeoutMs=action==='liveChanges'?12000:action==='messageCheck'?20000:action==='dashboardVersion'||action==='groupProgress'?8000:action==='status'?12000:action==='dashboard'||action==='data'?45000:action==='paymentDelta'?35000:action==='rebuildDashboard'?120000:90000;
   return new Promise((resolve,reject)=>{let settled=false;const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);apiPostPending.delete(requestId);form.remove();frame.remove();error?reject(error):resolve(value);};apiPostPending.set(requestId,{finish,frame});const timer=setTimeout(()=>{const error=new Error('The Google Sheet is taking longer than usual to respond.');error.code='API_RESPONSE_TIMEOUT';error.outcomeUnknown=true;error.retryable=true;finish(error);},timeoutMs);document.body.append(frame,form);try{form.submit();}catch(error){error.code=error.code||'API_POST_SUBMIT_FAILED';error.outcomeUnknown=true;error.retryable=true;finish(error);}}).catch(error=>{if(error.retryable&&(action==='data'||action==='status')&&attempt<(action==='data'?1:2))return new Promise(resolve=>setTimeout(resolve,700*(attempt+1))).then(()=>callApiPost(action,extraParams,attempt+1));throw error;});
 }
 // The page's own saves, by student. Another device's work on other students

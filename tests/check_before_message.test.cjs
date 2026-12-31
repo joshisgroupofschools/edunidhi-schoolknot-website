@@ -6,6 +6,7 @@ const cut=name=>{let start=source.indexOf(`function ${name}(`);assert.ok(start>=
 // No button may open WhatsApp or SMS to a parent directly.
 const calls=[...source.matchAll(/open(?:WhatsApp|Sms)\(/g)].filter(match=>!/function $/.test(source.slice(match.index-9,match.index)));assert.equal(calls.length,0,'every parent message goes through messageParent');
 assert.ok((source.match(/messageParent\(student,/g)||[]).length>=10);
+assert.match(source,/action==='messageCheck'\?20000:/,'one slow reply must not hold the message for long');
 assert.match(cut('shareTodayWork'),/checkPaymentsFirst\(/);
 (async()=>{
   const now=Date.parse('2026-12-31T05:00:00Z');let clock=now,replies=[],asked=[],loaded=0,shown=[];const page={dashboardRevision:'r1'};
