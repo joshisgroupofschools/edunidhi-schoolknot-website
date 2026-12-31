@@ -94,7 +94,7 @@ assert.equal(resetStudent.cardStatus,'','a current explicit empty card state cle
 
 const factsStart=source.indexOf('function classLabel('),factsEnd=source.indexOf('\n// The last facts are kept on the device',factsStart),insightStart=source.indexOf('function feeInsightItems('),insightEnd=source.indexOf('\nfunction ',insightStart+10);
 assert.ok(factsStart>=0&&factsEnd>factsStart&&insightStart>=0&&insightEnd>insightStart,'fact generation helpers exist');
-const insightContext=vm.createContext({loginFactsSavedAt:0,factBars:new Map(),inchargeGroupProgress:null,safe:value=>String(value??''),
+const insightContext=vm.createContext({parentMessageSentToday:()=>false,parentMessageToday:()=>false,effectivePermissionDate:()=>'',latestRecordedPermissionDate:()=>'',familyOf:()=>[],permissionRecords:()=>[],shortDayMonth:value=>value,loginFactsSavedAt:0,factBars:new Map(),inchargeGroupProgress:null,safe:value=>String(value??''),
   ALL_SCHOOL_GROUPS:['SSC 1-5'],data:{groups:{}},analyticsMonths:()=>[],groupTitle:group=>group,isInChargeLogin:()=>false,currentAccessGroup:()=>'All Groups',currentAccessGroups:()=>null,factCohort:()=>null,paymentWeekFacts:()=>[],saveFacts(){},savedFacts:()=>[],
   displayGroup:value=>value,parseDate:value=>value?new Date(value):null,indiaDateKey:value=>String(value||'').slice(0,10),dayFromToday:days=>new Date(Date.now()+days*864e5).toISOString().slice(0,10),
   indiaToday:()=>new Date(),toIsoDate:value=>value instanceof Date?value.toISOString().slice(0,10):'',feeClearanceEligible:student=>!(student.dueTillDate>0),pastDueTotal:student=>Number(student.dueTillDate||0),
