@@ -22,7 +22,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   const list=[{name:'A',className:'1 X',done:true},{name:'B',className:'1 X'}];
   assert.equal(context.workListText('COLLECT_BACK_CARD',list),'*CARDS TO COLLECT BACK*\n2 students left\n\n*1 X:*\nA, B');
   assert.equal(context.workListText('BIOMETRIC_TO_ISSUE',[list[1]]),'*CARDS TO ISSUE*\n1 students left\n\n*1 X:*\nB'.replace('1 students','1 student'));
-  let sent;Object.assign(context,{sessionStorage:{getItem:()=>'x'},workQueueReconciliationIssue:()=>'',inchargeWorkStudents:()=>list,noSlipView:()=>false,sendWorkList:(category,students)=>{sent=students.map(student=>student.name).join();}});vm.runInContext(fn('shareTodayWork'),context);
+  let sent;Object.assign(context,{sessionStorage:{getItem:()=>'x'},workQueueReconciliationIssue:()=>'',checkPaymentsFirst:options=>options.go(),inchargeWorkStudents:()=>list,noSlipView:()=>false,sendWorkList:(category,students)=>{sent=students.map(student=>student.name).join();}});vm.runInContext(`${fn('shareTodayWork')}\n${fn('shareCheckedWork')}`,context);
   for(const [category,names] of [['PERMISSION_TO_ISSUE_PAID','B'],['BIOMETRIC_TO_ISSUE','B'],['COLLECT_BACK_CARD','B'],['TODAY_ACTION_LIST','A,B']]){context.shareTodayWork(category);assert.equal(sent,names,category);}
   assert.doesNotMatch(html,/shareListModal|Full list/);
   // A long list is divided: every name once, each part small enough, headings repeated.
