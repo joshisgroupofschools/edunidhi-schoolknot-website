@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2027-01-02-one-send',ACCOUNTS_LOGIN='Accounts Dept';
+const APP_BUILD='2027-01-02-stop-to-send',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -280,6 +280,7 @@ function applyWorkflowChangesToDashboard(dashboard,changes){
     if(!change||typeof change!=='object')return;
     if(change.type==='permissionRequest'){keepPermissionRequest(dashboard,change.request);appliedCount++;return;}
     if(change.type==='permissionBulk'){const items=(Array.isArray(change.items)?change.items:[]).filter(item=>item&&typeof item==='object').map(item=>({...item,type:'permission'}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
+    if(change.type==='actionBulk'){const items=(Array.isArray(change.items)?change.items:[]).map(item=>({type:'actionState',group:change.group,admission:item.admission,state:change.state,updatedAt:change.updatedAt}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
     if(change.type==='oneDayBulk'){const items=(Array.isArray(change.items)?change.items:[]).map(item=>({type:'temporaryAuthorization',group:change.group,admission:item.admission,updatedAt:change.updatedAt,authorization:{type:'ONE_DAY_PERMISSION',expiresOn:change.date,originalAction:item.originalAction,eventKey:item.eventKey,createdAt:change.updatedAt,updatedAt:change.updatedAt,revokedAt:'',commitmentConfirmed:true}}));if(items.length){const result=applyWorkflowChangesToDashboard(dashboard,items);appliedCount+=result.applied;unresolved+=result.unresolved;}return;}
     const admission=String(change.admission||'').trim(),group=String(change.group||'').trim().toUpperCase(),matches=byAdmission.get(admission)||[],student=group?byIdentity.get(`${group}|${admission}`):matches.length===1?matches[0]:null;if(!student){unresolved++;return;}appliedCount++;
     if(change?.type==='actionState'){// A card change also carries the old STOP/SEND value; it is not a new choice.
@@ -1469,30 +1470,43 @@ function shareCheckedWork(category){
   const students=inchargeWorkStudents(category).filter(student=>!paidNotInList.has(studentRevisionKey(student))),whole=category==='TODAY_ACTION_LIST'||category==='COLLECT_BACK_SLIP'||(category==='PERMISSION_TO_ISSUE_PAID'&&noSlipView());
   sendWorkList(category,whole?students:students.filter(student=>!workItemDone(student,category)));
 }
-// Management chooses a month and a percentage. In SEND, a student is bold when
-// more than that part of the month's fee is still unpaid.
-function sendBoldRule(){const rule=data?.sendBold;return rule&&MONTH_ORDER.includes(rule.month)?{month:rule.month,percent:Number(rule.percent)||0}:{month:'SEPTEMBER',percent:50};}
-function boldInSendList(student,rule=sendBoldRule()){const left=Number(pastDueMonthAmounts(student)[rule.month]||0),fee=Math.max(left,Number(student.monthBilled?.[rule.month]||0));return left>0&&left*100/fee>rule.percent+0.001;}
-function openSendBold(){
-  const rule=sendBoldRule(),month=document.getElementById('sendBoldMonth');month.replaceChildren(...MONTH_ORDER.map(key=>{const option=document.createElement('option');option.value=key;option.textContent=key[0]+key.slice(1).toLowerCase();return option;}));
-  month.value=rule.month;document.getElementById('sendBoldPercent').value=String(rule.percent);setSendBoldNote('');previewSendBold();document.getElementById('sendBoldModal').hidden=false;
+// Stop to send action: management chooses a month and a percentage. Everyone in
+// STOP with at least that part of the month's fee unpaid moves to SEND in one press.
+let stopToSendMoved=null;
+function monthUnpaidPercent(student,month){const left=Number(pastDueMonthAmounts(student)[month]||0),fee=Math.max(left,Number(student.monthBilled?.[month]||0));return left>0?left*100/fee:0;}
+function stopToSendStudents(month,percent,group='All Groups',withPrayer=false){return allStudents().filter(student=>(group==='All Groups'||student.group===group)&&actionDecision(student)==='STOP'&&(withPrayer||!stopTillPrayer(student))&&monthUnpaidPercent(student,month)>=Math.max(percent,0.01)-0.001).sort((a,b)=>monthUnpaidPercent(b,month)-monthUnpaidPercent(a,month)||pastDueTotal(b)-pastDueTotal(a));}
+function stopToSendChoice(){const value=id=>document.getElementById(id).value,text=value('stopToSendPercent').trim(),percent=Number(text),month=value('stopToSendMonth');return {month,percent,label:month[0]+month.slice(1).toLowerCase(),valid:text!==''&&percent>=1&&percent<=100,students:text!==''&&percent>=1&&percent<=100?stopToSendStudents(month,percent,value('stopToSendGroup'),document.getElementById('stopToSendPrayer').checked):[]};}
+function openStopToSend(){
+  const month=document.getElementById('stopToSendMonth');if(!month.options.length){month.replaceChildren(...MONTH_ORDER.map(key=>new Option(key[0]+key.slice(1).toLowerCase(),key)));month.value='OCTOBER';}
+  setStopToSendNote('');previewStopToSend();document.getElementById('stopToSendModal').hidden=false;
 }
-function setSendBoldNote(text,failed=false){const note=document.getElementById('sendBoldNote');note.textContent=text;note.hidden=!text;note.classList.toggle('is-error',failed);}
-function previewSendBold(){
-  const text=document.getElementById('sendBoldPercent').value,percent=Number(text),month=document.getElementById('sendBoldMonth').value,label=month[0]+month.slice(1).toLowerCase(),target=document.getElementById('sendBoldPreview');
-  if(text===''||!(percent>=0&&percent<=99)){target.textContent='Enter a number from 0 to 99.';return;}
-  const send=allStudents().filter(student=>inchargeActionNeeded(student)&&actionDecision(student)==='SEND'),bold=send.filter(student=>boldInSendList(student,{month,percent})).length;
-  target.textContent=`${bold} of ${send.length} students in SEND will be bold: more than ${percent}% of the ${label} fee is pending.`;
+function setStopToSendNote(text,failed=false){const note=document.getElementById('stopToSendNote');note.textContent=text;note.hidden=!text;note.classList.toggle('is-error',failed);if(!text)stopToSendMoved=null;document.getElementById('stopToSendBack').hidden=!stopToSendMoved;}
+function previewStopToSend(){
+  const {month,percent,label,valid,students}=stopToSendChoice(),button=document.getElementById('stopToSendButton'),list=document.getElementById('stopToSendList');
+  document.getElementById('stopToSendPreview').textContent=valid?`${students.length.toLocaleString('en-IN')} ${students.length===1?'student':'students'} in STOP${document.getElementById('stopToSendPrayer').checked?' and STOP TILL PRAYER':''} with ${percent}% or more of ${label} due.`:'Enter a number from 1 to 100.';
+  list.replaceChildren(...students.map(student=>{const row=analyticsNode('li');row.append(analyticsNode('span','',`${safe(student.name).trim()} \u00b7 ${safe(student.className)}`),analyticsNode('b','',`${money(pastDueMonthAmounts(student)[month])} \u00b7 ${Math.floor(monthUnpaidPercent(student,month)+0.001)}%`));return row;}));list.hidden=!students.length;
+  button.disabled=!students.length;button.textContent=students.length?`Move ${students.length.toLocaleString('en-IN')} to SEND`:'Move to SEND';
 }
-function saveSendBold(event){
-  event.preventDefault();const button=document.getElementById('saveSendBoldButton'),month=document.getElementById('sendBoldMonth').value,percent=document.getElementById('sendBoldPercent').value;if(button.disabled)return;button.disabled=true;setSendBoldNote('');
-  callApi('saveSendBold',{month,percent}).then(result=>{if(!result.ok)throw new Error(result.error||'Could not save.');data.sendBold=result.data;cacheCurrentData();setSendBoldNote('\u2713 Saved');previewSendBold();}).catch(error=>setSendBoldNote(`Not saved. ${publicActionError(error)}`,true)).finally(()=>{button.disabled=false;});
+function saveStopToSend(event){
+  event.preventDefault();const {students,percent,label}=stopToSendChoice();if(document.getElementById('stopToSendButton').disabled||!students.length||!requireFreshStudentData())return;
+  if(!window.confirm(`Move ${students.length} students to SEND? They have ${percent}% or more of ${label} due.`))return;
+  sendStopToSend(students.map(student=>[safe(student.group),safe(student.admission)]),'SEND');
+}
+function putBackStopToSend(){if(stopToSendMoved)sendStopToSend(stopToSendMoved.students,'STOP',stopToSendMoved.at);}
+function sendStopToSend(students,state,at=''){
+  const button=document.getElementById('stopToSendButton'),back=document.getElementById('stopToSendBack');button.disabled=back.disabled=true;button.textContent='Saving\u2026';
+  callApi('bulkActionState',{students:JSON.stringify(students),state,at}).then(result=>{
+    if(!result.ok)throw new Error(result.error||'The students could not be moved.');
+    const saved=result.data||{},changes=saved.changes||[];applyWorkflowChangesToDashboard(data,changes);changes.forEach(change=>change.items.forEach(item=>noteStudentRevision({group:change.group,admission:item.admission},saved.workflowRevision)));if(saved.workflowRevision)advanceWorkflowRevision(saved.workflowRevision);
+    cacheCurrentData();renderRows();stopToSendMoved=state==='SEND'&&saved.moved?{at:saved.updatedAt,students:changes.flatMap(change=>change.items.map(item=>[change.group,item.admission]))}:null;
+    setStopToSendNote(`\u2713 ${Number(saved.moved||0).toLocaleString('en-IN')} moved to ${state}.${saved.skipped?` ${Number(saved.skipped).toLocaleString('en-IN')} were left as they are.`:''}`);
+  }).catch(error=>setStopToSendNote(`Not moved. ${publicActionError(error)}`,true)).finally(()=>{back.disabled=false;previewStopToSend();});
 }
 function workListText(category,students){
   const title=workTitle(category),lines=[`*${title}*`],grouped=(items,keyFn)=>{const map=new Map();items.forEach(student=>{const key=keyFn(student)||'Class not listed';if(!map.has(key))map.set(key,[]);map.get(key).push(student);});return map;},shortDate=value=>{const date=parseDate(value);return date?`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}`:'--/--';},shortGrade=student=>safe(student.className).trim().replace(/^(?:class|eurokids)[\s-]+(?=\S)/i,'').match(/^([A-Z0-9-]+)/i)?.[1]||'No class';
   if(category!=='TODAY_ACTION_LIST'||noCardView())lines.push(`${students.length} ${students.length===1?'student':'students'}${noCardView()?'':' left'}`);
   if(category==='TODAY_ACTION_LIST')students=[...students].sort((a,b)=>pastDueTotal(b)-pastDueTotal(a)||safe(a.name).localeCompare(safe(b.name),'en'));
-  if(category==='TODAY_ACTION_LIST'&&!noCardView()){for(const [state,label] of [['SEND','SEND'],['STOP','STOP'],['PRAYER','STOP TILL PRAYER'],['ONE_DAY','ONE DAY PERMISSION']]){let group=students.filter(student=>(actionGroup(student)||'STOP')===state);if(!group.length)continue;if(state==='SEND')group=[...group.filter(student=>boldInSendList(student)),...group.filter(student=>!boldInSendList(student))];lines.push('',`*${label}:*`);group.filter(student=>safe(student.name).trim()).forEach(student=>{const month=MONTH_ORDER.find(item=>Number(pastDueMonthAmounts(student)[item]||0)>0),line=`${safe(student.name).trim()} [${shortGrade(student)}]${month?` [${month.slice(0,3)}]`:''}`;lines.push(state==='SEND'&&boldInSendList(student)?`*${line}*`:line);});}}
+  if(category==='TODAY_ACTION_LIST'&&!noCardView()){for(const [state,label] of [['SEND','SEND'],['STOP','STOP'],['PRAYER','STOP TILL PRAYER'],['ONE_DAY','ONE DAY PERMISSION']]){const group=students.filter(student=>(actionGroup(student)||'STOP')===state);if(!group.length)continue;lines.push('',`*${label}:*`);group.filter(student=>safe(student.name).trim()).forEach(student=>{const month=MONTH_ORDER.find(item=>Number(pastDueMonthAmounts(student)[item]||0)>0),line=`${safe(student.name).trim()} [${shortGrade(student)}]${month?` [${month.slice(0,3)}]`:''}`;lines.push(line);});}}
   else if(category==='PERMISSION_TO_ISSUE_PAID'){for(const expiry of [...new Set(students.map(student=>effectivePermissionDate(student)))].sort()){lines.push('',`*TILL ${shortDate(expiry)}:*`);for(const [className,list] of grouped(students.filter(student=>effectivePermissionDate(student)===expiry),student=>student.className))lines.push(`*${className}:* ${list.map(student=>safe(student.name)).join(', ')}`);}}
   else for(const [className,list] of grouped(students,student=>student.className))lines.push('',`*${className}:*`,list.map(student=>`${safe(student.name)}${category==='COLLECT_BACK_SLIP'?` (${shortDate(effectivePermissionDate(student))})`:''}`).join(', '));
   return lines.join('\n');
@@ -2983,12 +2997,12 @@ let drawDepth=0,drawAnswers=new Map();
 function oncePerDrawing(work){return function(student){if(!drawDepth||arguments.length!==1||!student||typeof student!=='object')return work.apply(this,arguments);let answers=drawAnswers.get(work);if(!answers)drawAnswers.set(work,answers=new Map());if(answers.has(student))return answers.get(student);const answer=work(student);answers.set(student,answer);return answer;};}
 function asOneDrawing(work){return function(){drawDepth++;try{return work.apply(this,arguments);}finally{if(!--drawDepth)drawAnswers=new Map();}};}
 function listOncePerDrawing(work){return function(){if(!drawDepth)return work();if(!drawAnswers.has(work))drawAnswers.set(work,work());return drawAnswers.get(work).slice();};}
-// Action rules: bulk permission, tolerance and the bold names of the shared list are
+// Action rules: bulk permission, tolerance and the stop to send action are
 // three pages of one window.
-const RULE_PAGES=[['BULK','Bulk permission','bulkPermissionModal'],['TOLERANCE','Tolerance','toleranceModal'],['ORDER','Bold names','sendBoldModal']];
+const RULE_PAGES=[['BULK','Bulk permission','bulkPermissionModal'],['TOLERANCE','Tolerance','toleranceModal'],['SEND','Stop to send action','stopToSendModal']];
 function openActionRules(page='BULK'){
   if(!data||currentAccessGroup()!=='All Groups')return;for(const item of RULE_PAGES)document.getElementById(item[2]).hidden=true;
-  if(page==='TOLERANCE')setIdCardTolerance();else if(page==='ORDER')openSendBold();else openBulkPermission();
+  if(page==='TOLERANCE')setIdCardTolerance();else if(page==='SEND')openStopToSend();else openBulkPermission();
 }
 function buildRuleTabs(){
   for(const [page,,modal] of RULE_PAGES){const tabs=analyticsNode('div','an-tabs rule-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Action rules');
@@ -3044,7 +3058,7 @@ function readMeItems(group){
     ['Group box at the top','Choose one group, or all.'],
     ['Finance','How much came, how much is still to come, and concessions. Active students only, unless you choose All.'],
     c.analytics.map((text,at)=>at?'Which days, weeks and groups pay well, and which are slow.':text),
-    ['Action rules','Three pages. Bulk permission: one date for many students. Tolerance: the small due that is allowed. Bold names: who comes first and in bold when the SEND list is shared.'],
+    ['Action rules','Three pages. Bulk permission: one date for many students. Tolerance: the small due that is allowed. Stop to send action: move many students from STOP to SEND.'],
     ['Accounts Dept','What the Accounts Dept has confirmed and what is still waiting. You can look; only they confirm.'],
     ['Audit log','Who signed in, when, and how long each login worked.'],
     ['Long permissions','Staff may give 30 days. More than that waits for your yes or no in the yellow line at the top.'],

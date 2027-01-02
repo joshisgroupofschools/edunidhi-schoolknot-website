@@ -28,14 +28,14 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   // A long list is divided: every name once, each part small enough, headings repeated.
   vm.runInContext(fn("workListParts"),context);const short='*T*\n1 student left\n\n*1 X:*\nB';assert.deepEqual(plain(context.workListParts(short)),[short]);
   for(const category of ['PERMISSION_TO_ISSUE_PAID','COLLECT_BACK_CARD','TODAY_ACTION_LIST']){
-    Object.assign(context,{MONTH_ORDER:[],pastDueMonthAmounts:()=>({}),pastDueTotal:()=>0,boldInSendList:()=>false});
+    Object.assign(context,{MONTH_ORDER:[],pastDueMonthAmounts:()=>({}),pastDueTotal:()=>0});
     const many=Array.from({length:840},(_,i)=>({name:`N${1000+i} LONG STUDENT NAME`,className:`${i%60} X`,choice:i%2?'SEND':'STOP'})),parts=plain(context.workListParts(context.workListText(category,many)));
     assert.ok(parts.length>2,category);const names=parts.join('\n').match(/N1\d{3}/g);assert.equal(names.length,840);assert.equal(new Set(names).size,840,'no name lost or repeated');
     parts.forEach((part,i)=>{assert.ok(encodeURIComponent(part).length<=6000,'fits');assert.ok(part.split('\n')[0].endsWith(` (${i+1} of ${parts.length})*`));assert.doesNotMatch(part,/:\*\s*$/,'no heading left alone at the end');if(i)assert.match(part.split('\n')[2],/^\*.*:\*/,'a part starts under a heading');});
   }
 }
 { // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
-  const context=vm.createContext({Number,String,boldInSendList:student=>Boolean(student.must),sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,stopTillPrayer:()=>false,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,shownPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
+  const context=vm.createContext({Number,String,sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,stopTillPrayer:()=>false,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,shownPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
   vm.runInContext(`${fn('actionRank')}\n${fn('actionOrder')}\n${fn('sortableValue')}\n${fn('sortStudentList')}`,context);
   const order=()=>context.sortStudentList(['','STOP','ONE_DAY','SEND','STOP','MUST'].map(choice=>({choice:choice==='MUST'?'SEND':choice,must:choice==='MUST'}))).map(item=>item.must?'MUST':item.choice);
   assert.deepEqual(plain(order()),['SEND','MUST','','STOP','STOP','ONE_DAY']);context.sortState.descending=false;assert.deepEqual(plain(order()),['ONE_DAY','','STOP','STOP','SEND','MUST']);
