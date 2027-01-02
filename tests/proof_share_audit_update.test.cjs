@@ -17,7 +17,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   assert.match(html,/@media print\{[\s\S]*?body\.print-ledger>\*:not\(#ledgerModal\)\{display:none!important\}/,'only the student record is printed');
 }
 { // Sharing sends only the students left; the finished ones made the list too long for WhatsApp.
-  const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||'',noCardWorkflowGroup:()=>false});
+  const context=vm.createContext({Map,Set,Array,String,Date,safe:value=>String(value??''),parseDate:value=>new Date(`${value}T12:00:00`),effectivePermissionDate:()=>'2026-12-31',workItemDone:student=>student.done,actionDecision:student=>student.choice||'',actionGroup:student=>student.choice||'',noCardWorkflowGroup:()=>false});
   vm.runInContext(`function noCardView(){return false;}\n${source.match(/const WORK_TITLES=[^\n]+/)[0]}\n${source.match(/function workTitle[^\n]+/)[0]}\n${fn('workListText')}`,context);
   const list=[{name:'A',className:'1 X',done:true},{name:'B',className:'1 X'}];
   assert.equal(context.workListText('COLLECT_BACK_CARD',list),'*CARDS TO COLLECT BACK*\n2 students left\n\n*1 X:*\nA, B');
@@ -35,7 +35,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   }
 }
 { // Action list, sorted by Permission Till: SEND, STOP, one day, not chosen.
-  const context=vm.createContext({Number,String,boldInSendList:student=>Boolean(student.must),sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,shownPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
+  const context=vm.createContext({Number,String,boldInSendList:student=>Boolean(student.must),sortState:{key:'permissionDate',descending:true},document:{getElementById:()=>({value:'TODAY_ACTION_LIST'})},actionDecision:student=>student.choice,stopTillPrayer:()=>false,workItemDone:student=>Boolean(student.choice),latestPayment:()=>null,shownPayment:()=>null,parseDate:()=>null,pastDueTotal:()=>0,effectivePermissionDate:()=>''});
   vm.runInContext(`${fn('actionRank')}\n${fn('actionOrder')}\n${fn('sortableValue')}\n${fn('sortStudentList')}`,context);
   const order=()=>context.sortStudentList(['','STOP','ONE_DAY','SEND','STOP','MUST'].map(choice=>({choice:choice==='MUST'?'SEND':choice,must:choice==='MUST'}))).map(item=>item.must?'MUST':item.choice);
   assert.deepEqual(plain(order()),['MUST','SEND','','STOP','STOP','ONE_DAY']);context.sortState.descending=false;assert.deepEqual(plain(order()),['ONE_DAY','','STOP','STOP','SEND','MUST']);

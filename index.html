@@ -1419,8 +1419,11 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     html body #standardWorkGrid.incharge-work-grid button.card-part:is([data-part="ENDING_TODAY"],[data-part="PERMISSION_EXPIRING_TOMORROW"]){--part:#fff8e0;--part-ink:#755200}
     html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="PERMISSION_EXPIRED"]{--part:#fff5f6;--part-ink:#a8123d}
     html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="STOP"]{--part:#feeaed;--part-ink:#a00d38}
+    html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="STOP TILL PRAYER"]{--part:#fff5f6;--part-ink:#a8123d}
     html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="SEND"]{--part:#fdd9df;--part-ink:#8f0a31}
     html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="MUST SEND"]{--part:#fbc5ce;--part-ink:#780426}
+    /* Five numbers fit on this card: a long name takes two lines. */
+    html body #standardWorkGrid.incharge-work-grid .incharge-work-card button.card-part:is([data-part="STOP TILL PRAYER"],[data-part="MUST SEND"]){min-width:min-content}html body #standardWorkGrid.incharge-work-grid .incharge-work-card button.card-part[data-part="STOP TILL PRAYER"]{white-space:normal;max-width:82px}html body #standardWorkGrid.incharge-work-grid .incharge-work-card .card-parts:has(>:nth-child(5))>button.card-part:is([data-part="MUST SEND"],[data-part="One day"]){white-space:normal;min-width:min-content;max-width:60px}@media(min-width:1000px) and (max-width:1400px){html body #standardWorkGrid.incharge-work-grid .incharge-work-card .card-parts:has(>:nth-child(5)){gap:3px!important}html body #standardWorkGrid.incharge-work-grid .incharge-work-card .card-parts:has(>:nth-child(5))>button.card-part{padding:4px 2px!important}}
     html body #standardWorkGrid.incharge-work-grid button.card-part[data-part="One day"]{--part:#ffefdf;--part-ink:#8a4300}
     html body #standardWorkGrid.incharge-work-grid .incharge-work-card :is(.card-parts,.message-breakup){gap:4px!important}
     @media(min-width:1000px) and (max-width:1400px){html body #standardWorkGrid.incharge-work-grid .incharge-work-card button.card-part{font-size:10px!important;padding:4px!important}html body #standardWorkGrid.incharge-work-grid .work-percent{margin-left:3px!important;padding:2px 5px!important;font-size:10.5px!important}}
@@ -1457,6 +1460,6 @@ td[data-key='permissionDate'],td[data-key='actions']{text-align:center}
     .spent-note{margin:10px 2px 0;color:#4d6480;font-size:12.5px;line-height:1.5}
     @media(max-width:700px){html body .audit-wrap th,html body .audit-wrap td{padding-left:7px!important;padding-right:7px!important;min-width:0!important}html body .audit-wrap table{min-width:0!important;width:100%}.audit-wrap th{white-space:normal!important}.spent-total{font-size:13px}html body .login-audit-body{padding-left:10px;padding-right:10px}}
   </style>
-  <script src="app.js?v=2026-12-31-last-paid"></script>
+  <script src="app.js?v=2027-01-02-till-prayer"></script>
 </body>
 </html>
