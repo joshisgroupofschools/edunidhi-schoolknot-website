@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2027-01-02-usually-must',ACCOUNTS_LOGIN='Accounts Dept';
+const APP_BUILD='2027-01-02-praise-waits',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -2612,7 +2612,7 @@ function messagesDoneOn(students,iso){
 function reachWords(place,need,days,last,usual){
   const number=value=>value.toLocaleString('en-IN'),normal=Math.round(usual),must=normal+Math.ceil(need/days),till=shortDayMonth(last);
   if(!Number.isFinite(usual))return `${number(need)} more ${need===1?'student':'students'} must clear the fees by ${till} to get to ${place} place.`;
-  return `${normal?`Usually ${number(normal)} ${normal===1?'pays':'pay'} in a day, but ${number(must)}`:`${number(must)}`} must pay each day till ${till} to get to ${place} place.`;
+  return `Usually ${normal?number(normal):'0 or 1'} ${normal<=1?'pays':'pay'} in a day, but ${number(must)} must pay each day till ${till} to get to ${place} place.`;
 }
 function praiseGroups(){
   const {iso,word}=praiseDay(),today=dayFromToday(0),number=value=>value.toLocaleString('en-IN');
@@ -2650,9 +2650,14 @@ function praiseLines(){
   return groups.map(({name,points})=>{const first=Math.max(0,points.indexOf(chosen.get(name))),index=points.length?(first+(praiseShown.get(name)||0))%points.length:-1;return {name,count:points.length,text:points[index]?.text||'',ticked:Boolean(points.length)&&(praiseTicked.has(name)?praiseTicked.get(name):top.includes(name))};});
 }
 function praiseText(lines=praiseLines()){return [`*Good work \u2013 ${shortDayMonth(praiseDay().iso)}* \u{1F44F}`,'',...lines.filter(line=>line.ticked).map((line,index)=>`${index+1}. ${line.text}`)].join('\n');}
-function openPraise(){if(isInChargeLogin()||!data||data.financialDataUnavailable)return;praiseBasis='LAST';praiseShown=new Map();praiseTicked=new Map();loadFactReport();document.getElementById('praiseModal').hidden=false;renderPraise();}
+// The usual number comes with the payment report. Until it is here the window
+// waits, so a target is never first shown in another form.
+let praiseWaitTill=0;
+function openPraise(){if(isInChargeLogin()||!data||data.financialDataUnavailable)return;praiseBasis='LAST';praiseShown=new Map();praiseTicked=new Map();praiseWaitTill=Date.now()+30000;loadFactReport();if(!factReport)setTimeout(renderPraise,30100);document.getElementById('praiseModal').hidden=false;renderPraise();}
 function renderPraise(){
-  const modal=document.getElementById('praiseModal'),body=document.getElementById('praiseBody');if(!modal||modal.hidden||!data)return;const lines=praiseLines(),last=lastSchoolDay();
+  const modal=document.getElementById('praiseModal'),body=document.getElementById('praiseBody');if(!modal||modal.hidden||!data)return;
+  if(!factReport&&Date.now()<praiseWaitTill){body.replaceChildren(analyticsNode('p','an-loading','Getting the figures. This can take up to 30 seconds…'));return;}
+  const lines=praiseLines(),last=lastSchoolDay();
   const days=analyticsNode('div','an-tabs praise-days');for(const [key,label] of [['LAST',last.title],['TODAY','Today']]){const button=analyticsNode('button','',label);button.type='button';button.setAttribute('aria-selected',String(praiseBasis===key));button.setAttribute('role','tab');button.onclick=()=>{praiseBasis=key;praiseShown=new Map();praiseTicked=new Map();renderPraise();};days.append(button);}days.setAttribute('role','tablist');
   const list=analyticsNode('div','praise-list');for(const line of lines){
     const row=analyticsNode('div',`praise-line${line.ticked?' is-on':''}`),label=analyticsNode('label'),tick=analyticsNode('input'),words=analyticsNode('span','',line.text||`${line.name}: no good point for this day.`);tick.type='checkbox';tick.checked=line.ticked;tick.disabled=!line.count;tick.onchange=()=>{praiseTicked.set(line.name,tick.checked);renderPraise();};label.append(tick,words);row.append(label);
