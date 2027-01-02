@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2027-01-02-stop-to-send',ACCOUNTS_LOGIN='Accounts Dept';
+const APP_BUILD='2027-01-02-school-days',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1203,10 +1203,13 @@ function inchargeActionNeeded(student){return cardToCollectBackEligible(student)
 const SEND_STAYS_FROM='2026-12-28';
 function sendStands(student){const day=indiaDateKey(student.manualActionUpdatedAt),expiry=effectivePermissionDate(student);return String(student.manualActionState||'').toUpperCase()==='SEND'&&Boolean(day)&&day>=SEND_STAYS_FROM&&(!expiry||day>expiry);}
 function actionDecision(student){if(noCardWorkflowGroup(student.group))return '';if(oneDayPermissionActive(student))return 'ONE_DAY';return inchargeActionNeeded(student)?(sendStands(student)?'SEND':'STOP'):'';}
-// A permission that ended yesterday or the day before is STOP TILL PRAYER; from
-// the third day it is STOP. Only the page says so: the saved choice stays STOP.
+// A permission that ended in the last two school days is STOP TILL PRAYER, later
+// it is STOP. Sundays and holidays are not counted, so Monday still has Friday's.
+// Only the page says so: the saved choice stays STOP.
 const PRAYER_DAYS=2;
-function stopTillPrayer(student){if(!inchargeActionNeeded(student)||['SEND','ONE_DAY'].includes(actionDecision(student)))return false;const till=effectivePermissionDate(student);if(!till)return false;const from=indiaToday();from.setDate(from.getDate()-PRAYER_DAYS);return till>=toIsoDate(from)&&till<toIsoDate(indiaToday());}
+let prayerFromDay='',prayerFromIso='';
+function prayerFrom(){const today=toIsoDate(indiaToday());if(prayerFromDay!==today){let day=indiaToday();for(let i=0;i<PRAYER_DAYS;i++)day=parseDate(lastSchoolDay(day).iso);prayerFromIso=toIsoDate(day);prayerFromDay=today;}return prayerFromIso;}
+function stopTillPrayer(student){if(!inchargeActionNeeded(student)||['SEND','ONE_DAY'].includes(actionDecision(student)))return false;const till=effectivePermissionDate(student);return Boolean(till)&&till>=prayerFrom()&&till<toIsoDate(indiaToday());}
 function actionGroup(student){return stopTillPrayer(student)?'PRAYER':actionDecision(student);}
 let renderedDay='';
 function refreshForNewDay(){const day=indiaTodayKey(),changed=Boolean(renderedDay)&&day!==renderedDay;renderedDay=day;if(!changed||!data)return;allStudents().forEach(invalidateStudentMetrics);renderRows({refreshCounts:true});renderPermissionActions();}
@@ -3016,7 +3019,7 @@ const READ_COMMON={
   issue:['Cards to issue','Students whose fees are fine. Give the ID card and mark it issued.'],
   collect:['Cards to collect back','Students whose dues are more than the allowed amount. Take the card back and mark it.'],
   slips:['Slips to issue','Students who have a date to pay. Give the slip so that they can come to school.'],
-  action:['Action list','Students who have dues and no date. For each, choose STOP, SEND or One day. STOP TILL PRAYER: the date ended in the last two days. A new date takes the student out.'],
+  action:['Action list','Students who have dues and no date. For each, choose STOP, SEND or One day. STOP TILL PRAYER: the date ended in the last two school days. A new date takes the student out.'],
   messages:['Parent messages today','Parents to message today: the date ended, ends today, ends tomorrow, or was just given. After the message, write the diary.'],
   messagesOnly:['Parent messages today','Parents to message today: the date ended, ends today, ends tomorrow, or was just given.'],
   simple:['No due, Permission given, No permission','Every student is in one of these three. No permission is the list to call first.'],
