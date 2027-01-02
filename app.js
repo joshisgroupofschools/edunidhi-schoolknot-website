@@ -1,5 +1,5 @@
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxjAQ2YZaZrJljB7MZcYJfL6BqaqYak-Rqfc0JyxS3NM206nYJXmDeqw1BLBy3ojD3y6w/exec';
-const APP_BUILD='2027-01-02-simple-row',ACCOUNTS_LOGIN='Accounts Dept';
+const APP_BUILD='2027-01-02-one-number',ACCOUNTS_LOGIN='Accounts Dept';
 // Reuse Intl formatters across roster predicates. Constructing one formatter
 // per student created multi-second main-thread tasks on full-school dashboards.
 const INDIA_TODAY_PARTS_FORMATTER=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -2607,13 +2607,9 @@ function messagesDoneOn(students,iso){
   const sent=messagesSentOn(students,iso);
   const left=iso===dayFromToday(0)?students.some(parentMessageToday):students.some(student=>messageWasLeft(student,iso));return left?0:sent;
 }
-// How a group gets to the next place: how many must clear in all and till when,
-// how many pay on a usual day, and how many more than that are needed each day.
-function reachWords(need,days,last,usual){
-  const number=value=>value.toLocaleString('en-IN'),more=Math.ceil(need/days),normal=Math.round(usual),total=`${number(need)} more ${need===1?'student':'students'} must clear the fees by ${shortDayMonth(last)}.`;
-  if(!Number.isFinite(usual))return total;
-  return `${total} ${normal?`Usually ${number(normal)} ${normal===1?'pays':'pay'} in a day`:'Usually 0 or 1 pays in a day'}, now ${number(normal+more)} must pay (${number(more)} more).`;
-}
+// How a group gets to the next place, with one number only: how many must clear
+// and by when. Payments in a day are another count, so they are not mixed in.
+function reachWords(place,need,last){return `To be ${place}, ${need.toLocaleString('en-IN')} more ${need===1?'student':'students'} must clear the fees by ${shortDayMonth(last)}.`;}
 function praiseGroups(){
   const {iso,word}=praiseDay(),today=dayFromToday(0),number=value=>value.toLocaleString('en-IN');
   const groups=ALL_SCHOOL_GROUPS.map(name=>{
@@ -2626,7 +2622,7 @@ function praiseGroups(){
     const {name,students,cohort,clear}=group,points=[],add=(kind,score,text)=>points.push({kind,score,text}),paid=paidOnDay(students,cohort,iso),usual=usualDay(cohort,iso),goal=dailyTarget(students,parseDate(iso));
     if(!newDue&&goal.target&&paid>=goal.target)add('TARGET',100,`${name} crossed its target: ${number(paid)} paid ${word}, target was ${number(goal.target)}.`);
     const now=place(group,'clear'),old=place(group,'before'),above=groups.filter(other=>place(other,'clear')<now).sort((a,b)=>a.clear/a.students.length-b.clear/b.students.length)[0],{days,last}=dailyTarget(students);
-    let next='',near='';if(above&&days){const need=Math.floor(above.clear*students.length/above.students.length)+1-clear,daily=Math.ceil(need/days);if(need>0&&need<=students.length-clear){const how=reachWords(need,days,last,usual);next=`To reach ${ordinal(place(above,'clear'))}: ${how}`;near=now<=3||(now<=5&&daily<=2)?`${name} can reach ${ordinal(place(above,'clear'))} place. ${how}`:'';}}
+    let next='',near='';if(above&&days){const need=Math.floor(above.clear*students.length/above.students.length)+1-clear,daily=Math.ceil(need/days);if(need>0&&need<=students.length-clear){next=reachWords(ordinal(place(above,'clear')),need,last);near=now<=3||(now<=5&&daily<=2)?`${name} is ${ordinal(now)} now. ${next}`:'';}}
     if(!newDue&&now<old)add('PLACE',95,`${name} was ${ordinal(old)} of ${groups.length}, now ${ordinal(now)}!${next?` ${next}`:''}`);
     else if(now===1)add('FIRST',84,`${name} is 1st of ${groups.length}: ${analyticsPercent(clear*100/students.length)} are clear.`);
     const sent=messagesDoneOn(students,iso);if(sent>=2)add('MESSAGES',90,`${name} finished all its messages ${word}: ${number(sent)} sent.`);
