@@ -8,7 +8,7 @@ const context=vm.createContext({Map,Set,Math,Number,String,Array,Object,data:{},
   safe:v=>String(v??''),displayGroup:v=>v,allStudents:()=>students,normalizedIndianMobile:v=>/^\d{10}$/.test(v||'')?v:'',studentComponents:s=>s.components||[],pastDueMonthAmounts:s=>s.owed||{},
   toIsoDate:v=>v instanceof Date?v.toISOString().slice(0,10):String(v||'').slice(0,10),parseDate:v=>v?new Date(`${v}T12:00:00Z`):null,indiaToday:()=>new Date('2026-12-29T12:00:00Z'),monthFromDate:v=>v?['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][Number(v.slice(5,7))-1]:'',
   permissionEvents:s=>s.events||[],currentAcademicYearPayments:s=>s.pays||[],isExcludedLateFee:i=>/late/i.test(i.feeHead||'')});
-vm.runInContext(`let familyIndex=null;${source.match(/const COMMON_NAMES=[^\n]+/)[0]}\n${['nameDistance','fatherWords','sameFather','familyOf','usesTransport','lastYearDue','studentMarks','studentSearchMatches','permissionExtendedDays','feeRowName','ledgerFeeRows','sendBoldRule','boldInSendList'].map(fn).join('\n')}\nthis.studentSearchText=()=>'busy goldsmith';this.api={sameFather,studentSearchMatches,familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,boldInSendList}`,context);
+vm.runInContext(`let familyIndex=null;${source.match(/const COMMON_NAMES=[^\n]+/)[0]}\n${['nameDistance','fatherWords','sameFather','familyOf','usesTransport','lastYearDue','studentMarks','studentSearchMatches','permissionExtendedDays','feeRowName','ledgerFeeRows','monthUnpaidPercent','stopToSendStudents'].map(fn).join('\n')}\nthis.studentSearchText=()=>'busy goldsmith';this.api={sameFather,studentSearchMatches,familyOf,studentMarks,permissionExtendedDays,ledgerFeeRows,monthUnpaidPercent,stopToSendStudents}`,context);
 const {api}=context,plain=v=>JSON.parse(JSON.stringify(v)),marks=s=>plain(api.studentMarks(s)).map(m=>m[0]).join(' ');
 
 const kid=(name,group,fatherMobile,motherMobile,more={})=>({name,group,fatherMobile,motherMobile,...more});
@@ -35,11 +35,15 @@ assert.deepEqual(joshi.rows.map(r=>[r.name,r.paid,r.left]),[['Tuition fees – J
 
 // Three short words open a whole list.
 const finds=(s,q)=>api.studentSearchMatches(s,q);assert.deepEqual([finds(k1,'bus'),finds(k2,'bus'),finds(k1,'old'),finds(k2,'old'),finds(a,'third'),finds(d,'third'),finds(d,'gold')],[true,false,false,true,true,false,true]);
-const rule={month:'SEPTEMBER',percent:50},bold=(left,fee)=>api.boldInSendList({owed:{SEPTEMBER:left},monthBilled:fee?{SEPTEMBER:fee}:undefined},rule);
-assert.deepEqual([bold(4000,4000),bold(2000,4000),bold(2100,4000),bold(0,4000),bold(500)],[true,false,true,false,true],'more than half is bold, half is not');
-assert.equal(api.boldInSendList({owed:{SEPTEMBER:4000}}),true,'September and 50% until management changes it');
+const part=(left,fee)=>Math.round(api.monthUnpaidPercent({owed:{OCTOBER:left},monthBilled:fee?{OCTOBER:fee}:undefined},'OCTOBER'));
+assert.deepEqual([part(4000,4000),part(2800,4000),part(0,4000),part(500)],[100,70,0,100]);
+// Stop to send action: 70% or more of October, only from STOP.
+const pupil=(name,left,decision='STOP',more={})=>({name,group:'SSC 1-5',owed:{OCTOBER:left},monthBilled:{OCTOBER:1000},decision,...more}),pool=[pupil('exact',700),pupil('less',699),pupil('all',1000),pupil('sent',1000,'SEND'),pupil('oneDay',1000,'ONE_DAY'),pupil('prayer',900,'STOP',{prayer:true}),pupil('other',800,'STOP',{group:'CBSE 1-10'}),pupil('noList',1000,'')];
+Object.assign(context,{allStudents:()=>pool,actionDecision:s=>s.decision,stopTillPrayer:s=>Boolean(s.prayer),pastDueTotal:()=>0});const moves=(...args)=>api.stopToSendStudents('OCTOBER',70,...args).map(s=>s.name).join();
+assert.equal(moves(),'all,other,exact');assert.equal(moves('SSC 1-5'),'all,exact');assert.equal(moves('All Groups',true),'all,prayer,other,exact','STOP TILL PRAYER only when ticked');
+assert.match(source,/'Stop to send action','stopToSendModal'/);assert.doesNotMatch(source+html,/Bold names|boldInSendList/);
 
-const share=fn('workListText');assert.match(share,/pastDueTotal\(b\)-pastDueTotal\(a\)/,'highest due first');assert.doesNotMatch(share,/a\.name\.localeCompare\(b\.name,'en',\{sensitivity/);assert.match(share,/state==='SEND'&&boldInSendList/);assert.match(share,/group=\[\.\.\.group\.filter\(student=>boldInSendList\(student\)\)/,'names of the action rule come first');
+const share=fn('workListText');assert.match(share,/pastDueTotal\(b\)-pastDueTotal\(a\)/,'highest due first');assert.doesNotMatch(share,/a\.name\.localeCompare\(b\.name,'en',\{sensitivity/);
 assert.match(fn('openPermissionActions'),/if\(pickPermissionDate\(student\)\)return;/,'the calendar opens directly');assert.match(html,/id="ledgerFamily"/);
 assert.match(html,/id="sendBoldButton"/);assert.match(fn('applyAccessVisibility'),/'sendBoldButton'/,'only the management login sees it');
 assert.match(html,/<option value="ACTION_LIST" hidden disabled>Everyone in the Action list</);

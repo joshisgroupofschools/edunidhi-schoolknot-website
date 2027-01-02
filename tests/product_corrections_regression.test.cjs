@@ -37,7 +37,7 @@ assert.match(source,/function reconcileSlipQueueCounts\(pending,total\)\{[\s\S]*
 
 // One header button opens bulk permission, tolerance and the order of the Action list.
 assert.doesNotMatch(html,/id="(bulkPermissionButton|toleranceButton|howToButton)"/);assert.match(html,/id="sendBoldButton"[^>]*openActionRules\(\)[^>]*>Action rules</);
-for(const modal of ['bulkPermission','tolerance','sendBold'])assert.match(html,new RegExp(`id="${modal}Title" class="dialog-title">Action rules<`));
+for(const modal of ['bulkPermission','tolerance','stopToSend'])assert.match(html,new RegExp(`id="${modal}Title" class="dialog-title">Action rules<`));
 
 assert.match(source,/workFilter==='TODAY_ACTION_LIST'\)\{const decision=decided/,'SEND or STOP is rendered before the permission date in the action list');
 

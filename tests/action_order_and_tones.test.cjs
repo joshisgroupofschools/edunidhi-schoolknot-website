@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
 const cut=name=>{const start=source.indexOf(`function ${name}(`);assert.ok(start>=0,name);return source.slice(start,start+source.slice(start).search(/\n(?=function |\/\/|const |let )/));};
-const c=vm.createContext({Date,Math,parseDate:t=>t?new Date(t):null,Boolean,pastDueTotal:s=>s.clear?0:100,studentToleranceFor:()=>0,oneDayPermissionActive:s=>Boolean(s.one),actionDecision:s=>s.one?'ONE_DAY':s.d||'',boldInSendList:s=>Boolean(s.must),effectivePermissionDate:s=>s.till||'',indiaToday:()=>new Date(2026,11,30),toIsoDate:d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,noCardView:()=>false,sortState:{key:'dueTillDate',descending:true}});
+const c=vm.createContext({Date,Math,parseDate:t=>t?new Date(t):null,Boolean,pastDueTotal:s=>s.clear?0:100,studentToleranceFor:()=>0,oneDayPermissionActive:s=>Boolean(s.one),actionDecision:s=>s.one?'ONE_DAY':s.d||'',effectivePermissionDate:s=>s.till||'',indiaToday:()=>new Date(2026,11,30),toIsoDate:d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,noCardView:()=>false,sortState:{key:'dueTillDate',descending:true}});
 c.inchargeActionNeeded=s=>!s.clear&&(Boolean(s.d)||Boolean(s.one)||Boolean(s.list));vm.runInContext('const PRAYER_DAYS=2;',c);vm.runInContext(['stopTillPrayer','actionGroup','permissionTone','actionRank','actionOrder','sortForWork'].map(cut).join('\n'),c);
 assert.deepEqual([{d:'SEND',must:1},{d:'SEND'},{d:'STOP'},{},{one:1}].map(c.actionRank),[4,4,3,3,1],'one SEND group, then stop, one day');
 const tone=c.permissionTone;
